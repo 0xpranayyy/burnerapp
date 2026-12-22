@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy, Matchhead</title>
+<meta name="description" content="What Matchhead keeps on your iPhone, and what other services see.">
+<link rel="icon" href="icon.png">
+<style>{{style}}
+.paper { max-width: 700px; padding-block: 56px 96px; } .paper h1 { font-size: clamp(40px, 7vw, 60px); } .paper h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; }
+.paper p, .paper li { margin-top: 10px; } .paper ul { padding-left: 1.2em; } .paper a { color: var(--tint); font-weight: 600; }
+.paper table { width: 100%; border-collapse: collapse; margin-top: 14px; } .paper td, .paper th { text-align: left; vertical-align: top; padding: 13px 16px 13px 0; border-bottom: 1px solid var(--line); font-size: 16px; } .paper th { font-weight: 640; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="mark" href="./"><img src="icon.png" alt="">Matchhead</a></div></header>
+<main class="wrap paper">
+<h1>Privacy</h1>
+<p class="soft">Last changed 22 December 2026</p>
+<p>Matchhead has no accounts, no ads and no analytics of its own. The person who makes it doesn't run a server that receives your data. To show your wallet, the app has to ask other services, and this page says which.</p>
+<h2>What stays on your iPhone</h2>
+<ul>
+<li>Your card's public address, wallet names, contacts, settings and the app's own activity list, in a protected file that's left out of backups.</li>
+<li>If you set a Matchhead passcode, a scrambled form of it. Face ID is handled by iOS, and the app never sees your face.</li>
+<li>Cookies and data from sites you open in the browser.</li>
+</ul>
+<p>Your card's PIN is used for one tap and isn't stored. Your private key never leaves the card.</p>
+<h2>What other services see</h2>
+<p>Each one also sees your internet address, as any website does.</p>
+<table>
+<tr><th>Service</th><th>What it gets</th></tr>
+<tr><td>Network servers: PublicNode, and backups run by dRPC and the networks themselves</td><td>Your wallet addresses, names you look up and the transactions you send</td></tr>
+<tr><td>Blockscout</td><td>Your wallet addresses, to fetch history and collectibles</td></tr>
+<tr><td>DefiLlama</td><td>Which tokens to price</td></tr>
+<tr><td>Picture hosts, including IPFS gateways</td><td>Which token and collectible pictures you load</td></tr>
+<tr><td>WalletConnect, if you connect an app</td><td>What's needed to pass encrypted requests between the app and your phone</td></tr>
+<tr><td>Burner, if you send USDC without a network fee</td><td>The payment and your signature</td></tr>
+<tr><td>DuckDuckGo, if you search in the browser</td><td>What you search for</td></tr>
+<tr><td>Sites and apps you connect</td><td>Your address, once you allow it, and what you sign for them</td></tr>
+</table>
+<p>These services have privacy policies of their own.</p>
+<h2>Blockchains are public</h2>
+<p>Transactions you send can be seen by anyone, and nobody can delete them.</p>
+<h2>What the app asks to use</h2>
+<ul>
+<li><b>NFC</b> to talk to your card.</li><li><b>Camera</b> to scan codes. Pictures aren't kept.</li><li><b>Face ID</b> to lock the app, if you turn that on.</li>
+<li><b>Notifications</b> to say how a transaction ended. They're made on your phone.</li><li><b>Local network</b> only if you open a link to a server on it.</li>
+</ul>
+<h2>Deleting your data</h2>
+<p>Delete the app to remove what it keeps on your iPhone. If you test through TestFlight, Apple shares crash reports and any feedback you send with the developer.</p>
+<h2>Questions</h2>
+<p><a href="{{repo}}/issues/new/choose">Ask on GitHub</a>. Issues are public, so leave out your address and anything private. Never share your PIN.</p>
+</main>
+</body>
+</html>

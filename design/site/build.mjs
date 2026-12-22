@@ -16,7 +16,8 @@ const values = {
   plus: '<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>',
   coffee: readFileSync(`${root}README.md`, 'utf8').match(/https:\/\/img\.buymeacoffee\.com[^"]+/)[0],
 };
-writeFileSync(`${root}docs/index.html`, read('page.html')
-  .replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]));
+for (const [from, to] of [['page.html', 'index.html'], ['privacy.html', 'privacy.html']]) {
+  writeFileSync(`${root}docs/${to}`, read(from).replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]));
+}
 copyFileSync(`${app}Assets.xcassets/AppIcon.appiconset/icon.png`, `${root}docs/icon.png`);
 writeFileSync(`${root}docs/.nojekyll`, '');
