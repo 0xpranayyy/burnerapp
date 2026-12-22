@@ -37,6 +37,7 @@ struct OnboardingView: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .animation(.spring(duration: 0.7, bounce: 0.3), value: isConnected)
         .animation(.spring(duration: 0.4, bounce: 0.2), value: model.notice)
+        .animation(.smooth(duration: 0.3), value: model.isBusy)
         .onAppear {
             // Someone who connected a card but never pressed Start picks up where they were.
             if model.wallet != nil { (step, isLit) = (.connect, true) }
@@ -145,7 +146,7 @@ struct OnboardingView: View {
         switch step {
         case .strike: isLit ? "Continue" : "Strike it for me"
         case .read: "Continue"
-        case .connect: isConnected ? "Start" : "Connect Burner"
+        case .connect: isConnected ? "Start" : model.isBusy ? "Looking for your card" : "Connect Burner"
         }
     }
 

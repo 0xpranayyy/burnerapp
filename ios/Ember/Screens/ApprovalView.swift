@@ -359,7 +359,7 @@ private struct DoneStep: View {
             VStack(spacing: Metrics.pair) {
                 BurnerCardArt(color: Color(hex: 0xFFD85C)).frame(maxHeight: 340).frame(maxHeight: .infinity)
                 Text("Approved").heading(.alloHero)
-                Text(message).prose().multilineTextAlignment(.center).padding(.bottom, Metrics.section)
+                Text(message).prose().contentTransition(.numericText()).multilineTextAlignment(.center).padding(.bottom, Metrics.section)
                 if case .failed(let notice) = approval.delivery {
                     Callout(Notice("Not sent yet", notice.detail)).padding(.bottom, Metrics.block)
                     Button("Send again") { Task { await approval.deliver() } }
