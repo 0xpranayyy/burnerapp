@@ -5,3 +5,11 @@ DerivedData/
 build/
 *.xcresult
 .env
+
+*.log
+*.ipa
+.env.*
+*.p8
+*.p12
+*.pem
+*.mobileprovision

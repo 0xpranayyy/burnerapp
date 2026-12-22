@@ -1,0 +1,62 @@
+# Development
+
+## Keys
+
+Set these as build settings, or as secrets in Codemagic's `appstore_credentials` group. Never commit them.
+
+| Name | What it turns on | Without it |
+| --- | --- | --- |
+| `WALLETCONNECT_PROJECT_ID` | Connecting to apps with WalletConnect | The app says connections aren't available |
+| `BLOCKSCOUT_API_KEY` | History and collectibles on Ethereum and Arbitrum, and on Base with a paid plan | Only Optimism and the test networks have them |
+
+## Tests
+
+| What | How |
+| --- | --- |
+| Reviewing, signing, wrong PINs, sending, history, previews | `npm test` in `signer/`, with a **simulated** card and made-up network replies |
+| Balances, prices, names and history on the real networks | `npm run live` in `signer/`. It only reads |
+| The example server | `npm test` in `server/` |
+| The app | ⌘U in Xcode, or the `ios-test` workflow in `codemagic.yaml`, which also takes pictures of the screens |
+
+Run `npm ci` in `signer/` and `server/` first. `npm test` in `signer/` also rebuilds the bundles the app ships, so commit those too.
+
+## Testing with a real card
+
+1. Use a card that holds nothing you'd miss.
+2. Connect it, then check it in **Settings → your card → Check card**. This doesn't use your PIN.
+3. Turn on test networks in Settings and send a small amount there first.
+
+A wrong PIN counts against the card, and 20 in a row lock it for good.
+
+## Artwork
+
+| Command | What it makes |
+| --- | --- |
+| `node design/artwork.mjs` | The illustrations in the asset catalog |
+| `node design/themes/build.mjs` | The themes, and `design/themes/preview.html` |
+| `node design/onboarding.mjs` | `design/onboarding.html`, a touchable study of the onboarding |
+
+`design/themes/scene.js` and `ThemeScene.swift` do the same sums, so change both together.
+
+## Ask for a signature from your own server
+
+```bash
+cd server && npm install
+```
+
+```bash
+REQUEST_TOKEN=change-me-to-something-long PUBLIC_URL=http://your-mac.local:8787 npm start
+```
+
+In a second terminal, print a QR code for the app to scan:
+
+```bash
+REQUEST_TOKEN=change-me-to-something-long PUBLIC_URL=http://your-mac.local:8787 npm run request -- 0xYourBurnerAddress
+```
+
+Release builds of the app accept `https` only. The server keeps requests in memory, so add a database before using it for real.
+
+## Releasing
+
+The `testflight` workflow in `codemagic.yaml` runs the tests, signs a release build and uploads it. The comments at the top of the file list
+what it needs. Put `[skip ci]` in a commit message to push without a build.

@@ -1,0 +1,24 @@
+name: Something isn't working
+description: Report a problem with the app
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Never share your PIN, backup or private key.** Your address is public but shows your balance, so hide it if you'd rather."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the exact words of any message. Screenshots help.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: App version, iPhone and iOS
+      placeholder: 1.0 (12), iPhone 17, iOS 26.1
+    validations: { required: true }
