@@ -47,7 +47,7 @@ export const TOKENS_BY_CHAIN = (chainId: number): [Address, Token][] =>
 
 /** True when we know the real contract for this name on this network, so any other one is an impostor. */
 export const isTokenSymbol = (chainId: number, symbol: string) =>
-  TOKENS_BY_CHAIN(chainId).some(([, t]) => t.symbol === symbol.toUpperCase().trim());
+  TOKENS_BY_CHAIN(chainId).some(([, t]) => t.symbol.toUpperCase() === symbol.toUpperCase().trim());
 
 /** Token contracts that use DAI's permit, where the only choices are "unlimited" and "none". */
 export const isDai = (chainId: bigint | undefined, address: string) =>

@@ -106,6 +106,9 @@ test('knows the real USDT on every network that has one, and never guesses elsew
     assert.deepEqual(await check(chain, OTHER), ['impostor']);
   }
   assert.deepEqual(await check('8453', OTHER), ['token']);
+  const bridged = await review(b, 'transaction', tx({ chainId: '10', to: OTHER, value: '0', data: erc20('transfer', [SPENDER, 1n]) }),
+    { hints: [{ chainId: 10, address: OTHER, symbol: 'USDC.e', decimals: 6 }] });
+  assert.ok(ids(bridged).includes('impostor'));
 });
 
 test('signs messages, and spots a sign-in meant for another site', async () => {
@@ -245,7 +248,7 @@ test('history joins transfers to transactions and sets junk aside', async () => 
     return { body: { next_page_params: null, items: [
       transfer('0xaa', ME, SPENDER, '5000000', 3),
       transfer('0xcc', ME, OTHER, '0', 4), // zero-value transfer "from" you
-      transfer('0xdd', OTHER, ME, '9000000', 5, { symbol: 'Visit x.com', name: 'Claim', exchange_rate: null }),
+      transfer('0xdd', OTHER, ME, '9000000', 5, { address_hash: OTHER, symbol: 'Visit x.com', name: 'Claim', exchange_rate: null }),
       transfer('0xee', OTHER, ME, '3000000', 1),
       transfer('0xff', OTHER, ME, '1', 1), // dust
     ] } };
