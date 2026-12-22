@@ -34,6 +34,7 @@ A wrong PIN counts against the card, and 20 in a row lock it for good.
 | --- | --- |
 | `node design/artwork.mjs` | The illustrations in the asset catalog |
 | `node design/themes/build.mjs` | The themes, and `design/themes/preview.html` |
+| `node design/site/build.mjs` | The public website, `docs/index.html`. Build the themes first |
 | `node design/onboarding.mjs` | `design/onboarding.html`, a touchable study of the onboarding |
 
 `design/themes/scene.js` and `ThemeScene.swift` do the same sums, so change both together. `colors.mjs` works out each
