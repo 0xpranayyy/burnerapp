@@ -6,14 +6,22 @@ struct PasscodeTests {
     @Test func wrongTriesCostTime() throws {
         var passcode = try Passcode("2580")
         let start = Date(timeIntervalSince1970: 1_000_000)
-        for _ in 0..<4 { #expect(!passcode.accepts("0000", now: start)) }
+        // #expect can't call something that changes its value, so each try happens first.
+        func attempt(_ code: String, after seconds: Double = 0) -> Bool { passcode.accepts(code, now: start.addingTimeInterval(seconds)) }
+        for _ in 0..<4 {
+            let opened = attempt("0000")
+            #expect(!opened)
+        }
         #expect(passcode.waitsUntil == nil)
-        #expect(!passcode.accepts("0000", now: start))
+        let fifth = attempt("0000")
+        #expect(!fifth)
         #expect(passcode.waitsUntil == start.addingTimeInterval(60))
         // Even the right one has to wait, and trying early doesn't make it worse.
-        #expect(!passcode.accepts("2580", now: start.addingTimeInterval(59)))
+        let early = attempt("2580", after: 59)
+        #expect(!early)
         #expect(passcode.misses == 5)
-        #expect(passcode.accepts("2580", now: start.addingTimeInterval(60)))
+        let onTime = attempt("2580", after: 60)
+        #expect(onTime)
         #expect(passcode.misses == 0 && passcode.waitsUntil == nil)
     }
 
@@ -21,7 +29,8 @@ struct PasscodeTests {
         let data = try JSONEncoder().encode(Passcode("2580"))
         #expect(!String(decoding: data, as: UTF8.self).contains("2580\""))
         var saved = try JSONDecoder().decode(Passcode.self, from: data)
-        #expect(saved.accepts("2580"))
+        let opened = saved.accepts("2580")
+        #expect(opened)
         #expect(try Passcode("2580") != Passcode("2580"), "each one has its own salt")
     }
 
