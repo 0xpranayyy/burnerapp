@@ -3,224 +3,122 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Matchhead, an iPhone wallet for Burner cards</title>
-<meta name="description" content="Read a request in plain words, enter your PIN, and tap your Burner card. The key never leaves the card.">
+<title>Matchhead, the iPhone wallet for Burner cards</title>
+<meta name="description" content="Read a request in plain words, enter your PIN and tap your Burner card. The key never leaves the card.">
 <link rel="icon" href="icon.png">
-<style>
-@font-face { font-family: Allo; src: url(allo.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --text: var(--ink); --gap: clamp(16px, 4vw, 40px); }
-* { box-sizing: border-box; margin: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { font: 500 18px/1.5 Allo, ui-rounded, system-ui, sans-serif; color: var(--text); background: var(--page); transition: background .6s, color .6s; overflow-x: hidden; }
-a { color: inherit; text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid var(--tint); outline-offset: 3px; }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 var(--gap); }
-h1, h2 { font-weight: 700; letter-spacing: -.03em; line-height: 1.04; text-wrap: balance; }
-h1 { font-size: clamp(44px, 8vw, 92px); }
-h2 { font-size: clamp(32px, 4.6vw, 54px); }
-h3 { font-size: 21px; line-height: 1.25; letter-spacing: -.01em; }
-.quiet { opacity: .78; text-wrap: pretty; }
-.button { display: inline-flex; align-items: center; line-height: 1.25; min-height: 52px; padding: 0 26px; border: 0; border-radius: 99px; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; background: var(--button); color: var(--on-button); transition: transform .2s, background .6s; }
-.button:active { transform: scale(.96); }
-.button.plain { background: var(--panel); color: var(--text); }
-
-header { display: flex; align-items: center; justify-content: space-between; min-height: 84px; }
-.mark { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; text-decoration: none; }
-.mark img { width: 34px; border-radius: 9px; }
-nav { display: flex; gap: 8px 24px; font-size: 16px; }
-nav a { text-decoration: none; padding: 10px 0; }
-
-.hero { text-align: center; padding: clamp(20px, 5vw, 56px) 0 clamp(28px, 4vw, 48px); }
-.hero p { max-width: 33em; margin: 20px auto 28px; font-size: clamp(18px, 2vw, 21px); }
-.row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-
-.stage { position: relative; height: 720px; border-radius: 40px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.stage canvas.sky { position: absolute; inset: 0; width: 100%; height: 100%; }
-.phone { position: absolute; left: 50%; top: 116px; width: 292px; height: 700px; margin-left: -146px; border-radius: 52px; background: #17131a; padding: 10px; box-shadow: 0 40px 80px -24px rgb(20 10 40 / .5); }
-.screen { height: 100%; border-radius: 43px; background: var(--page); color: var(--text); padding: 58px 20px 20px; text-align: left; position: relative; overflow: hidden; transition: background .6s; }
-.screen::before { content: ""; position: absolute; top: 13px; left: 50%; width: 88px; height: 25px; margin-left: -44px; border-radius: 20px; background: #17131a; }
-.screen h3 { font-size: 27px; letter-spacing: -.02em; line-height: 1.1; margin-bottom: 18px; }
-.facts { background: var(--panel); border-radius: 20px; padding: 2px 16px; font-size: 15px; transition: background .6s; }
-.facts div { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; }
-.facts div + div { border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
-.facts dt { opacity: .72; } .facts dd { font-weight: 650; }
-.ask { margin-top: 20px; text-align: center; font-size: 15px; font-weight: 650; }
-.done { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 0 24px 90px; text-align: center; background: var(--button); color: var(--on-button); clip-path: circle(0 at 50% 0); transition: clip-path .8s cubic-bezier(.3, .8, .3, 1); }
-.approved .done { clip-path: circle(140% at 50% 0); }
-.done svg { width: 72px; }
-.card { position: absolute; left: 50%; top: 470px; width: 236px; aspect-ratio: 1.586; margin-left: 130px; border-radius: 18px; cursor: grab; touch-action: none; border: 0; padding: 0; background: none; box-shadow: 0 24px 44px -14px rgb(20 10 40 / .55), inset 0 0 0 1px rgb(255 255 255 / .4); transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 9deg)); transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); }
-.card.held { cursor: grabbing; transition: none; }
-.card canvas { width: 100%; height: 100%; border-radius: 18px; display: block; }
-.card span { position: absolute; left: 12px; bottom: 12px; padding: 5px 11px; border-radius: 99px; font: 700 14px Allo, sans-serif; color: var(--text); background: var(--page); }
-.hint { position: absolute; left: 24px; bottom: 22px; max-width: 200px; padding: 12px 16px; border-radius: 18px; font-size: 15px; line-height: 1.35; background: var(--page); }
-.hint button { font: inherit; font-weight: 700; color: var(--tint); background: none; border: 0; padding: 6px 0 0; cursor: pointer; }
-
-section { padding: clamp(72px, 11vw, 140px) 0 0; }
-.say { font-size: clamp(29px, 4.7vw, 56px); font-weight: 650; line-height: 1.2; letter-spacing: -.025em; max-width: 20em; text-wrap: pretty; }
-.say img { height: 1.15em; vertical-align: -.24em; margin: 0 .04em; }
-.themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 36px; }
-.themes button { font: inherit; font-weight: 650; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
-.themes canvas { display: block; width: 100%; aspect-ratio: .91; border-radius: 26px; margin-bottom: 8px; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1), box-shadow .3s; }
-.themes button:hover canvas { transform: translateY(-4px); }
-.themes [aria-pressed=true] canvas { box-shadow: 0 0 0 4px var(--page), 0 0 0 7px var(--tint); }
-.list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 56px; margin-top: 32px; }
-.list > div { padding: 24px 0; border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent); }
-.list p { margin-top: 6px; }
-.panel { background: var(--panel); border-radius: 40px; padding: clamp(28px, 5vw, 64px); transition: background .6s; }
-.panel .plain { background: var(--page); } .panel h2 { margin-bottom: 18px; } .panel p { max-width: 36em; } .panel .row { justify-content: flex-start; margin-top: 28px; align-items: center; }
-.panel img { height: 52px; display: block; }
-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; padding: 64px 0 48px; font-size: 16px; }
-
-@media (max-width: 860px) {
-  .stage { margin: 0 calc(var(--gap) * -1); border-radius: 0; height: 690px; }
-  .phone { top: 150px; width: 262px; margin-left: -131px; }
-  .card { margin-left: -26px; top: 505px; width: 190px; }
-  .hint { left: 16px; right: 16px; bottom: auto; top: 16px; max-width: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-  .hint button { padding: 10px 0; white-space: nowrap; }
-  .themes { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--gap) * -1); padding: 8px var(--gap) 12px; }
-  .themes button { flex: 0 0 44%; scroll-snap-align: center; }
-  .list { grid-template-columns: 1fr; }
-}
-@media (max-width: 480px) { nav a:not(:last-child) { display: none; } }
-@media (prefers-color-scheme: dark) { :root { --text: #f6f1f4; } }
-@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } html { scroll-behavior: auto; } }
-</style>
+<style>{{style}}</style>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <a class="mark" href="#top"><img src="icon.png" alt="">Matchhead</a>
-    <nav aria-label="Main"><a href="#themes">Themes</a><a href="#safety">Safety</a><a href="#support">Support</a><a href="https://github.com/0xpranayyy/burnerapp">GitHub</a></nav>
-  </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M8 11l-2.5 2.5a3.9 3.9 0 0 0 5.5 5.5L13.5 16.500M16 13l2.5-2.500A3.9 3.9 0 0 0 13 5l-2.5 2.5"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-frame" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 16l4.5-4.500L16 19M14 13l2-2 4 4"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5H20v14H9l-6-7zM12.5 9.500l5 5M17.5 9.500l-5 5"/></symbol><symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol>
+</defs></svg>
 
-  <main id="top">
-    <div class="hero">
-      <h1>Your wallet is a card. Tap it.</h1>
-      <p class="quiet">Matchhead is a native iPhone wallet for Burner cards. The key lives on the card and never leaves it.</p>
-      <div class="row"><a class="button" href="https://github.com/0xpranayyy/burnerapp">Get the code</a><a class="button plain" href="https://docs.burner.pro">What's a Burner?</a></div>
+<header><div class="wrap">
+  <a class="mark" href="#top"><img src="icon.png" alt="">Matchhead</a>
+  <nav id="nav" aria-label="Main"><a href="#try">Try it</a><a href="#themes">Themes</a><a href="#safety">Safety</a><a href="#questions">Questions</a></nav>
+  <a class="button small" href="{{repo}}">Get the code</a>
+  <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+</div></header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <h1>Your wallet<br>is a card. Tap it.</h1>
+      <p>Matchhead is a native iPhone wallet for Burner cards. Your key lives on the card and never leaves it.</p>
+      <div class="buttons"><a class="button" href="#try">Try a tap</a><a class="button plain" href="https://docs.burner.pro">What's a Burner?</a></div>
     </div>
+    <div class="bed" data-bed="hero" aria-hidden="true"></div>
+  </div>
 
-    <div class="stage" id="stage">
-      <canvas class="sky" aria-hidden="true"></canvas>
+  <section><div class="wrap"><div class="inner">
+    <div class="head mid rise"><h2>Small enough to pocket. Clear enough to trust.</h2></div>
+    <div class="tiles">
+      <div class="tile wide rise"><div class="show"><div class="lens"><div class="code">spender 0x68b3…Fc45<br>value 25000000<br>deadline 1798761600</div><div class="words">Spend up to<br>25 USDC</div><i></i></div></div><div><h3>Read it before you sign it</h3><p>Requests arrive as code. You see what they do.</p></div></div>
+      <div class="tile wide rise" style="--n:1"><div class="show"><div class="fan" id="fan"></div></div><div><h3>As many cards as you like</h3><p>One for spending, one for saving, each with its own look.</p></div></div>
+      <div class="tile rise"><div class="show"><div class="chip sending"><svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="20"/><circle class="fill" cx="24" cy="24" r="20"/><path class="tick" transform="rotate(90 24 24)" d="M15.5 24.500l6 6 11-12"/></svg><span><b>0.5 ETH</b><small><span class="swap-a">On its way</span><span class="swap-b">Arrived</span></small></span></div></div><div><h3>Know when it lands</h3><p>Pending sends stay on top until they're done.</p></div></div>
+      <div class="tile rise" style="--n:1"><div class="show"><div class="roll"><div><span>$25.00</span><span>25 USDC</span><span aria-hidden="true">$25.00</span></div></div></div><div><h3>Think in dollars</h3><p>Or in tokens. Flip between them as you type.</p></div></div>
+      <div class="tile last rise" style="--n:2"><div class="show"><div class="chip pins"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i></div></div><div><h3>A PIN that's sent once</h3><p>Never saved, and never retried behind your back.</p></div></div>
+      <div class="tile full rise"><div class="show"><div class="belt" id="belt"></div></div></div>
+    </div>
+  </div></div></section>
+
+  <section class="ruled" id="try"><div class="wrap"><div class="inner split">
+    <div class="stage rise" id="demo"><canvas data-scene aria-hidden="true"></canvas>
       <div class="phone"><div class="screen">
-        <h3>Send 25 USDC</h3>
-        <dl class="facts"><div><dt>To</dt><dd>A friend</dd></div><div><dt>Network</dt><dd>Base</dd></div><div><dt>Balance after</dt><dd>75 USDC</dd></div></dl>
-        <p class="ask">Hold your card to the top</p>
-        <div class="done" role="status"><svg viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="36" cy="36" r="31"/><path d="M23 37l9 9 18-20"/></svg><h3></h3></div>
+        <div class="pane on" data-pane="read"><h4>Send 25 USDC</h4><dl class="facts"><div><dt>To</dt><dd>A friend</dd></div><div><dt>Network</dt><dd>Base</dd></div><div><dt>You'll have</dt><dd>75 USDC</dd></div></dl><button class="button" id="go">Continue</button></div>
+        <div class="pane pin" data-pane="pin"><h4>Enter a PIN</h4><div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="keys" id="keys"></div></div>
+        <div class="pane tap" data-pane="tap"><h4>Hold your card<br>to the top</h4><div class="waves"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i></div></div>
+        <div class="won" role="status"><svg viewBox="0 0 76 76" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="38" cy="38" r="33"/><path d="M24 39l10 10 19-21"/></svg><strong></strong></div>
       </div></div>
-      <button class="card" id="card" aria-label="Tap the card on the phone"><canvas aria-hidden="true"></canvas><span>Burner</span></button>
-      <div class="hint"><span id="hint">Drag the card to the top of the phone.</span><button id="again">Do it for me</button></div>
+      <button class="card" id="card" aria-label="Tap the card on the phone"><canvas aria-hidden="true"></canvas></button>
     </div>
-    <p class="quiet" style="text-align:center;margin-top:16px;font-size:16px">A demo, so nothing is sent. In the app you enter your PIN before you tap.</p>
+    <div class="rise" style="--n:1">
+      <div class="over">Try it</div><h2>Read. PIN. Tap.</h2>
+      <ol class="steps" id="steps"><li class="now"><span>1</span><div><h3>Read what it does</h3><p>In words, with the amounts and who's asking.</p></div></li><li><span>2</span><div><h3>Enter your PIN</h3><p>Any six digits work here, so don't use your real one.</p></div></li><li><span>3</span><div><h3>Tap your card</h3><p>It signs exactly what you read, and nothing else.</p></div></li></ol>
+      <p class="hint" id="hint" aria-live="polite">Press Continue on the phone.</p>
+    </div>
+  </div></div></section>
 
-    <section><p class="say">Read what you're signing <img src="{{magnifier}}" alt=""> in plain words, enter your PIN, and tap. Send to a friend <img src="{{songbird}}" alt="">, open an app <img src="{{butterfly_blue}}" alt="">, or look after a whole garden of cards <img src="{{lotus}}" alt="">.</p></section>
+  <section class="ruled"><div class="wrap"><div class="inner split flip">
+    <div class="stage rise"><div class="phone"><div class="screen"><div class="deck" id="deck"><button class="link" id="deal" hidden>Bring them back</button><div class="address chip"><svg class="icon" style="color:var(--tint)"><use href="#i-lock"/></svg><span id="where"></span></div></div></div></div></div>
+    <div class="rise" style="--n:1"><div class="over">Explore</div><h2>A browser that feels like a deck of cards.</h2><p>Swipe up and your open pages lift into a deck. Move sideways to switch, or flick one up to close it. Try it here.</p>
+      <ul class="ticks"><li>{{tick}}Sites ask before they see your address</li><li>{{tick}}Look-alike addresses get a warning</li><li>{{tick}}WalletConnect, for apps on other screens</li></ul></div>
+  </div></div></section>
 
-    <section id="themes">
-      <h2>Eight places to keep your money</h2>
-      <p class="quiet" style="margin-top:14px;max-width:34em">Each one is painted for Matchhead, and moves. Pick one and this page wears it, the way the app does.</p>
-      <div class="themes" id="picker"></div>
-    </section>
+  <section class="ruled" id="themes"><div class="wrap"><div class="inner split">
+    <div class="stage rise"><div class="phone"><div class="screen"><div class="home" id="home"><canvas aria-hidden="true"></canvas><div class="sum"><span>Everyday card</span><b>$1,240.50</b></div><div class="sheet"><div class="two"><span>Send</span><span>Receive</span></div><div class="coin" style="--c:#5b6bd8"><i>E</i><div><span><b>Ethereum</b><small>0.3 ETH</small></span><span><b>$1,140.50</b></span></div></div><div class="coin" style="--c:#2f74c8"><i>U</i><div><span><b>USD Coin</b><small>100 USDC</small></span><span><b>$100.00</b></span></div></div></div></div></div></div></div>
+    <div class="rise" style="--n:1"><div class="over">Themes</div><h2>Eight little worlds, all of them alive.</h2><p>Fish circle, foxes breathe, petals fall. Pick one, and this page changes with it.</p><div class="swatches" id="swatches"></div></div>
+  </div></div></section>
 
-    <section id="safety">
-      <h2>Careful by design</h2>
-      <div class="list">
-        <div><h3>The card signs only what you read</h3><p class="quiet">One reader produces both the words you see and the bytes your card signs.</p></div>
-        <div><h3>A PIN is sent once</h3><p class="quiet">Twenty wrong PINs in a row lock a card for good, so Matchhead checks the card first and never retries.</p></div>
-        <div><h3>Websites have to ask</h3><p class="quiet">A site can't see your address until you allow it. Anything it wants signed needs your PIN and your card.</p></div>
-        <div><h3>Out in the open</h3><p class="quiet">The code is public, so anyone can check how it works or suggest something better.</p></div>
-      </div>
-    </section>
+  <section class="ruled"><div class="wrap"><div class="inner">
+    <div class="head rise"><h2>The rest of the wallet.</h2></div>
+    <div class="features">
+      <div class="rise"><svg class="icon"><use href="#i-send"/></svg><h3>Send and receive</h3><p>To an address, an ENS name, a contact, or another of your own wallets.</p></div>
+      <div class="rise" style="--n:1"><svg class="icon"><use href="#i-swap"/></svg><h3>See what should change</h3><p>A dry run shows what should leave and what should arrive before you approve.</p></div>
+      <div class="rise" style="--n:2"><svg class="icon"><use href="#i-link"/></svg><h3>WalletConnect</h3><p>Scan a code and use your card with apps on your computer.</p></div>
+      <div class="rise"><svg class="icon"><use href="#i-clock"/></svg><h3>Activity in plain words</h3><p>Sent, received, swapped, grouped by day, with likely spam put aside.</p></div>
+      <div class="rise" style="--n:1"><svg class="icon"><use href="#i-frame"/></svg><h3>Collectibles</h3><p>Sorted by collection and searchable.</p></div>
+      <div class="rise" style="--n:2"><svg class="icon"><use href="#i-eye"/></svg><h3>Follow any address</h3><p>Keep an eye on a wallet without having its card.</p></div>
+    </div>
+  </div></div></section>
 
-    <section><div class="panel">
-      <h2>It's early</h2>
-      <p class="quiet">Matchhead isn't on the App Store yet, and nobody has audited it. For now you can build it yourself with Xcode. Use a card that holds little.</p>
-      <div class="row"><a class="button" href="https://github.com/0xpranayyy/burnerapp#run-it">How to run it</a><a class="button plain" href="https://github.com/0xpranayyy/burnerapp/issues/new/choose">Share feedback</a></div>
-    </div></section>
+  <section class="ruled" id="safety"><div class="wrap"><div class="inner split flip">
+    <div class="den rise"><canvas data-scene="foxglove" aria-hidden="true"></canvas></div>
+    <div class="rise" style="--n:1"><div class="over">Safety</div><h2>Sleep well. Your key is asleep too.</h2><p>It stays on the card in your pocket until you enter your PIN and tap.</p>
+      <ul class="ticks"><li>{{tick}}The card signs only what you read</li><li>{{tick}}Your card is checked before your PIN is used</li><li>{{tick}}Risky requests need an extra yes</li><li>{{tick}}The code is public for anyone to check</li></ul></div>
+  </div></div></section>
 
-    <section id="support"><div class="panel">
-      <h2>Keep the match lit</h2>
-      <p class="quiet">If you like Matchhead, a coffee helps keep it going.</p>
-      <div class="row"><a href="https://buymeacoffee.com/iampranay"><img src="{{coffee}}" alt="Buy me a coffee"></a></div>
-    </div></section>
-  </main>
+  <section class="ruled" id="questions"><div class="wrap"><div class="inner ask">
+    <div class="rise"><h2>Good questions.</h2></div>
+    <div class="rise" style="--n:1">
+      <details><summary>{{plus}}Can I download it?</summary><div><p>Not from the App Store yet. For now you can <a href="{{repo}}#run-it">build it yourself with Xcode</a>.</p></div></details>
+      <details><summary>{{plus}}Is it safe to use?</summary><div><p>It's early, and nobody has audited it. Use a card that holds little. <a href="{{repo}}/blob/HEAD/docs/how-it-works.md">How it works</a> lists the safety rules and the known limits.</p></div></details>
+      <details><summary>{{plus}}What do I need?</summary><div><p>A Burner card that's already set up, and an iPhone on iOS 26 or later.</p></div></details>
+      <details><summary>{{plus}}Which networks does it support?</summary><div><p>Ethereum, Base, Optimism and Arbitrum.</p></div></details>
+      <details><summary>{{plus}}What if I forget my PIN?</summary><div><p>Nobody can recover it for you. Twenty wrong PINs in a row also lock a card for good, so keep a backup of your wallet.</p></div></details>
+      <details><summary>{{plus}}Is Matchhead made by Burner?</summary><div><p>No. It's an independent app that uses Burner's open libraries.</p></div></details>
+    </div>
+  </div></div></section>
 
-  <footer><span>Matchhead isn't made by Burner or Arx.</span><span>Set in <a href="https://github.com/joshpuckett/allo">Allo</a></span></footer>
-</div>
+  <div class="end" id="support"><div class="wrap"><div class="say"><h2>Help the garden grow.</h2><p>Matchhead is free, and its code is public. If you like it, a coffee helps keep it going.</p><a class="bean" href="https://buymeacoffee.com/iampranay"><img src="{{coffee}}" alt="Buy me a coffee"></a></div><div class="bed" data-bed="end" aria-hidden="true"></div></div></div>
+</main>
+
+<footer><div class="wrap">
+  <div><a class="mark" href="#top"><img src="icon.png" alt="">Matchhead</a><p class="soft">A native iPhone wallet for Burner cards.</p></div>
+  <div><h3>Matchhead</h3><a href="#try">Try it</a><a href="#themes">Themes</a><a href="#safety">Safety</a></div>
+  <div><h3>Build</h3><a href="{{repo}}">GitHub</a><a href="{{repo}}/blob/HEAD/docs/how-it-works.md">How it works</a><a href="https://docs.burner.pro">Burner docs</a></div>
+  <div><h3>Help</h3><a href="{{repo}}/issues/new/choose">Report a problem</a><a href="{{repo}}/issues/new/choose">Share an idea</a><a href="#support">Support</a></div>
+  <p class="fine">Not made by Burner or Arx. The phones on this page are demos with example balances. Set in <a href="https://github.com/joshpuckett/allo" style="display:inline;padding:0;text-decoration:underline">Allo</a>.</p>
+</div></footer>
 <script type="module">
 const themes = {{themes}};
 const art = {{art}};
 {{scene}}
-const $ = (q) => document.querySelector(q), calm = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia('(prefers-color-scheme: dark)');
-const images = {};
-const picker = $('#picker'), sky = $('.sky'), stage = $('#stage'), card = $('#card'), face = card.querySelector('canvas'), hint = $('#hint'), again = $('#again');
-let theme = themes.find((t) => location.hash === `#${t.id}`) ?? themes[0];
-
-function fit(canvas) {
-  const w = canvas.clientWidth, h = canvas.clientHeight, k = Math.min(devicePixelRatio || 1, 2);
-  if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
-  const ctx = canvas.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); return [ctx, w, h];
-}
-function paint(t) {
-  const [ctx, w, h] = fit(sky);
-  const wide = { ...theme, layers: theme.layers.map((l) => (/^(sun_|moon$)/.test(l.sprite) ? { ...l, x: 1, bob: undefined, y: l.sprite === 'moon' ? 0.04 : l.y } : l)) };
-  if (w < 700) drawScene(ctx, theme, images, w, h, t);
-  else for (const side of [1, -1]) { // two mirrored halves; the seam is behind the phone, and so is the one sun or moon
-    ctx.save(); if (side < 0) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-    ctx.beginPath(); ctx.rect(0, 0, w / 2, h); ctx.clip(); drawScene(ctx, wide, images, w / 2, h, t); ctx.restore();
-  }
-}
-const paintCard = () => { const [ctx, w, h] = fit(face); ctx.clearRect(0, 0, w, h); drawScene(ctx, theme, images, w, h, 3); };
-
-function wear(next) {
-  theme = next; const n = dark.matches ? 1 : 0, set = (k, v) => document.documentElement.style.setProperty(k, v);
-  set('--page', theme.colors.page[n]); set('--panel', theme.colors.panel[n]); set('--tint', theme.colors.tint[n]);
-  set('--button', theme.colors.button); set('--on-button', theme.isDark ? '#33305f' : '#ffffff'); set('--ink', theme.ink);
-  document.body.style.color = !n && theme.isDark ? '#2f2d68' : '';
-  for (const b of picker.children) b.setAttribute('aria-pressed', b.dataset.id === theme.id);
-  paintCard(); paint(performance.now() / 1000);
-}
-
-await Promise.all(Object.entries(art).map(([name, src]) => new Promise((done) => { const i = new Image(); i.onload = () => { images[name] = i; done(); }; i.onerror = done; i.src = src; })));
-for (const t of themes) {
-  const b = document.createElement('button'); b.dataset.id = t.id; b.innerHTML = '<canvas></canvas>'; b.append(t.name);
-  b.onclick = () => { wear(t); history.replaceState(null, '', `#${t.id}`); }; picker.append(b);
-  const [ctx, w, h] = fit(b.firstChild); drawScene(ctx, t, images, w, h, 3);
-}
-wear(theme); dark.addEventListener('change', () => wear(theme));
-
-// Only the scene you can see is drawn.
-let visible = true; new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
-(function frame(ms) { if (visible && !calm.matches) paint(ms / 1000); requestAnimationFrame(frame); })(performance.now());
-addEventListener('resize', () => { paintCard(); paint(performance.now() / 1000); for (const b of picker.children) { const [ctx, w, h] = fit(b.firstChild); drawScene(ctx, themes.find((t) => t.id === b.dataset.id), images, w, h, 3); } });
-
-// The tap. The card has to stay by the top of the phone for a moment, as a real one does.
-let grab = null, near = 0, moved = false, home;
-const place = (x, y, r) => { card.style.setProperty('--x', `${x}px`); card.style.setProperty('--y', `${y}px`); card.style.setProperty('--r', `${r}deg`); };
-const target = () => { const s = stage.getBoundingClientRect(), p = $('.phone').getBoundingClientRect(); return { x: p.left - s.left + p.width / 2, y: p.top - s.top + 10 }; };
-const rest = () => ({ x: card.offsetLeft + card.offsetWidth / 2, y: card.offsetTop + card.offsetHeight / 2 });
-function approve() {
-  near = 0; stage.classList.add('approved'); stage.querySelector('.done h3').textContent = 'Approved'; hint.textContent = "That's the whole thing."; again.textContent = 'Again'; navigator.vibrate?.(18);
-}
-function reset() { clearTimeout(near); near = 0; stage.classList.remove('approved'); stage.querySelector('.done h3').textContent = ''; hint.textContent = 'Drag the card to the top of the phone.'; again.textContent = 'Do it for me'; place(0, 0, 9); }
-function perform() {
-  if (stage.classList.contains('approved')) return reset();
-  if (near) return;
-  const t = target(), r = rest(); place(t.x - r.x, t.y - r.y, -3); hint.textContent = 'Hold it there.';
-  near = setTimeout(() => { approve(); setTimeout(() => place(0, 0, 9), 500); }, calm.matches ? 200 : 1100);
-}
-again.onclick = perform;
-card.addEventListener('pointerdown', (e) => { if (stage.classList.contains('approved')) reset(); clearTimeout(near); near = 0; grab = { x: e.clientX, y: e.clientY }; moved = false; card.classList.add('held'); card.setPointerCapture(e.pointerId); });
-card.addEventListener('pointermove', (e) => {
-  if (!grab) return;
-  const x = e.clientX - grab.x, y = e.clientY - grab.y; moved ||= Math.hypot(x, y) > 6; place(x, y, 9 - Math.min(12, Math.hypot(x, y) / 24));
-  const t = target(), r = rest(), close = Math.hypot(r.x + x - t.x, r.y + y - t.y) < 110;
-  if (close && !near && !stage.classList.contains('approved')) { hint.textContent = 'Hold it there.'; near = setTimeout(approve, 650); }
-  if (!close && near) { clearTimeout(near); near = 0; hint.textContent = 'Almost. Hold it at the top.'; }
-});
-const drop = () => { if (!grab) return; grab = null; card.classList.remove('held'); if (near) { clearTimeout(near); near = 0; hint.textContent = 'Almost. Hold it a little longer.'; } place(0, 0, 9); };
-card.addEventListener('pointerup', drop); card.addEventListener('pointercancel', drop);
-card.addEventListener('click', (e) => { if (!moved) perform(); });
-document.body.dataset.ready = 1;
+{{app}}
 </script>
 </body>
 </html>
