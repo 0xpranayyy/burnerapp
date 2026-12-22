@@ -1,6 +1,7 @@
-# Two workflows, both started by hand:
+# Three workflows, all started by hand:
 #   ios-test    builds the app and runs its tests in the Simulator. Needs no Apple account.
 #   testflight  signs a release build and uploads it to App Store Connect.
+#   status      asks Apple how recent builds are doing. Changes nothing.
 # No secrets belong in this file. `testflight` needs, in Codemagic:
 #   - an App Store Connect API key saved as the integration "hoyakerii-asc"
 #   - a variable group "appstore_credentials" holding CERTIFICATE_PRIVATE_KEY. Use the same key as the
@@ -71,3 +72,22 @@ workflows:
         # Internal testers get each build as soon as Apple has processed it.
         # Turn this on to send builds to Apple's beta review for outside testers.
         submit_to_testflight: false
+
+  status:
+    name: TestFlight status
+    instance_type: mac_mini_m2
+    max_build_duration: 5
+    integrations:
+      app_store_connect: hoyakerii-asc
+    environment:
+      vars:
+        BUNDLE_ID: com.0xpranayyy.matchhead
+    scripts:
+      - name: List builds
+        script: |
+          APP=$(app-store-connect apps list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json | jq -r '.[0].id')
+          app-store-connect builds list --application-id "$APP" --json > builds.json
+          jq -r '.[] | "BUILD \(.attributes.version) processing=\(.attributes.processingState) encryption=\(.attributes.usesNonExemptEncryption) uploaded=\(.attributes.uploadedDate)"' builds.json
+          for ID in $(jq -r '.[].id' builds.json | head -3); do
+            app-store-connect builds beta-details "$ID" --json | jq -r '(if type == "array" then .[0] else . end).attributes | "TESTING internal=\(.internalBuildState) external=\(.externalBuildState)"'
+          done
