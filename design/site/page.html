@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Matchhead, the iPhone wallet for Burner cards</title>
-<meta name="description" content="Read a request in plain words, enter your PIN and tap your Burner card. The key never leaves the card.">
+<meta name="description" content="See your money, send it and use crypto apps with your Burner hardware wallet. Approve with a PIN and a tap.">
 <link rel="icon" href="icon.png">
-<meta property="og:title" content="Your wallet is a card. Tap it to sign.">
-<meta property="og:description" content="Matchhead is a native iPhone wallet for Burner cards.">
+<meta property="og:title" content="The iPhone app for your Burner card">
+<meta property="og:description" content="See your money, send it, and approve with a tap.">
 <meta property="og:image" content="https://matchhead.vercel.app/share.png">
 <meta property="og:url" content="https://matchhead.vercel.app">
 <link rel="canonical" href="https://matchhead.vercel.app/">
@@ -18,7 +18,7 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 9.5h12.500V15a4.500 4.500 0 0 1-4.500 4.500H8.500A4.500 4.500 0 0 1 4 15zM16.500 11H18a2.500 2.500 0 0 1 0 5h-1.700M8 3.500v2.300M12.500 3.500v2.300"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 9.5h12.500V15a4.500 4.500 0 0 1-4.500 4.500H8.500A4.500 4.500 0 0 1 4 15zM16.500 11H18a2.500 2.500 0 0 1 0 5h-1.700M8 3.500v2.300M12.500 3.500v2.300"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></symbol><symbol id="i-tap" viewBox="0 0 24 24"><path d="M6 9.500a4 4 0 0 1 0 5M10 7a8 8 0 0 1 0 10M14 4.500a12 12 0 0 1 0 15"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M8 11l-2.5 2.5a3.9 3.9 0 0 0 5.5 5.5L13.5 16.500M16 13l2.5-2.500A3.9 3.9 0 0 0 13 5l-2.5 2.5"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-frame" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 16l4.5-4.500L16 19M14 13l2-2 4 4"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5H20v14H9l-6-7zM12.5 9.500l5 5M17.5 9.500l-5 5"/></symbol><symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol>
@@ -26,7 +26,7 @@
 
 <header><div class="wrap">
   <a class="mark" href="#top"><img src="icon.png" alt="">Matchhead</a>
-  <nav id="nav" aria-label="Main"><a href="#try">Try it</a><a href="#themes">Themes</a><a href="#safety">Safety</a><a href="#questions">Questions</a><a class="only-menu" href="https://buymeacoffee.com/iampranay">Buy me a coffee</a></nav>
+  <nav id="nav" aria-label="Main"><a href="#card">The card</a><a href="#try">Try it</a><a href="#app">The app</a><a href="#safety">Safety</a><a href="#questions">Questions</a><a class="only-menu" href="https://buymeacoffee.com/iampranay">Buy me a coffee</a></nav>
   <a class="button small plain cup" href="https://buymeacoffee.com/iampranay"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Buy me a coffee</a>
   <a class="button small" href="{{repo}}">Get the code</a>
   <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
@@ -35,77 +35,77 @@
 <main id="top">
   <div class="hero">
     <div class="wrap">
-      <h1>Your wallet<br>is a card. Tap it.</h1>
-      <p>Matchhead is a native iPhone wallet for Burner cards. Your key lives on the card and never leaves it.</p>
-      <div class="buttons"><a class="button" href="#try">Try a tap</a><a class="button plain" href="https://docs.burner.pro">What's a Burner?</a></div>
+      <div class="pitch">
+        <h1>The iPhone app for your Burner card.</h1>
+        <p>Burner is a hardware wallet you tap. Matchhead lets you see your money, send it and use crypto apps, then approve with your card.</p>
+        <div class="buttons"><a class="button" href="#try">Try a tap</a><a class="button plain" href="https://www.burner.pro/ethereum">Get a Burner</a></div>
+        <div class="yours"><span>Which one's yours?</span><div class="dotsrow " role="group" aria-label="Card colour"><button data-card="acid" aria-label="Acid" title="Acid"></button><button data-card="cherry" aria-label="Cherry" title="Cherry"></button><button data-card="galaxy" aria-label="Galaxy" title="Galaxy"></button><button data-card="jade" aria-label="Jade" title="Jade"></button><button data-card="mandarin" aria-label="Mandarin" title="Mandarin"></button><button data-card="sapphire" aria-label="Sapphire" title="Sapphire"></button></div></div>
+      </div>
+      <div class="scene" id="scene" aria-hidden="true">
+        <div class="phone"><div class="screen"><img src="img/wallet-blossom.webp" alt=""></div></div>
+        <div class="pulse"><i></i><i></i><i></i></div>
+        <div class="tapper"><img class="face" data-face src="img/card-acid.webp" alt=""></div>
+      </div>
     </div>
     <div class="bed" data-bed="hero" aria-hidden="true"></div>
   </div>
 
-  <section><div class="wrap"><div class="inner">
-    <div class="head mid rise"><h2>Small enough to pocket. Clear enough to trust.</h2></div>
-    <div class="tiles">
-      <div class="tile wide rise"><div class="show"><div class="lens"><div class="code">spender 0x68b3…Fc45<br>value 25000000<br>deadline 1798761600</div><div class="words">Spend up to<br>25 USDC</div><i></i></div></div><div><h3>Read it before you sign it</h3><p>Requests arrive as code. You see what they do.</p></div></div>
-      <div class="tile wide rise" style="--n:1"><div class="show"><div class="fan" id="fan"></div></div><div><h3>As many cards as you like</h3><p>One for spending, one for saving, each with its own look.</p></div></div>
-      <div class="tile rise"><div class="show"><div class="chip sending"><svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="20"/><circle class="fill" cx="24" cy="24" r="20"/><path class="tick" transform="rotate(90 24 24)" d="M15.5 24.500l6 6 11-12"/></svg><span><b>0.5 ETH</b><small><span class="swap-a">On its way</span><span class="swap-b">Arrived</span></small></span></div></div><div><h3>Know when it lands</h3><p>Pending sends stay on top until they're done.</p></div></div>
-      <div class="tile rise" style="--n:1"><div class="show"><div class="roll"><div><span>$25.00</span><span>25 USDC</span><span aria-hidden="true">$25.00</span></div></div></div><div><h3>Think in dollars</h3><p>Or in tokens. Flip between them as you type.</p></div></div>
-      <div class="tile last rise" style="--n:2"><div class="show"><div class="chip pins"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i></div></div><div><h3>A PIN that's sent once</h3><p>Never saved, and never retried behind your back.</p></div></div>
-      <div class="tile full rise"><div class="show"><div class="belt" id="belt"></div></div></div>
+  <section id="card"><div class="wrap"><div class="inner">
+    <div class="head rise"><h2>First, the card.</h2><p>A Burner is the simplest hardware wallet there is: a card with a secure chip inside. There's nothing to charge and no cable to plug in.</p></div>
+    <div class="line rise"><button class="slab" data-card="acid"><img src="img/card-acid.webp" width="420" height="667" loading="lazy" alt="Acid Burner card">Acid</button><button class="slab" data-card="cherry"><img src="img/card-cherry.webp" width="420" height="667" loading="lazy" alt="Cherry Burner card">Cherry</button><button class="slab" data-card="galaxy"><img src="img/card-galaxy.webp" width="420" height="667" loading="lazy" alt="Galaxy Burner card">Galaxy</button><button class="slab" data-card="jade"><img src="img/card-jade.webp" width="420" height="667" loading="lazy" alt="Jade Burner card">Jade</button><button class="slab" data-card="mandarin"><img src="img/card-mandarin.webp" width="420" height="667" loading="lazy" alt="Mandarin Burner card">Mandarin</button><button class="slab" data-card="sapphire"><img src="img/card-sapphire.webp" width="420" height="667" loading="lazy" alt="Sapphire Burner card">Sapphire</button></div>
+    <div class="facts3">
+      <div class="rise"><svg class="icon"><use href="#i-lock"/></svg><h3>It holds your key</h3><p>The key is made on the card and never leaves it, so your phone never has it.</p></div>
+      <div class="rise" style="--n:1"><svg class="icon"><use href="#i-pin"/></svg><h3>It asks for your PIN</h3><p>Six digits. A lost card is no use to someone who doesn't know them.</p></div>
+      <div class="rise" style="--n:2"><svg class="icon"><use href="#i-tap"/></svg><h3>It signs with a tap</h3><p>Hold it to the top of your iPhone for a moment, and it's done.</p></div>
     </div>
+    <div class="later rise"><div class="pair"><img src="img/card-bitcoin.webp" width="420" height="667" loading="lazy" alt="Bitcoin Burner card"><img src="img/card-solana.webp" width="420" height="667" loading="lazy" alt="Solana Burner card"></div><div><h3>Bitcoin and Solana Burners aren't supported yet</h3><p>Matchhead works with Ethereum Burners, in all six colours above.</p></div></div>
   </div></div></section>
 
   <section class="ruled" id="try"><div class="wrap"><div class="inner split">
-    <div class="stage rise" id="demo"><canvas data-scene aria-hidden="true"></canvas>
+    <div class="stage" id="demo">
       <div class="phone"><div class="screen">
-        <div class="pane on" data-pane="read"><h4>Send 25 USDC</h4><dl class="facts"><div><dt>To</dt><dd>A friend</dd></div><div><dt>Network</dt><dd>Base</dd></div><div><dt>You'll have</dt><dd>75 USDC</dd></div></dl><button class="button" id="go">Continue</button></div>
-        <div class="pane pin" data-pane="pin"><h4>Enter a PIN</h4><div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="keys" id="keys"></div></div>
-        <div class="pane tap" data-pane="tap"><h4>Hold your card<br>to the top</h4><div class="waves"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i></div></div>
+        <div class="pane on" data-pane="read"><img src="img/review.webp" loading="lazy" alt="Matchhead asking you to approve sending 0.001 ETH, with the address, the network and the fee"><button class="hot" id="go" aria-label="Approve"></button></div>
+        <div class="pane ask6" data-pane="pin"><h4>Enter your PIN</h4><p>To send 0.001 ETH</p><div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="keys" id="keys"></div></div>
+        <div class="pane hold" data-pane="tap"><h4>Hold your Burner to the top of your iPhone</h4><div class="waves"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i></div></div>
         <div class="won" role="status"><svg viewBox="0 0 76 76" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="38" cy="38" r="33"/><path d="M24 39l10 10 19-21"/></svg><strong></strong></div>
       </div></div>
-      <button class="card" id="card" aria-label="Tap the card on the phone"><canvas aria-hidden="true"></canvas></button>
+      <button class="tapcard" id="tapcard" aria-label="Tap the card on the phone"><img class="face" data-face src="img/card-acid.webp" alt="" draggable="false"></button>
     </div>
-    <div class="rise" style="--n:1">
-      <div class="over">Try it</div><h2>Read. PIN. Tap.</h2>
-      <ol class="steps" id="steps"><li class="now"><span>1</span><div><h3>Read what it does</h3><p>In words, with the amounts and who's asking.</p></div></li><li><span>2</span><div><h3>Enter your PIN</h3><p>Any six digits work here, so don't use your real one.</p></div></li><li><span>3</span><div><h3>Tap your card</h3><p>It signs exactly what you read, and nothing else.</p></div></li></ol>
-      <p class="hint" id="hint" aria-live="polite">Press Continue on the phone.</p>
-    </div>
-  </div></div></section>
-
-  <section class="ruled"><div class="wrap"><div class="inner split flip">
-    <div class="stage rise"><div class="phone"><div class="screen"><div class="deck" id="deck"><button class="link" id="deal" hidden>Bring them back</button><div class="address chip"><svg class="icon" style="color:var(--tint)"><use href="#i-lock"/></svg><span id="where"></span></div></div></div></div></div>
-    <div class="rise" style="--n:1"><div class="over">Explore</div><h2>A browser that feels like a deck of cards.</h2><p>Swipe up and your open pages lift into a deck. Move sideways to switch, or flick one up to close it. Try it here.</p>
-      <ul class="ticks"><li>{{tick}}Sites ask before they see your address</li><li>{{tick}}Look-alike addresses get a warning</li><li>{{tick}}WalletConnect, for apps on other screens</li></ul></div>
-  </div></div></section>
-
-  <section class="ruled" id="themes"><div class="wrap"><div class="inner split">
-    <div class="stage rise"><div class="phone"><div class="screen"><div class="home" id="home"><canvas aria-hidden="true"></canvas><div class="sum"><span>Everyday card</span><b>$1,240.50</b></div><div class="sheet"><div class="two"><span>Send</span><span>Receive</span></div><div class="coin" style="--c:#5b6bd8"><i>E</i><div><span><b>Ethereum</b><small>0.3 ETH</small></span><span><b>$1,140.50</b></span></div></div><div class="coin" style="--c:#2f74c8"><i>U</i><div><span><b>USD Coin</b><small>100 USDC</small></span><span><b>$100.00</b></span></div></div></div></div></div></div></div>
-    <div class="rise" style="--n:1"><div class="over">Themes</div><h2>Eight little worlds, all of them alive.</h2><p>Fish circle, foxes breathe, petals fall. Pick one, and this page changes with it.</p><div class="swatches" id="swatches"></div></div>
-  </div></div></section>
-
-  <section class="ruled"><div class="wrap"><div class="inner">
-    <div class="head rise"><h2>The rest of the wallet.</h2></div>
-    <div class="features">
-      <div class="rise"><svg class="icon"><use href="#i-send"/></svg><h3>Send and receive</h3><p>To an address, an ENS name, a contact, or another of your own wallets.</p></div>
-      <div class="rise" style="--n:1"><svg class="icon"><use href="#i-swap"/></svg><h3>See what should change</h3><p>A dry run shows what should leave and what should arrive before you approve.</p></div>
-      <div class="rise" style="--n:2"><svg class="icon"><use href="#i-link"/></svg><h3>WalletConnect</h3><p>Scan a code and use your card with apps on your computer.</p></div>
-      <div class="rise"><svg class="icon"><use href="#i-clock"/></svg><h3>Activity in plain words</h3><p>Sent, received, swapped, grouped by day, with likely spam put aside.</p></div>
-      <div class="rise" style="--n:1"><svg class="icon"><use href="#i-frame"/></svg><h3>Collectibles</h3><p>Sorted by collection and searchable.</p></div>
-      <div class="rise" style="--n:2"><svg class="icon"><use href="#i-eye"/></svg><h3>Follow any address</h3><p>Keep an eye on a wallet without having its card.</p></div>
+    <div>
+      <h2>Read it, enter your PIN, tap.</h2>
+      <ol class="steps" id="steps"><li class="now"><span>1</span><div><h3>Read what will happen</h3><p>The amount, who it's going to and the most it can cost.</p></div></li><li><span>2</span><div><h3>Enter your PIN</h3><p>Any six digits work here, so don't use your real one.</p></div></li><li><span>3</span><div><h3>Tap your card</h3><p>Your Burner signs it, and Matchhead sends it.</p></div></li></ol>
+      <p class="hint" id="hint" aria-live="polite">Press Approve on the phone.</p>
     </div>
   </div></div></section>
 
-  <section class="ruled" id="safety"><div class="wrap"><div class="inner split flip">
-    <div class="den rise"><canvas data-scene="foxglove" aria-hidden="true"></canvas></div>
-    <div class="rise" style="--n:1"><div class="over">Safety</div><h2>Sleep well. Your key is asleep too.</h2><p>It stays on the card in your pocket until you enter your PIN and tap.</p>
-      <ul class="ticks"><li>{{tick}}The card signs only what you read</li><li>{{tick}}Your card is checked before your PIN is used</li><li>{{tick}}Risky requests need an extra yes</li><li>{{tick}}The code is public for anyone to check</li></ul></div>
+  <section class="ruled" id="app"><div class="wrap"><div class="inner">
+    <div class="head rise"><h2>This is the app.</h2></div>
+    <div class="split tour">
+      <div class="tabs" role="tablist" aria-label="Screens" id="tabs"><button role="tab" id="tab-wallet-blossom" aria-controls="tourscreen" aria-selected="true" data-shot="wallet-blossom"><b>Your balance</b><span>One total for everything on your card, across ten networks.</span></button><button role="tab" id="tab-amount" aria-controls="tourscreen" aria-selected="false" data-shot="amount"><b>Send</b><span>Type dollars or tokens. Send to an address, an ENS name or a contact.</span></button><button role="tab" id="tab-wallets" aria-controls="tourscreen" aria-selected="false" data-shot="wallets"><b>All your cards</b><span>Add as many Burners as you like, and swipe between them.</span></button><button role="tab" id="tab-explore" aria-controls="tourscreen" aria-selected="false" data-shot="explore"><b>Crypto apps</b><span>Open apps like Uniswap and Aave inside Matchhead. A site sees your address only if you allow it.</span></button><button role="tab" id="tab-deck" aria-controls="tourscreen" aria-selected="false" data-shot="deck"><b>Open pages</b><span>Swipe up and your pages lift into a deck. Flick one away to close it.</span></button><button role="tab" id="tab-activity" aria-controls="tourscreen" aria-selected="false" data-shot="activity"><b>Activity</b><span>What came in, what went out, and when.</span></button></div>
+      <div class="stage"><div class="phone"><div class="screen" id="tourscreen" role="tabpanel" aria-labelledby="tab-wallet-blossom"></div></div></div>
+      <p class="caption" id="caption" aria-hidden="true"></p>
+    </div>
+    <p class="also">Also inside: WalletConnect, collectibles, contacts, changing your card's PIN, and a Face ID lock.</p>
+  </div></div></section>
+
+  <section class="ruled" id="themes"><div class="wrap"><div class="inner split flip">
+    <div class="stage rise"><div class="phone"><div class="screen" id="themescreen"></div></div></div>
+    <div class="rise" style="--n:1"><h2>Give each card its own world.</h2><p>Eight moving scenes sit behind your balance. Pick one, and this page changes with it.</p><div class="swatches" id="swatches"></div></div>
+  </div></div></section>
+
+  <section class="ruled" id="safety"><div class="wrap"><div class="inner split">
+    <div class="rise"><h2>Nothing moves without your card.</h2><p>Someone with your unlocked phone still needs the card in your pocket, and its PIN.</p></div>
+    <ul class="ticks rise" style="--n:1"><li>{{tick}}Your PIN is sent to the card once and never saved</li><li>{{tick}}Your card is checked before your PIN is used</li><li>{{tick}}Risky requests need an extra yes</li><li>{{tick}}Known scam sites are blocked</li><li>{{tick}}The code is open for anyone to check</li></ul>
   </div></div></section>
 
   <section class="ruled" id="questions"><div class="wrap"><div class="inner ask">
-    <div class="rise"><h2>Good questions.</h2></div>
+    <div class="rise"><h2>Questions</h2></div>
     <div class="rise" style="--n:1">
       <details><summary>{{plus}}Can I download it?</summary><div><p>Not from the App Store yet. For now you can <a href="{{repo}}#run-it">build it yourself with Xcode</a>.</p></div></details>
       <details><summary>{{plus}}Is it safe to use?</summary><div><p>It's early, and nobody has audited it. Use a card that holds little. <a href="{{repo}}/blob/HEAD/docs/how-it-works.md">How it works</a> lists the safety rules and the known limits.</p></div></details>
-      <details><summary>{{plus}}What do I need?</summary><div><p>A Burner card that's already set up, and an iPhone on iOS 26 or later.</p></div></details>
+      <details><summary>{{plus}}What do I need?</summary><div><p>An Ethereum Burner that's already set up, and an iPhone on iOS 26 or later.</p></div></details>
+      <details><summary>{{plus}}How is this different from BurnerOS?</summary><div><p>BurnerOS is Burner's own web app, and you still need it to set up a new card. Matchhead is a separate iPhone app for using the card every day.</p></div></details>
+      <details><summary>{{plus}}Does it work with Bitcoin or Solana Burners?</summary><div><p>Not yet. It works with Ethereum Burners, in every colour.</p></div></details>
       <details><summary>{{plus}}Which networks does it support?</summary><div><p>Ethereum, Base, Optimism, Arbitrum, Polygon, BNB Chain, Avalanche, Gnosis, Unichain and Linea.</p></div></details>
       <details><summary>{{plus}}What if I forget my PIN?</summary><div><p>Nobody can recover it for you. Twenty wrong PINs in a row also lock a card for good, so keep a backup of your wallet.</p></div></details>
       <details><summary>{{plus}}Is Matchhead made by Burner?</summary><div><p>No. It's an independent app that uses Burner's open libraries.</p></div></details>
@@ -117,15 +117,14 @@
 
 <footer><div class="wrap">
   <div><a class="mark" href="#top"><img src="icon.png" alt="">Matchhead</a><p class="soft">A native iPhone wallet for Burner cards.</p></div>
-  <div><h3>Matchhead</h3><a href="#try">Try it</a><a href="#themes">Themes</a><a href="#safety">Safety</a></div>
-  <div><h3>Build</h3><a href="{{repo}}">GitHub</a><a href="{{repo}}/blob/HEAD/docs/how-it-works.md">How it works</a><a href="https://docs.burner.pro">Burner docs</a></div>
+  <div><h3>Matchhead</h3><a href="#card">The card</a><a href="#try">Try it</a><a href="#app">The app</a><a href="#themes">Themes</a></div>
+  <div><h3>Build</h3><a href="{{repo}}">GitHub</a><a href="{{repo}}/blob/HEAD/docs/how-it-works.md">How it works</a><a href="https://www.burner.pro">Burner</a><a href="https://docs.burner.pro">Burner docs</a></div>
   <div><h3>Help</h3><a href="{{repo}}/issues/new/choose">Report a problem</a><a href="{{repo}}/issues/new/choose">Share an idea</a><a href="privacy.html">Privacy</a><a href="https://buymeacoffee.com/iampranay">Buy me a coffee</a></div>
-  <p class="fine">Not made by Burner or Arx. The phones on this page are demos with example balances. <a href="{{repo}}/blob/HEAD/LICENSE" style="display:inline;padding:0;text-decoration:underline">MIT licensed</a>. Set in <a href="https://github.com/joshpuckett/allo" style="display:inline;padding:0;text-decoration:underline">Allo</a>.</p>
+  <p class="fine">Not made by Burner or Arx. Burner card images belong to Arx Research. The app screens are real and show a well-known public wallet. <a href="{{repo}}/blob/HEAD/LICENSE" style="display:inline;padding:0;text-decoration:underline">MIT licensed</a>. Set in <a href="https://github.com/joshpuckett/allo" style="display:inline;padding:0;text-decoration:underline">Allo</a>.</p>
 </div></footer>
 <script type="module">
 const themes = {{themes}};
 const art = {{art}};
-{{scene}}
 {{app}}
 </script>
 </body>

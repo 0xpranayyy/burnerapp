@@ -67,4 +67,4 @@ Bug reports and pull requests help too. Start with [CONTRIBUTING.md](CONTRIBUTIN
 
 ## Licence
 
-[MIT](LICENSE). The Allo font keeps its own licence, linked above. "Burner" belongs to its owners.
+[MIT](LICENSE). The Allo font keeps its own licence, linked above. The Burner card photos in `docs/img` belong to Arx Research and aren't covered by it. "Burner" belongs to its owners.
