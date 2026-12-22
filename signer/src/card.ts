@@ -52,21 +52,38 @@ export async function readWallet(transceive: Transceive): Promise<Wallet> {
   };
 }
 
-/** Above this many recorded failures we send people to BurnerOS instead of risking the 20-try lockout. */
-const MAX_FAILED_ATTEMPTS = 5;
+/** Halfway to the 20 in a row that lock a card for good. Past this we stop, even if the card would take another. */
+const MAX_FAILED_ATTEMPTS = 10;
 
-/** Confirms it's the right card and that it's safe to send a PIN. Sends no PIN itself. */
-async function preflight(exec: (c: any) => Promise<any>, wallet: Wallet): Promise<void> {
-  const { failures, lock } = await readLock(exec, wallet);
-  if (lock ? lock.failLevel !== 'unrestricted' || !lock.authPermitted : failures === undefined) {
-    throw new SignerError('LOCKED', lock ? `The key slot is ${lock.failLevel}.` : "The card didn't report its lock state.");
-  }
-  if (typeof failures === 'number' && failures >= MAX_FAILED_ATTEMPTS) {
-    throw new SignerError('LOCKED', `The card has recorded ${failures} wrong PINs in a row.`);
-  }
+interface LockState {
+  /** null when the card doesn't report it. */
+  level: 'unrestricted' | 'softlocked' | 'softlocked-hw' | 'lockout' | null;
+  /** Whether the card says it would take a PIN right now. */
+  takesPIN: boolean | null;
+  failures: number | null;
 }
 
-async function readLock(exec: (c: any) => Promise<any>, wallet: Wallet) {
+/** Why a PIN shouldn't be sent, in words for the person holding the card, or null when it's safe to. */
+function blockedBecause({ level, takesPIN, failures }: LockState): SignerError | null {
+  const count = failures === null ? '' : ` It has recorded ${failures} wrong ${failures === 1 ? 'PIN' : 'PINs'} in a row.`;
+  const locked = (message: string) => new SignerError('LOCKED', `${message}${count} We didn't send your PIN.`);
+  if (level === 'lockout') return new SignerError('LOCKED', `This card has locked its key for good.${count} It can't sign any more.`);
+  if (level === 'softlocked' || level === 'softlocked-hw') {
+    return locked(takesPIN
+      ? 'This card is on its last try before it needs unlocking. Entering the right PIN in BurnerOS should clear that.'
+      : 'This card has paused its PIN and needs unlocking first. Open BurnerOS to do that.');
+  }
+  if (failures !== null && failures >= MAX_FAILED_ATTEMPTS) {
+    return locked('This card locks for good at 20 wrong PINs in a row, so we stopped here. Entering the right PIN in BurnerOS should reset it.');
+  }
+  if (level === null && failures === null) {
+    return new SignerError('CARD_ERROR', "The card didn't say whether its PIN is locked, so we didn't send yours.");
+  }
+  return null;
+}
+
+/** Confirms it's the right card, then reads its PIN lock. Sends no PIN. */
+async function readLock(exec: (c: any) => Promise<any>, wallet: Wallet): Promise<LockState> {
   const index = wallet.keyNumber;
   const state = await exec({
     name: 'get_data_struct_v2',
@@ -81,17 +98,18 @@ async function readLock(exec: (c: any) => Promise<any>, wallet: Wallet) {
   }
   const lock = state.keySlotAuthFailState[index]?.value;
   const failures = state.keySlotFailedAuthCtr[index]?.value;
-  return { lock, failures: typeof failures === 'number' ? failures : undefined };
+  return {
+    level: lock?.failLevel ?? null,
+    takesPIN: lock?.authPermitted ?? null,
+    failures: typeof failures === 'number' ? failures : null,
+  };
 }
 
 /** One tap, no PIN: how the card's PIN lock is doing. */
 export async function readHealth(transceive: Transceive, wallet: Wallet) {
   if (!isWalletSlot(wallet.keyNumber)) throw new SignerError('UNEXPECTED', 'Not a wallet key slot.');
-  const { lock, failures } = await readLock(executor(transceive), wallet);
-  return {
-    failures: failures ?? null,
-    isLocked: lock ? lock.failLevel !== 'unrestricted' || !lock.authPermitted : false,
-  };
+  const state = await readLock(executor(transceive), wallet);
+  return { ...state, problem: blockedBecause(state)?.message ?? null };
 }
 
 export async function signWithCard(
@@ -99,7 +117,9 @@ export async function signWithCard(
 ): Promise<Hex> {
   if (!isWalletSlot(wallet.keyNumber)) throw new SignerError('UNEXPECTED', 'Not a wallet key slot.');
   const exec = executor(transceive);
-  await preflight(exec, wallet);
+  const lock = await readLock(exec, wallet);
+  const blocked = blockedBecause(lock);
+  if (blocked) throw blocked;
 
   let sent = false;
   const burner = new Burner({

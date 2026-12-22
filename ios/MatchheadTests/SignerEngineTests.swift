@@ -114,7 +114,7 @@ struct WalletTests {
             let signature = try await engine.sign(json, format: format, review: review, wallet: wallet, pinDigest: PIN.digest("123456"), over: card)
             #expect(try await engine.verify(json, format: format, address: wallet.address, signature: signature))
         }
-        #expect(try await engine.health(wallet, over: card) == CardHealth(failures: 0, isLocked: false))
+        #expect(try await engine.health(wallet, over: card) == CardHealth(failures: 0, problem: nil))
     }
 
     @Test func answersWalletConnectOnTheSpot() throws {

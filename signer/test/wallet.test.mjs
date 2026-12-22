@@ -27,6 +27,9 @@ test('signs a transaction the network would accept', async () => {
   const json = tx();
   const r = await review(b, 'transaction', json);
   assert.equal(r.title, 'Send 0.01 ETH');
+  const long = await review(b, 'transaction', tx({ value: '164630343445132' }));
+  assert.equal(long.title, 'Send about 0.0001646 ETH');
+  assert.equal(long.amounts[0].text, '0.000164630343445132');
   assert.equal(r.counterparty.address, SPENDER);
   assert.deepEqual(r.fee, { text: '0.000042', symbol: 'ETH' });
   assert.deepEqual(ids(r), []);
@@ -129,7 +132,7 @@ test('reads how many wrong PINs the card has seen, without sending one', async (
   const b = boot();
   const { value: wallet } = await b.call('connect');
   b.sim.configure({ failures: 3 });
-  assert.deepEqual((await b.call('health', { wallet })).value, { failures: 3, isLocked: false });
+  assert.deepEqual((await b.call('health', { wallet })).value, { failures: 3, level: 'unrestricted', takesPIN: true, problem: null });
   assert.equal(b.sim.state().failures, 3);
 });
 

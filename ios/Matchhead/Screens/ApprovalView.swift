@@ -86,6 +86,10 @@ private struct ReviewStep: View {
         for amount in review.amounts where review.amounts.count > 1 {
             rows.append((amount.symbol ?? "Unrecognised token", .text(amount.text)))
         }
+        // The title may round a long amount. This never does.
+        if review.kind != .allowance, review.amounts.count == 1, let amount = review.amounts.first, !amount.unlimited, !review.title.contains(amount.text) {
+            rows.append(("Exact amount", .text("\(amount.text) \(amount.symbol ?? "units")")))
+        }
         if case .relay(let to) = approval.request.outcome {
             if let name = approval.request.recipient { rows.append(("Sending to", .text(name))) }
             rows.append((approval.request.recipient == nil ? "Sending to" : "Their address", .address(to)))

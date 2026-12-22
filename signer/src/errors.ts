@@ -22,8 +22,10 @@ export function toFailure(err: any): { code: Code; message: string } {
     switch (err.name) {
       case 'ERROR_CODE_WRONG_PWD': return { code: 'WRONG_PIN', message };
       case 'ERROR_CODE_TOO_MANY_AUTH_FAILS':
+        return { code: 'LOCKED', message: "This card has locked its key for good after too many wrong PINs. It can't sign any more." };
       case 'ERROR_CODE_AUTH_SOFT_LOCKED':
-      case 'ERROR_CODE_AUTH_HW_LOCKED': return { code: 'LOCKED', message };
+      case 'ERROR_CODE_AUTH_HW_LOCKED':
+        return { code: 'LOCKED', message: 'This card has paused its PIN and needs unlocking first. Open BurnerOS to do that.' };
       default: return { code: 'CARD_ERROR', message: `${err.name}: ${message}` };
     }
   }

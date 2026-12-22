@@ -169,10 +169,10 @@ struct CardHealthView: View {
     }
 
     @ViewBuilder private func result(_ health: CardHealth) -> some View {
-        if health.isLocked {
-            Callout(Notice("This card is locked for now", "It has seen \(health.failures) wrong PINs. Open BurnerOS to unlock it. At 20 it locks for good."))
-        } else if health.failures > 0 {
-            Callout(Notice("\(health.failures) wrong \(health.failures == 1 ? "PIN" : "PINs") so far", "The right PIN resets this. At 20 in a row the card locks for good."))
+        if let problem = health.problem {
+            Callout(Notice("This card can't sign right now", problem))
+        } else if let failures = health.failures, failures > 0 {
+            Callout(Notice("\(failures) wrong \(failures == 1 ? "PIN" : "PINs") so far", "The right PIN resets this. At 20 in a row the card locks for good."))
         } else {
             Label("No wrong PINs. Your card is ready.", systemImage: "checkmark.seal.fill")
                 .font(.allo(.body, .semibold)).foregroundStyle(Color(uiColor: .systemGreen))

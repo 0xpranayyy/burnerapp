@@ -62,11 +62,32 @@ test('a locked card, or one with several failures, never receives a PIN', async 
   const h = await ready();
   h.sim.configure({ locked: true });
   assert.equal((await h.sign()).error.code, 'LOCKED');
-  h.sim.configure({ locked: false, failures: 5 });
+  h.sim.configure({ locked: false, failures: 10 });
   assert.equal((await h.sign()).error.code, 'LOCKED');
   assert.equal(signCommands(h).length, 0);
-  h.sim.configure({ failures: 4 });
+  h.sim.configure({ failures: 9 });
   assert.ok((await h.sign()).value);
+});
+
+test('each lock state is told apart, and none that is blocked receives a PIN', async () => {
+  const h = await ready();
+  const health = async () => (await h.call('health', { wallet: h.wallet })).value;
+  for (const [lockByte, failures, words] of [
+    [0x12, 6, /last try.*6 wrong PINs/], [0x02, 6, /paused.*6 wrong PINs/], [0x03, 12, /paused/], [0x04, 20, /for good/],
+  ]) {
+    h.sim.configure({ lockByte, failures });
+    const { error } = await h.sign();
+    assert.equal(error.code, 'LOCKED');
+    assert.match(error.message, words);
+    assert.equal((await health()).problem, error.message);
+  }
+  assert.equal(signCommands(h).length, 0);
+  // Burner's rule is the level alone, and a card that can't report a level still reports its count.
+  for (const lockByte of [0x01, 0x11, 0xff]) {
+    h.sim.configure({ lockByte, failures: 0 });
+    assert.equal((await health()).problem, null);
+    assert.ok((await h.sign()).value);
+  }
 });
 
 test('losing the card mid-tap reports it, without retrying', async () => {

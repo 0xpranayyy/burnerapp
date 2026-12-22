@@ -137,6 +137,14 @@ const group = (n: string) => {
   return whole.replace(/\B(?=(\d{3})+$)/g, ',') + (fraction ? `.${fraction}` : '');
 };
 
+/** Shortens a long decimal for a title and says so. The exact amount is always listed below it. */
+const readable = (text: string) => {
+  const [whole = '', fraction = ''] = text.split('.');
+  const keep = (whole === '0' ? Math.max(0, fraction.search(/[1-9]/)) : 0) + 4;
+  if (fraction.length <= Math.max(keep, 6)) return text;
+  return `about ${whole}.${fraction.slice(0, keep)}`.replace(/\.?0+$/, '');
+};
+
 type Warn = (id: string, level: Warning['level'], title: string, detail: string) => void;
 
 const title = (kind: Kind, amounts: Amount[], fallback: string): string => {
@@ -144,7 +152,7 @@ const title = (kind: Kind, amounts: Amount[], fallback: string): string => {
   const phrase = (many: string, limit: string) => {
     if (!first || amounts.length > 1) return many;
     if (first.unlimited) return `unlimited ${first.symbol ?? 'tokens'}`;
-    return `${limit}${first.text} ${first.symbol ?? 'token units'}`;
+    return `${limit}${kind === 'transfer' ? readable(first.text) : first.text} ${first.symbol ?? 'token units'}`;
   };
   switch (kind) {
     case 'allowance': return `Spend ${phrase('your tokens', 'up to ')}`;
@@ -366,7 +374,7 @@ function reviewTransaction(tx: Transaction, digest: Hex, wallet: Address | null,
   }
   return {
     digest, format: 'transaction', kind,
-    title: heading ?? title(kind, amounts, amounts[0] ? `Send ${amounts[0].text} ETH to a contract` : 'Use a contract'),
+    title: heading ?? title(kind, amounts, amounts[0] ? `Send ${readable(amounts[0].text)} ETH to a contract` : 'Use a contract'),
     fee: { text: significant(formatUnits(fee, 18)), symbol: native.symbol },
     primaryType: 'Transaction', appName: null, amounts, counterparty, chain: chainOf(tx.chainId),
     contract: tx.data === '0x' ? null : tx.to, expires: null, warnings: warnings.sort(byLevel), domainRows: [], messageRows: rows,

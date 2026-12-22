@@ -14,10 +14,10 @@ const KEYS = [
 const PIN_DIGEST_123456 = '64f71406318865753096509575b6c55a';
 
 interface Card {
-  key: string; slot: number; failures: number; graffiti: string | null; pinDigest: string; locked: boolean; signs: number;
+  key: string; slot: number; failures: number; lockByte: number | null; graffiti: string | null; pinDigest: string; locked: boolean; signs: number;
 }
 const card: Card = {
-  key: KEYS[0]!, slot: 8, failures: 0, graffiti: 'RW1iZXI=6000', pinDigest: PIN_DIGEST_123456, locked: false, signs: 0,
+  key: KEYS[0]!, slot: 8, failures: 0, lockByte: null, graffiti: 'RW1iZXI=6000', pinDigest: PIN_DIGEST_123456, locked: false, signs: 0,
 };
 
 const b = (hex: string) => Buffer.from(hex, 'hex');
@@ -40,7 +40,7 @@ function respond(apdu: Buffer): Buffer {
       if (type === 0x05) parts.push(mine || index === 2 ? tlv(compressed) : absent(2));
       else if (type === 0x02) parts.push(mine ? tlv(Buffer.alloc(70, 1)) : absent(2));
       else if (type === 0x04) parts.push(tlv(Buffer.from([card.failures])));
-      else if (type === 0x06) parts.push(tlv(Buffer.from([card.locked ? 0x02 : 0x11])));
+      else if (type === 0x06) parts.push(card.lockByte === 0xff ? absent(5) : tlv(Buffer.from([card.lockByte ?? (card.locked ? 0x02 : 0x11)])));
       else if (type === 0x22) parts.push(card.graffiti ? tlv(Buffer.from(card.graffiti)) : Buffer.from([0]));
       else if (type === 0x20) parts.push(absent(3));
       else return fail(0x0d);

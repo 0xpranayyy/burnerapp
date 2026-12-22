@@ -108,7 +108,7 @@ struct SignerError: Error, Equatable, Codable {
         case .wrongPIN:
             Notice("That PIN isn't right", "Check it and try again. Too many wrong PINs in a row lock the card for good.")
         case .locked:
-            Notice("This card needs a break", "It has recorded too many wrong PINs, so we stopped before using another try. Open BurnerOS to unlock it.")
+            Notice("Your card stopped this", message)
         case .wrongCard:
             Notice("That's a different Burner", "Use the card you connected, or connect this one first. Your PIN wasn't sent.")
         case .notSetUp:
@@ -149,6 +149,8 @@ struct Notice: Equatable, Identifiable {
 }
 
 struct CardHealth: Decodable, Equatable, Sendable {
-    let failures: Int
-    let isLocked: Bool
+    /// nil when the card doesn't report it.
+    let failures: Int?
+    /// Why the card can't be used for signing right now, or nil when it can.
+    let problem: String?
 }
