@@ -67,7 +67,6 @@ final class AppModel {
         dapps.onRequest = { [weak self] in self?.receive($0) }
         dapps.onProposal = { [weak self] in self?.show($0) }
         dapps.start()
-        Task { [engine] in try? await engine.configure(indexerKey: Keys.blockscout ?? "") }
     }
 
     // MARK: Card

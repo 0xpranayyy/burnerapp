@@ -97,7 +97,7 @@ struct AssetView: View {
     }
 
     private func plot(_ points: [PricePoint]) -> some View {
-        let tint = model.theme.isDark ? Color(hex: 0x8E7FD6) : model.theme.accentColor
+        let tint = model.theme.tint
         let low = points.map(\.price).min() ?? 0, high = points.map(\.price).max() ?? 1
         let room = max((high - low) * 0.08, high * 0.0005)
         return Chart {

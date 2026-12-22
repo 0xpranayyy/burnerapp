@@ -16,7 +16,7 @@ struct MatchheadApp: App {
             .scaledFont(for: UIFont(name: Allo.name(.semibold, display: false), size: 17) ?? .boldSystemFont(ofSize: 17))]
         let tabFont = UIFont(name: Allo.name(.semibold, display: false), size: 11) ?? .boldSystemFont(ofSize: 11)
         UITabBarItem.appearance().setTitleTextAttributes([.font: tabFont], for: .normal)
-        _model = State(initialValue: (try? SignerEngine()).map {
+        _model = State(initialValue: (try? SignerEngine(indexerKey: Keys.blockscout ?? "")).map {
             AppModel(engine: $0, reader: CardReaders.make(), store: Self.store)
         })
     }
@@ -92,6 +92,7 @@ struct RootView: View {
             }
         }
         .fullScreenCover(item: Binding(get: { model.approval }, set: { if $0 == nil { model.closeApproval() } })) { ApprovalView(approval: $0) }
+        .tint(model.theme.tint)
         .overlay { if isCovered { cover } }
         .animation(.easeInOut(duration: 0.25), value: isCovered)
         .onChange(of: phase, initial: true) { _, phase in

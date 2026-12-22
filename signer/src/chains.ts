@@ -72,12 +72,13 @@ let indexerKey = '';
 export const setIndexerKey = (key: string) => void (indexerKey = key);
 export const canIndex = (n: Network) => indexerKey !== '' || n.openIndexer !== null;
 
-/** Blockscout: history, NFTs and tokens we don't already know about. */
-export function indexer<T = any>(n: Network, path: string, seconds?: number): Promise<T> {
-  // Networks with an open Blockscout don't use up the key's allowance.
-  if (indexerKey && !n.openIndexer) {
-    return getJSON(`https://api.blockscout.com/${n.id}/api/v2${path}`, { Authorization: `Bearer ${indexerKey}` }, seconds);
+/** Blockscout: history, NFTs and tokens we don't already know about. Some networks have two ways in, so try both. */
+export async function indexer<T = any>(n: Network, path: string, seconds?: number): Promise<T> {
+  const open = n.openIndexer && (() => getJSON<T>(`${n.openIndexer}/api/v2${path}`, undefined, seconds));
+  if (indexerKey) {
+    const paid = getJSON<T>(`https://api.blockscout.com/${n.id}/api/v2${path}`, { Authorization: `Bearer ${indexerKey}` }, seconds);
+    return open ? paid.catch(open) : paid;
   }
-  if (!n.openIndexer) return Promise.reject(new SignerError('NETWORK', `${n.chain.name} history isn't set up.`));
-  return getJSON(`${n.openIndexer}/api/v2${path}`, undefined, seconds);
+  if (!open) throw new SignerError('NETWORK', `${n.chain.name} history isn't set up.`);
+  return open();
 }

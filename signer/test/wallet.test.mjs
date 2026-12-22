@@ -277,3 +277,16 @@ test('one unreachable network never hides the others', async () => {
   assert.deepEqual(value.failed, [1]);
   assert.deepEqual(value.assets.map((a) => [a.symbol, a.amount]), [['ETH', '1'], ['USDC', '7']]);
 });
+
+test('history uses the key straight away, and the open server when that fails', async () => {
+  const down = new Set();
+  const b = boot(({ url }) => (down.has(new URL(url).host) ? { status: 429, body: '{}' } : { body: { items: [], next_page_params: null } }));
+  b.context.Signer.call(0, 'configure', '{"indexerKey":"k"}');
+  const first = await b.call('history', { address: ME, chains: [1, 10] });
+  assert.deepEqual([...first.value.unavailable, ...first.value.failed], []);
+  assert.ok(b.requests.every((r) => r.url.startsWith('https://api.blockscout.com/') && r.headers.Authorization === 'Bearer k'));
+  down.add('api.blockscout.com');
+  const second = await b.call('history', { address: ME, chains: [1, 10] });
+  assert.deepEqual([...second.value.failed], [1]);
+  assert.ok(b.requests.filter((r) => !r.url.includes('api.blockscout.com')).every((r) => !r.headers.Authorization), 'the key only goes to its own host');
+});

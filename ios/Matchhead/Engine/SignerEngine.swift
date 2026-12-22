@@ -18,7 +18,8 @@ final class SignerEngine: @unchecked Sendable {
     private var nextCall = 1
     private var link: CardLink?
 
-    init(bundle: Bundle = .main) throws {
+    /// `indexerKey` is set before anything else can run, so no call is ever made without it.
+    init(bundle: Bundle = .main, indexerKey: String = "") throws {
         guard let url = bundle.url(forResource: "signer", withExtension: "js"),
               let context = JSContext() else {
             throw SignerError(.unexpected, "The signer is missing.")
@@ -30,6 +31,8 @@ final class SignerEngine: @unchecked Sendable {
         queue.async { [self] in
             installNative()
             context.evaluateScript(source, withSourceURL: url)
+            let options = (try? JSONEncoder().encode(["indexerKey": indexerKey])).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+            signer?.invokeMethod("call", withArguments: [0, "configure", options])
         }
     }
 
@@ -82,10 +85,6 @@ final class SignerEngine: @unchecked Sendable {
     }
 
     // MARK: Reading and sending. None of this can reach the card.
-
-    func configure(indexerKey: String) async throws {
-        let _: Empty = try await call("configure", ["indexerKey": indexerKey])
-    }
 
     func portfolio(_ address: String, chains: [Int], added: [AddedToken]) async throws -> Portfolio {
         struct Args: Encodable { let address: String; let chains: [Int]; let added: [AddedToken] }
@@ -201,7 +200,6 @@ final class SignerEngine: @unchecked Sendable {
         }
     }
 
-    private struct Empty: Decodable {}
     private struct Sent: Decodable { let hash: String }
 
     // MARK: Bridge

@@ -33,6 +33,8 @@ struct Theme: Decodable, Identifiable, Equatable {
     var skyColors: [Color] { sky.map(Color.init(css:)) }
     var inkColor: Color { Color(css: ink) }
     var accentColor: Color { Color(css: accent) }
+    /// For links and small controls on a plain page.
+    var tint: Color { isDark ? Color(hex: 0x8E7FD6) : accentColor }
     /// For main buttons, on the scene or on a plain page.
     var button: Palette { Palette(top: skyColors[0], base: isDark ? Color(hex: 0x33305F) : .white, accent: accentColor) }
 

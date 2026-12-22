@@ -14,7 +14,7 @@ struct HomeView: View {
             Tab("Settings", systemImage: "gearshape.fill", value: Place.settings) { SettingsView() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tint(model.theme.isDark ? Color(hex: 0x8E7FD6) : model.theme.accentColor)
+        .tint(model.theme.tint)
         .sensoryFeedback(.selection, trigger: place)
         #if DEBUG && targetEnvironment(simulator)
         .onAppear { place = ScreenshotTour.place ?? place }

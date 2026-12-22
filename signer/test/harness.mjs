@@ -24,7 +24,7 @@ export function boot(web = () => { throw new Error('offline'); }) {
   const context = vm.createContext({
     __native: {
       random: (n) => randomBytes(n).toString('hex'),
-      complete: (id, json) => { calls.get(id)(JSON.parse(json)); calls.delete(id); },
+      complete: (id, json) => { calls.get(id)?.(JSON.parse(json)); calls.delete(id); },
       fetch: (id, json) => {
         const request = JSON.parse(json);
         requests.push(request);
