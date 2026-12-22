@@ -292,7 +292,6 @@ private struct PINStep: View {
     @State private var usesKeyboard = false
     @State private var refusals = 0
     @FocusState private var isTyping: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
     private var isTapping: Bool { approval.step == .tapping }
@@ -357,23 +356,7 @@ private struct PINStep: View {
                 .frame(minHeight: Metrics.control)
                 .background(.white.opacity(0.14), in: .capsule)
         } else {
-            HStack(spacing: 14) {
-                // Burner PINs are usually six digits, but the card doesn't promise it, so neither do we.
-                ForEach(0..<max(6, pin.count), id: \.self) { index in
-                    Circle()
-                        .fill(index < pin.count ? palette.accent : .white.opacity(0.3))
-                        .frame(width: 16, height: 16)
-                        .scaleEffect(index < pin.count ? 1 : 0.7)
-                }
-            }
-            .animation(.spring(duration: 0.25, bounce: 0.6), value: pin.count)
-            .frame(height: 24)
-            .phaseAnimator([0.0, -10, 9, -6, 4, 0], trigger: refusals) { content, x in
-                content.offset(x: reduceMotion ? 0 : x)
-            } animation: { _ in .linear(duration: 0.06) }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("PIN")
-            .accessibilityValue("\(pin.count) digits entered")
+            PINDots(count: pin.count, color: palette.accent, refusals: refusals)
         }
     }
 
@@ -382,45 +365,6 @@ private struct PINStep: View {
         let entered = pin
         pin = ""
         Task { await approval.sign(pin: entered) }
-    }
-}
-
-private struct Keypad: View {
-    @Binding var pin: String
-
-    var body: some View {
-        GlassEffectContainer(spacing: 10) {
-            Grid(horizontalSpacing: 12, verticalSpacing: 10) {
-                ForEach([["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]], id: \.self) { row in
-                    GridRow { ForEach(row, id: \.self) { digit($0) } }
-                }
-                GridRow {
-                    Color.clear.frame(height: 1).accessibilityHidden(true)
-                    digit("0")
-                    key(action: { if !pin.isEmpty { pin.removeLast() } }) { Image(systemName: "delete.left") }
-                        .accessibilityLabel("Delete")
-                        .disabled(pin.isEmpty)
-                }
-            }
-        }
-    }
-
-    private func digit(_ value: String) -> some View {
-        key(action: { if pin.count < 32 { pin.append(value) } }) { Text(value) }
-    }
-
-    private func key(action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
-        Button {
-            action()
-            Haptics.shared.tick()
-        } label: {
-            label()
-                .font(.allo(.title, .medium))
-                .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 76)
-                .contentShape(.capsule)
-                .glassEffect(.regular.interactive(), in: .capsule)
-        }
-        .buttonStyle(.plain)
     }
 }
 

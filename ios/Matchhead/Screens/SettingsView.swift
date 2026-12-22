@@ -14,9 +14,11 @@ struct SettingsView: View {
                 look
                 wallet
                 privacy
+                feedback
                 about
             }
             .font(.allo(.body))
+            .onPage()
             .navigationTitle("Settings")
             .confirmationDialog(model.wallet?.isWatched == true ? "Stop following this wallet?" : "Forget this card?", isPresented: $isConfirmingForget, titleVisibility: .visible) {
                 Button(model.wallet?.isWatched == true ? "Stop following" : "Forget card", role: .destructive) {
@@ -115,10 +117,21 @@ struct SettingsView: View {
         }
     }
 
+    private var feedback: some View {
+        Section {
+            Link(destination: Feedback.problem) { Label("Report a problem", systemImage: "ladybug") }
+            Link(destination: Feedback.idea) { Label("Share an idea", systemImage: "lightbulb") }
+        } header: { header("Help make it better") } footer: {
+            Text("These open GitHub, where posts are public. Never share your PIN or backup, even if someone says they're from Matchhead or Burner.")
+                .font(.allo(.footnote))
+        }
+        .foregroundStyle(Color.primary)
+    }
+
     private var about: some View {
         Section {
             if let url = URL(string: "https://os.burner.pro") {
-                Link(destination: url) { Label("Change your PIN or name in BurnerOS", systemImage: "arrow.up.right") }
+                Link(destination: url) { Label("Rename or back up in BurnerOS", systemImage: "arrow.up.right") }
             }
             LabeledContent("Version", value: "\(info("CFBundleShortVersionString")) (\(info("CFBundleVersion")))")
         } header: { header("About") } footer: {
@@ -173,6 +186,7 @@ struct CardHealthView: View {
             .padding(.horizontal, Metrics.page)
             .padding(.bottom, Metrics.section)
         }
+        .onPage()
         .navigationTitle(wallet.isWatched ? "Following" : "Your card")
         .navigationBarTitleDisplayMode(.inline)
         .animation(.spring(duration: 0.4, bounce: 0.15), value: health)
@@ -185,6 +199,13 @@ struct CardHealthView: View {
             .disabled(isChecking)
         Text("Checking reads how many wrong PINs the card has seen. It doesn't need your PIN and doesn't change anything.")
             .prose(.footnote).foregroundStyle(.secondary)
+        Button("Change PIN", systemImage: "key") { model.sheet = .pin }
+            .font(.allo(.body, .semibold))
+            .frame(maxWidth: .infinity, minHeight: Metrics.control)
+            .background(.panel, in: .capsule)
+            .foregroundStyle(model.theme.tint)
+            .buttonStyle(.plain)
+            .disabled(isChecking)
     }
 
     @ViewBuilder private func result(_ health: CardHealth) -> some View {
@@ -240,6 +261,7 @@ struct ConnectedAppsView: View {
                 }
             }
         }
+        .onPage()
         .navigationTitle("Connected apps")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { if model.dapps.isAvailable { Button("Scan code", systemImage: "qrcode.viewfinder") { model.sheet = .scanner } } }
@@ -265,6 +287,7 @@ struct ContactsView: View {
                 }
             }
         }
+        .onPage()
         .navigationTitle("Contacts")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -281,6 +304,7 @@ struct HiddenTokensView: View {
                     .contextMenu { Button("Show again", systemImage: "eye") { model.unhide(asset) } }
             }
         }
+        .onPage()
         .navigationTitle("Hidden tokens")
         .navigationBarTitleDisplayMode(.inline)
     }

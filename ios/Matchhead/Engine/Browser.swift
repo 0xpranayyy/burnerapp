@@ -16,28 +16,28 @@ final class Browser: NSObject {
         static func == (a: Knock, b: Knock) -> Bool { a.id == b.id }
     }
 
+    /// Open pages, in the order they sit in the deck.
+    private(set) var pages: [Page] = []
+    private(set) var current: Page?
+    /// Showing pages rather than the start screen.
     private(set) var isOpen = false
-    private(set) var url: URL?
-    private(set) var progress = 0.0
-    private(set) var isLoading = false
-    private(set) var canGoBack = false
-    private(set) var problem: Notice?
+    /// Looking at all the pages at once.
+    private(set) var isDeck = false
 
-    @ObservationIgnored private(set) lazy var web = makeWeb()
     @ObservationIgnored private unowned let app: AppModel
-    @ObservationIgnored private var watching: [NSKeyValueObservation] = []
-    /// The network each page is on, until it's connected and we remember it.
+    /// The network each site is on, until it's connected and we remember it.
     @ObservationIgnored private var chains: [String: Int] = [:]
-    /// Pages with a question on screen. One at a time each, so none can bury you in prompts.
+    /// Sites with a question on screen. One at a time each, so none can bury you in prompts.
     @ObservationIgnored private var asking: Set<String> = []
 
     init(app: AppModel) {
         self.app = app
         super.init()
+        pages = app.vault.pages.map { Page(url: $0.url, title: $0.title) }
+        current = pages.last
     }
 
-    var host: String { url.flatMap(Self.host) ?? "" }
-    var isSecure: Bool { url?.scheme == "https" && web.hasOnlySecureContent }
+    var host: String { current?.host ?? "" }
     /// This page's connection to the wallet on screen.
     var site: Site? { site(for: host) }
 
@@ -48,30 +48,103 @@ final class Browser: NSObject {
 
     // MARK: Going places
 
-    func open(_ text: String) {
+    /// Goes there in the page on screen, or in a new one.
+    func open(_ text: String, inNewPage: Bool = false) {
         guard let target = Self.destination(for: text) else { return }
-        problem = nil
-        isOpen = true
-        url = target
-        web.load(URLRequest(url: target))
+        if let current, isOpen, !isDeck, !inNewPage {
+            current.go(to: target)
+        } else {
+            keepPicture()
+            let page = Page(url: target, title: "")
+            // Beside the page it came from, so going back is one swipe.
+            let place = current.flatMap { here in pages.firstIndex { $0.id == here.id } }.map { $0 + 1 } ?? pages.count
+            pages.insert(page, at: isOpen ? place : pages.count)
+            show(page)
+        }
     }
 
-    func back() { web.goBack() }
-    func reload() {
-        problem = nil
-        if web.url == nil, let url { web.load(URLRequest(url: url)) } else { web.reload() }
+    func show(_ page: Page) {
+        page.lastSeen = .now
+        if page.web == nil { wake(page) }
+        (current, isOpen, isDeck) = (page, true, false)
+        // Pages use a lot of memory. The ones you haven't looked at lately reload when you return.
+        for old in pages.filter({ $0.web != nil }).sorted(by: { $0.lastSeen > $1.lastSeen }).dropFirst(5) { old.sleep() }
     }
 
-    func close() {
-        isOpen = false
-        web.stopLoading()
-        web.loadHTMLString("", baseURL: nil)
-        (url, problem) = (nil, nil)
+    func neighbour(_ step: Int) -> Page? {
+        guard let current, let index = pages.firstIndex(where: { $0.id == current.id }), pages.indices.contains(index + step) else { return nil }
+        return pages[index + step]
+    }
+
+    /// Takes a fresh picture of the page on screen, for its card in the deck.
+    func keepPicture() {
+        guard let current else { return }
+        Task { await current.takePicture() }
+    }
+
+    func showDeck() async {
+        guard isOpen, !isDeck else { return isDeck = !pages.isEmpty && isOpen }
+        await current?.takePicture()
+        isDeck = true
+    }
+
+    /// Straight from the start screen into the deck.
+    func openDeck() { if !pages.isEmpty { (isOpen, isDeck) = (true, true) } }
+
+    /// Back to the start screen. The pages stay open.
+    func leave() {
+        keepPicture()
+        (isOpen, isDeck) = (false, false)
+    }
+
+    func close(_ page: Page) {
+        guard let index = pages.firstIndex(where: { $0.id == page.id }) else { return }
+        pages.remove(at: index)
+        page.sleep()
+        if current?.id == page.id {
+            current = pages.indices.contains(index) ? pages[index] : pages.last
+            if let current, isOpen, !isDeck { show(current) }
+        }
+        if pages.isEmpty { (isOpen, isDeck) = (false, false) }
+        save()
+    }
+
+    func closeAll() {
+        pages.forEach { $0.sleep() }
+        (pages, current, isOpen, isDeck) = ([], nil, false, false)
+        save()
     }
 
     func clearData() async {
-        close()
+        closeAll()
+        chains = [:]
+        app.forgetVisits()
         await WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+    }
+
+    private func save() { app.keep(pages.compactMap { page in page.url.map { SavedPage(url: $0, title: page.title) } }) }
+
+    /// Moves this site to another network, from our side.
+    func choose(_ network: Network) { change(host, to: network.id) }
+
+    // MARK: Look-alikes
+
+    /// Names worth faking, and the one place each really lives.
+    nonisolated private static let brands = [
+        ("uniswap", "uniswap.org"), ("aave", "aave.com"), ("opensea", "opensea.io"), ("lido", "lido.fi"), ("metamask", "metamask.io"),
+        ("revoke", "revoke.cash"), ("cowswap", "cow.fi"), ("etherscan", "etherscan.io"), ("ledger", "ledger.com"), ("coinbase", "coinbase.com"),
+    ]
+
+    /// Something about the address that deserves a second look. No concern doesn't mean it's safe.
+    nonisolated static func concern(_ host: String) -> Notice? {
+        let host = host.lowercased()
+        if host.split(separator: ".").contains(where: { $0.hasPrefix("xn--") }) {
+            return Notice("This address uses look-alike letters", "Fake sites do this to pass as real ones. Leave unless you're certain.")
+        }
+        for (name, home) in brands where host.contains(name) && host != home && !host.hasSuffix(".\(home)") {
+            return Notice("This isn't \(home)", "The address mentions \(name), but it's a different site. Leave unless you meant to come here.")
+        }
+        return nil
     }
 
     /// An address if it looks like one, otherwise a search. Always over a secure connection.
@@ -86,12 +159,12 @@ final class Browser: NSObject {
         return search?.url
     }
 
-    nonisolated private static func host(_ url: URL) -> String? {
+    nonisolated static func host(_ url: URL) -> String? {
         guard let host = url.host() else { return nil }
         return url.port.map { $0 == 443 ? host : "\(host):\($0)" } ?? host
     }
 
-    private func makeWeb() -> WKWebView {
+    private func wake(_ page: Page) {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "matchhead")
         configuration.userContentController.addUserScript(
@@ -101,33 +174,22 @@ final class Browser: NSObject {
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = self
         web.uiDelegate = self
-        web.allowsBackForwardNavigationGestures = true
-        watching = [
-            web.observe(\.url) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
-            web.observe(\.estimatedProgress) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
-            web.observe(\.isLoading) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
-            web.observe(\.canGoBack) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
-        ]
-        return web
+        page.wake(web)
     }
 
-    private func sync() {
-        guard isOpen else { return }
-        if let current = web.url, current.scheme == "https" { url = current }
-        (progress, isLoading, canGoBack) = (web.estimatedProgress, web.isLoading, web.canGoBack)
-    }
+    private func page(_ web: WKWebView) -> Page? { pages.first { $0.web === web } }
 
     // MARK: Telling pages about changes
 
-    /// The page learns the new address only if it's connected to that wallet too.
+    /// Each page learns the new address only if it's connected to that wallet too.
     func walletChanged() {
-        guard isOpen else { return }
-        emit("accountsChanged", site.map { [$0.address] } ?? [])
+        for host in Set(pages.map(\.host)) { emit("accountsChanged", site(for: host).map { [$0.address] } ?? [], to: host) }
     }
 
-    private func emit(_ event: String, _ value: Any) {
+    private func emit(_ event: String, _ value: Any, to host: String) {
         guard let data = try? JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed) else { return }
-        web.evaluateJavaScript("window.ethereum?.isMatchhead && window.ethereum._tell('\(event)', \(String(decoding: data, as: UTF8.self)))")
+        let script = "window.ethereum?.isMatchhead && window.ethereum._tell('\(event)', \(String(decoding: data, as: UTF8.self)))"
+        for page in pages where page.host == host { page.web?.evaluateJavaScript(script) }
     }
 
     // MARK: Answering pages
@@ -137,11 +199,16 @@ final class Browser: NSObject {
         let message: String
         static let declined = Refusal(code: 4001, message: "User rejected the request.")
         static let notConnected = Refusal(code: 4100, message: "Connect to this wallet first.")
+        static let hidden = Refusal(code: -32002, message: "Open this page in Matchhead first.")
         static let busy = Refusal(code: -32002, message: "A request is already open.")
     }
 
-    private func answer(_ method: String, _ params: [Any], from host: String) async -> String {
+    private func answer(_ method: String, _ params: [Any], from host: String, isShown: Bool) async -> String {
         do {
+            // A page you can't see mustn't be able to put a question in front of you.
+            if !isShown, Self.prompts.contains(method) || AppRequestReader.methods.contains(method), site(for: host) == nil || method != "eth_requestAccounts" {
+                throw Refusal.hidden
+            }
             switch method {
             case "eth_accounts": return Self.reply(site(for: host).map { [$0.address] } ?? [])
             case "eth_coinbase": return Self.reply(site(for: host)?.address as Any? ?? NSNull())
@@ -171,12 +238,14 @@ final class Browser: NSObject {
         }
     }
 
+    private static let prompts: Set = ["eth_requestAccounts", "wallet_requestPermissions"]
+
     private static func reply(_ value: Any) -> String { wrap(["result": value]) }
     private static func wrap(_ value: [String: Any]) -> String {
         (try? JSONSerialization.data(withJSONObject: value)).map { String(decoding: $0, as: UTF8.self) } ?? "{\"result\":null}"
     }
 
-    private func chain(for host: String) -> Int { site(for: host)?.chainId ?? chains[host] ?? Network.ethereum.id }
+    func chain(for host: String) -> Int { site(for: host)?.chainId ?? chains[host] ?? Network.ethereum.id }
 
     private func connect(_ host: String) async throws -> String {
         if let site = site(for: host) { return site.address }
@@ -194,8 +263,8 @@ final class Browser: NSObject {
         }
         guard isAllowed, app.card?.key == card.key else { throw Refusal.declined }
         app.allow(Site(host: host, address: card.address, chainId: chain(for: host)))
-        emit("connect", ["chainId": "0x" + String(chain(for: host), radix: 16)])
-        emit("accountsChanged", [card.address])
+        emit("connect", ["chainId": "0x" + String(chain(for: host), radix: 16)], to: host)
+        emit("accountsChanged", [card.address], to: host)
         return card.address
     }
 
@@ -206,13 +275,17 @@ final class Browser: NSObject {
         guard let network = Network(rawValue: id), !network.isTest || app.settings.showsTestnets else {
             throw Refusal(code: 4902, message: "Matchhead doesn't support that network.")
         }
+        change(host, to: id)
+    }
+
+    private func change(_ host: String, to id: Int) {
         guard id != chain(for: host) else { return }
         chains[host] = id
         if var site = site(for: host) {
             site.chainId = id
             app.allow(site)
         }
-        emit("chainChanged", "0x" + String(id, radix: 16))
+        emit("chainChanged", "0x" + String(id, radix: 16), to: host)
     }
 
     private func approve(_ method: String, _ params: [Any], _ host: String) async throws -> String {
@@ -300,7 +373,7 @@ extension Browser: WKScriptMessageHandlerWithReply {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         // Only the page itself, never an advert or another site inside it.
         let origin = message.frameInfo.securityOrigin
-        guard isOpen, message.frameInfo.isMainFrame, origin.protocol == "https", !origin.host.isEmpty,
+        guard message.frameInfo.isMainFrame, origin.protocol == "https", !origin.host.isEmpty,
               let body = message.body as? String, body.utf8.count <= 256 * 1024,
               let request = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any],
               let method = request["method"] as? String else {
@@ -308,7 +381,8 @@ extension Browser: WKScriptMessageHandlerWithReply {
         }
         let host = origin.port == 0 || origin.port == 443 ? origin.host : "\(origin.host):\(origin.port)"
         let params = request["params"] as? [Any] ?? (request["params"].map { $0 is NSNull ? [] : [$0] } ?? [])
-        return (await answer(method, params, from: host), nil)
+        let isShown = isOpen && !isDeck && message.webView != nil && message.webView === current?.web
+        return (await answer(method, params, from: host, isShown: isShown), nil)
     }
 }
 
@@ -319,7 +393,9 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         case "https", "about", "blob", "data": return .allow
         case "http":
             // Try the secure version instead of failing.
-            if action.targetFrame?.isMainFrame == true { open(target.absoluteString) }
+            if action.targetFrame?.isMainFrame == true, let page = page(webView), let secure = Self.destination(for: target.absoluteString) {
+                page.go(to: secure)
+            }
             return .cancel
         case "wc", "matchhead":
             if action.navigationType == .linkActivated || action.sourceFrame.isMainFrame { Task { await app.open(target.absoluteString) } }
@@ -328,22 +404,105 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         }
     }
 
-    /// Links that want a new window open here instead.
+    /// Links that want a new window get a new page, but only from the one you're looking at.
     func webView(
         _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if action.targetFrame == nil, action.request.url?.scheme == "https" { webView.load(action.request) }
+        if let url = action.request.url, url.scheme == "https", webView === current?.web, isOpen, !isDeck { open(url.absoluteString, inNewPage: true) }
         return nil
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard let page = page(webView), let url = page.url else { return }
+        save()
+        app.visited(SavedPage(url: url, title: webView.title ?? ""))
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         let code = (error as NSError).code
         // Cancelled, or handed to us as a link: neither is a failure.
-        guard isOpen, code != NSURLErrorCancelled, code != 102 else { return }
-        problem = Notice("This page didn't open", "Check the address and your connection, then try again.")
+        guard code != NSURLErrorCancelled, code != 102 else { return }
+        page(webView)?.problem = Notice("This page didn't open", "Check the address and your connection, then try again.")
     }
 
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { problem = nil }
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { page(webView)?.problem = nil }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+}
+
+/// One open page. Its web view comes and goes, but its place in the deck stays.
+@MainActor
+@Observable
+final class Page: Identifiable {
+    let id = UUID()
+    private(set) var url: URL?
+    private(set) var title: String
+    private(set) var web: WKWebView?
+    private(set) var picture: UIImage?
+    private(set) var progress = 0.0
+    private(set) var isLoading = false
+    private(set) var canGoBack = false
+    private(set) var canGoForward = false
+    var problem: Notice?
+    @ObservationIgnored var lastSeen = Date.distantPast
+    @ObservationIgnored private var watching: [NSKeyValueObservation] = []
+
+    init(url: URL, title: String) { (self.url, self.title) = (url, title) }
+
+    var host: String { url.flatMap(Browser.host) ?? "" }
+    /// The part people recognise.
+    var name: String { host.hasPrefix("www.") ? String(host.dropFirst(4)) : host }
+
+    func go(to url: URL) {
+        (self.url, problem) = (url, nil)
+        web?.load(URLRequest(url: url))
+    }
+
+    func reload() {
+        problem = nil
+        if let web, web.url != nil { web.reload() } else if let url { go(to: url) }
+    }
+
+    func find() { web?.findInteraction?.presentFindNavigator(showingReplace: false) }
+
+    func wake(_ web: WKWebView) {
+        web.allowsBackForwardNavigationGestures = true
+        web.isFindInteractionEnabled = true
+        let pull = UIRefreshControl()
+        pull.addAction(UIAction { [weak self] _ in self?.reload() }, for: .valueChanged)
+        web.scrollView.refreshControl = pull
+        self.web = web
+        watching = [
+            web.observe(\.url) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
+            web.observe(\.title) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
+            web.observe(\.estimatedProgress) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
+            web.observe(\.isLoading) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
+            web.observe(\.canGoBack) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
+            web.observe(\.canGoForward) { [weak self] _, _ in Task { @MainActor in self?.sync() } },
+        ]
+        if let url { web.load(URLRequest(url: url)) }
+    }
+
+    func sleep() {
+        watching = []
+        web?.stopLoading()
+        web?.configuration.userContentController.removeAllScriptMessageHandlers()
+        web = nil
+        (isLoading, canGoBack, canGoForward) = (false, false, false)
+    }
+
+    func takePicture() async {
+        guard let web, web.window != nil, web.bounds.width > 0 else { return }
+        let size = WKSnapshotConfiguration()
+        size.snapshotWidth = 480
+        if let image = try? await web.takeSnapshot(configuration: size) { picture = image }
+    }
+
+    private func sync() {
+        guard let web else { return }
+        if let now = web.url, now.scheme == "https" { url = now }
+        if let now = web.title, !now.isEmpty { title = now }
+        (progress, isLoading, canGoBack, canGoForward) = (web.estimatedProgress, web.isLoading, web.canGoBack, web.canGoForward)
+        if !isLoading { web.scrollView.refreshControl?.endRefreshing() }
+    }
 }

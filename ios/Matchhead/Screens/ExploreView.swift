@@ -1,5 +1,4 @@
 import SwiftUI
-import WebKit
 
 struct ExploreView: View {
     @Environment(AppModel.self) private var model
@@ -8,7 +7,7 @@ struct ExploreView: View {
     var body: some View {
         ZStack {
             if browser.isOpen {
-                BrowserPage(browser: browser).transition(.move(edge: .bottom).combined(with: .opacity))
+                BrowserView(browser: browser).transition(.scale(scale: 0.9, anchor: .bottom).combined(with: .opacity))
             } else {
                 ExploreStart().transition(.opacity)
             }
@@ -23,23 +22,6 @@ private struct ExploreStart: View {
     @State private var text = ""
     @FocusState private var isTyping: Bool
 
-    private struct Place: Identifiable {
-        let name: String, host: String, detail: String, symbol: String
-        let palette: Palette
-        var id: String { host }
-    }
-
-    private let places = [
-        Place(name: "Uniswap", host: "app.uniswap.org", detail: "Swap tokens", symbol: "arrow.left.arrow.right", palette: .cherry),
-        Place(name: "CoW Swap", host: "swap.cow.fi", detail: "Swap, shielded from bots", symbol: "shield.lefthalf.filled", palette: .sapphire),
-        Place(name: "Aave", host: "app.aave.com", detail: "Lend and borrow", symbol: "percent", palette: .galaxy),
-        Place(name: "Lido", host: "stake.lido.fi", detail: "Stake ETH", symbol: "drop.fill", palette: .sapphire),
-        Place(name: "OpenSea", host: "opensea.io", detail: "Browse collectibles", symbol: "sailboat.fill", palette: .jade),
-        Place(name: "ENS", host: "app.ens.domains", detail: "Get a name", symbol: "at", palette: .acid),
-        Place(name: "Across", host: "app.across.to", detail: "Move between networks", symbol: "point.topleft.down.to.point.bottomright.curvepath", palette: .jade),
-        Place(name: "Revoke", host: "revoke.cash", detail: "Take back permissions", symbol: "lock.rotation", palette: .mandarin),
-    ]
-
     private var connected: [Site] {
         guard let card = model.card else { return [] }
         return model.vault.sites.filter { $0.address.lowercased() == card.key }.reversed()
@@ -51,11 +33,13 @@ private struct ExploreStart: View {
                 VStack(alignment: .leading, spacing: Metrics.section) {
                     if let notice = model.notice { Callout(notice) }
                     field
+                    if !model.browser.pages.isEmpty { openPages }
+                    if !model.vault.favourites.isEmpty { favourites }
                     if !connected.isEmpty { sites }
                     VStack(alignment: .leading, spacing: 12) {
                         SectionTitle(title: "Good places to start")
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 156), spacing: 12)], spacing: 12) {
-                            ForEach(places) { place in Button { go(place.host) } label: { card(place) }.buttonStyle(PressStyle()) }
+                            ForEach(Place.all) { place in Button { go(place.host) } label: { card(place) }.buttonStyle(PressStyle()) }
                         }
                     }
                     Text("We don't run or check these apps. Each one has to ask before it sees your address, and nothing is signed without your PIN and card.")
@@ -65,6 +49,7 @@ private struct ExploreStart: View {
                 .padding(.bottom, Metrics.section)
             }
             .scrollDismissesKeyboard(.interactively)
+            .onPage()
             .navigationTitle("Explore")
             .toolbar { Button("Scan or paste", systemImage: "qrcode.viewfinder") { model.sheet = .scanner } }
         }
@@ -84,7 +69,66 @@ private struct ExploreStart: View {
         }
         .padding(.horizontal, Metrics.block)
         .frame(minHeight: Metrics.control)
-        .background(Color(uiColor: .secondarySystemBackground), in: .capsule)
+        .background(.panel, in: .capsule)
+    }
+
+    /// The deck, face down until you pick it up.
+    private var openPages: some View {
+        let pages = model.browser.pages
+        return Button {
+            Haptics.shared.press()
+            model.browser.openDeck()
+        } label: {
+            HStack(spacing: Metrics.block) {
+                ZStack {
+                    ForEach(Array(pages.suffix(3).enumerated()), id: \.element.id) { index, page in
+                        PageFace(page: page)
+                            .frame(width: 58, height: 76)
+                            .clipShape(.rect(cornerRadius: 12))
+                            .overlay { RoundedRectangle(cornerRadius: 12).stroke(.white, lineWidth: 2) }
+                            .shadow(color: .black.opacity(0.14), radius: 5, y: 3)
+                            .rotationEffect(.degrees(Double(index - min(pages.count, 3) + 2) * 9), anchor: .bottom)
+                            .offset(x: CGFloat(index - min(pages.count, 3) + 2) * 12)
+                    }
+                }
+                .frame(width: 112, height: 92)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(pages.count) open \(pages.count == 1 ? "page" : "pages")").font(.allo(.title3, .bold))
+                    Text(pages.suffix(3).map(\.name).joined(separator: ", ")).font(.allo(.subheadline)).opacity(0.8).lineLimit(2)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(model.theme.inkColor)
+            .padding(12)
+            .background { LinearGradient(colors: model.theme.skyColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
+            .clipShape(.rect(cornerRadius: Metrics.panelRadius))
+        }
+        .buttonStyle(PressStyle())
+    }
+
+    private var favourites: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "Favourites")
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: Metrics.block) {
+                    ForEach(model.vault.favourites, id: \.self) { page in
+                        Button { go(page.url.absoluteString) } label: {
+                            VStack(spacing: 6) {
+                                SiteMark(host: page.host).frame(width: 60, height: 60)
+                                Text(SiteMark.name(page.host)).font(.allo(.footnote, .medium)).lineLimit(1)
+                            }
+                            .frame(width: 76)
+                        }
+                        .buttonStyle(PressStyle())
+                        .contextMenu { Button("Remove", systemImage: "star.slash", role: .destructive) { model.toggleFavourite(page) } }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+        }
     }
 
     private var sites: some View {
@@ -125,8 +169,26 @@ private struct ExploreStart: View {
         text = ""
         model.notice = nil
         Haptics.shared.tick()
-        model.browser.open(target)
+        model.browser.open(target, inNewPage: true)
     }
+}
+
+/// Well-known apps, at addresses we've written down ourselves.
+struct Place: Identifiable {
+    let name: String, host: String, detail: String, symbol: String
+    let palette: Palette
+    var id: String { host }
+
+    static let all = [
+        Place(name: "Uniswap", host: "app.uniswap.org", detail: "Swap tokens", symbol: "arrow.left.arrow.right", palette: .cherry),
+        Place(name: "CoW Swap", host: "swap.cow.fi", detail: "Swap, shielded from bots", symbol: "shield.lefthalf.filled", palette: .sapphire),
+        Place(name: "Aave", host: "app.aave.com", detail: "Lend and borrow", symbol: "percent", palette: .galaxy),
+        Place(name: "Lido", host: "stake.lido.fi", detail: "Stake ETH", symbol: "drop.fill", palette: .sapphire),
+        Place(name: "OpenSea", host: "opensea.io", detail: "Browse collectibles", symbol: "sailboat.fill", palette: .jade),
+        Place(name: "ENS", host: "app.ens.domains", detail: "Get a name", symbol: "at", palette: .acid),
+        Place(name: "Across", host: "app.across.to", detail: "Move between networks", symbol: "point.topleft.down.to.point.bottomright.curvepath", palette: .jade),
+        Place(name: "Revoke", host: "revoke.cash", detail: "Take back permissions", symbol: "lock.rotation", palette: .mandarin),
+    ]
 }
 
 /// Settles under your finger. For big tappable cards.
@@ -139,116 +201,6 @@ struct PressStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(.spring(duration: 0.3, bounce: 0.4), value: configuration.isPressed)
     }
-}
-
-private struct BrowserPage: View {
-    let browser: Browser
-    @Environment(AppModel.self) private var model
-    @State private var isEditing = false
-    @State private var text = ""
-    @FocusState private var isTyping: Bool
-
-    var body: some View {
-        VStack(spacing: 0) {
-            top
-            if let notice = model.notice ?? browser.problem { Callout(notice).padding(.horizontal, Metrics.page).padding(.bottom, 8) }
-            WebPageView(web: browser.web).ignoresSafeArea(edges: .bottom)
-        }
-        .background(Color(uiColor: .systemBackground))
-        .animation(.spring(duration: 0.3, bounce: 0.1), value: isEditing)
-    }
-
-    private var top: some View {
-        HStack(spacing: 8) {
-            if !isEditing {
-                round(browser.canGoBack ? "Back" : "Close page", browser.canGoBack ? "chevron.left" : "xmark") {
-                    if browser.canGoBack { browser.back() } else { browser.close() }
-                }
-            }
-            address
-            if isEditing { Button("Cancel") { (isEditing, isTyping) = (false, false) }.font(.allo(.body, .semibold)) } else { menu }
-        }
-        .padding(.horizontal, Metrics.page)
-        .padding(.vertical, 8)
-        .overlay(alignment: .bottomLeading) {
-            GeometryReader { proxy in
-                Capsule().fill(model.theme.tint)
-                    .frame(width: proxy.size.width * browser.progress, height: 2)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .opacity(browser.isLoading ? 1 : 0)
-                    .animation(.easeOut(duration: 0.25), value: browser.progress)
-            }
-            .allowsHitTesting(false)
-        }
-    }
-
-    @ViewBuilder private var address: some View {
-        if isEditing {
-            TextField("Search or enter an address", text: $text)
-                .font(.allo(.body, .medium))
-                .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.webSearch).submitLabel(.go)
-                .focused($isTyping)
-                .onSubmit {
-                    isEditing = false
-                    browser.open(text)
-                }
-                .padding(.horizontal, Metrics.block)
-                .frame(height: 44)
-                .background(Color(uiColor: .secondarySystemBackground), in: .capsule)
-        } else {
-            Button {
-                text = browser.url?.absoluteString ?? ""
-                (isEditing, isTyping) = (true, true)
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary)
-                    // The end of an address is the part that can't be faked, so that's what stays when space runs out.
-                    Text(browser.host).font(.allo(.body, .semibold)).lineLimit(1).truncationMode(.head)
-                    if browser.site != nil { Circle().fill(Color(uiColor: .systemGreen)).frame(width: 7, height: 7) }
-                }
-                .foregroundStyle(Color.primary)
-                .padding(.horizontal, Metrics.block)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(.capsule)
-                .glassEffect(.regular.interactive(), in: .capsule)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(browser.host)\(browser.site == nil ? "" : ", connected")")
-            .accessibilityHint("Edits the address")
-        }
-    }
-
-    private var menu: some View {
-        Menu {
-            if let site = browser.site {
-                Section("Connected on \(Network.name(site.chainId))") {
-                    Button("Disconnect", systemImage: "xmark.circle", role: .destructive) { model.disallow(site) }
-                }
-            }
-            Button("Reload", systemImage: "arrow.clockwise") { browser.reload() }
-            if let url = browser.url {
-                ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
-                Link(destination: url) { Label("Open in browser", systemImage: "safari") }
-            }
-            Button("Close page", systemImage: "xmark") { browser.close() }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.primary)
-                .frame(width: 44, height: 44).contentShape(.circle)
-                .glassEffect(.regular.interactive(), in: .circle)
-        }
-        .accessibilityLabel("Page options")
-    }
-
-    private func round(_ label: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
-        RoundButton(label: label, symbol: symbol, size: 44, action: action)
-    }
-}
-
-private struct WebPageView: UIViewRepresentable {
-    let web: WKWebView
-    func makeUIView(context: Context) -> WKWebView { web }
-    func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
 /// A web page wants to see your address. We know exactly which page it is, because we opened it.
@@ -264,6 +216,7 @@ struct SiteView: View {
                 Text("wants to connect to").font(.allo(.body, .medium)).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
+            if let concern = Browser.concern(knock.host) { Callout(concern) }
             if let card = model.card { WalletTile(wallet: card).frame(maxWidth: 240) }
             VStack(alignment: .leading, spacing: 12) {
                 Label("It will see this address and what it holds", systemImage: "eye")
@@ -273,7 +226,7 @@ struct SiteView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 12) {
                 Button("Not now") { dismiss() }
-                    .buttonStyle(PrimaryButtonStyle(palette: Palette(top: .clear, base: Color(uiColor: .label), accent: Color(uiColor: .secondarySystemBackground))))
+                    .buttonStyle(PrimaryButtonStyle(palette: Palette(top: .clear, base: Color(uiColor: .label), accent: model.theme.panel)))
                 Button("Connect") {
                     knock.answer(true)
                     Haptics.shared.press()
@@ -285,7 +238,7 @@ struct SiteView: View {
         .padding(.horizontal, Metrics.stage)
         .padding(.top, 36)
         .padding(.bottom, Metrics.block)
-        .presentationDetents([.height(520), .large])
+        .presentationDetents([.height(Browser.concern(knock.host) == nil ? 520 : 640), .large])
         .presentationDragIndicator(.visible)
         .onDisappear { knock.answer(false) }
     }

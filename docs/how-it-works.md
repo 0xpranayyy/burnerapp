@@ -31,11 +31,14 @@ flowchart LR
 - Before using it, the app checks that this is the connected card and that the card isn't locked. It stops if the card has recorded 10
   wrong PINs, or reports that it's on its last try.
 - A failed PIN is never retried.
+- Changing it takes one command, sent once. A new PIN must be six digits, because that's all BurnerOS accepts. If the card moves away
+  before answering, the app says that either PIN could be the right one.
 
 **Web pages and apps**
 
 - Pages are https only. They see an address after you allow it, and can read the network but not send.
 - Anything they want signed goes through the same review, PIN and tap. Only the page itself can ask, never a frame inside it.
+- Only the page on screen can ask. Look-alike addresses, such as a brand's name on another domain, get a warning.
 - WalletConnect's warnings about scams and mismatched sites are shown before you decide.
 - For requests from a server, signatures go back only to the URL the request came from, and redirects are refused.
 
@@ -43,5 +46,6 @@ flowchart LR
 
 - History and collectibles on Base need a paid Blockscout plan.
 - Swapping and buying aren't built in. Use an app in Explore.
-- Setting up a new card, changing its PIN and backing it up are done in BurnerOS.
+- Setting up a new card, renaming it and backing it up are done in BurnerOS.
+- Changing the PIN has been tested against a simulated card and against libHaLo's own output, not yet on a real card.
 - Gas-free USDC goes through Burner's relay. Your approval covers the amount but not the recipient, and the app says so before you use it.

@@ -36,6 +36,7 @@ struct AssetView: View {
             .padding(.horizontal, Metrics.page)
             .padding(.bottom, Metrics.section)
         }
+        .onPage()
         .navigationTitle(asset.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

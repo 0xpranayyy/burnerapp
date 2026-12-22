@@ -2,6 +2,7 @@
 // It speaks the same APDUs as a real card, so everything above the radio is exercised.
 // It is written from libHaLo's encoder, NOT from a real card: it proves our side, not the hardware.
 import './shim';
+import { cbc } from '@noble/ciphers/aes';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { sha256 } from '@noble/hashes/sha2';
 import { Buffer } from 'buffer';
@@ -67,6 +68,24 @@ function respond(apdu: Buffer): Buffer {
     const s = card.signs % 2 ? sig.s : secp256k1.CURVE.n - sig.s;
     const der = Buffer.from(new secp256k1.Signature(sig.r, s).toDERRawBytes());
     return ok(Buffer.concat([der, Buffer.from(secp256k1.getPublicKey(card.key, false))]));
+  }
+  if (cmd[0] === 0xa5) {
+    const [keyNo, sealed, proof] = [cmd[1]!, cmd.subarray(2, 34), cmd.subarray(34, 66)];
+    if (keyNo !== card.slot) return fail(0x0a);
+    if (card.locked) return fail(0x21);
+    const expected = Buffer.from(sha256(Buffer.concat([
+      Buffer.from([0x19]), Buffer.from('Replace password auth:\n'), Buffer.from([keyNo]), sealed, b(card.pinDigest),
+    ])));
+    if (!expected.equals(proof)) {
+      card.failures++;
+      return fail(0x11);
+    }
+    const opened = Buffer.from(cbc(Uint8Array.from(b(card.pinDigest)), new Uint8Array(16), { disablePadding: true }).decrypt(Uint8Array.from(sealed)));
+    const next = opened.subarray(16);
+    if (!Buffer.from(sha256(next)).subarray(0, 16).equals(opened.subarray(0, 16))) return fail(0x0d);
+    card.pinDigest = next.toString('hex');
+    card.failures = 0;
+    return ok(Buffer.from([1]));
   }
   return fail(0x01);
 }

@@ -50,7 +50,7 @@ struct WalletView: View {
                 }
             }
             .ignoresSafeArea(edges: .top)
-            .background { Color(uiColor: .systemBackground).ignoresSafeArea() }
+            .background(.page, ignoresSafeAreaEdges: .all)
             .refreshable { await model.refresh() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -176,7 +176,7 @@ struct WalletView: View {
         .padding(.top, Metrics.section)
         .padding(.bottom, Metrics.section)
         .frame(maxWidth: .infinity, minHeight: 420, alignment: .top)
-        .background(Color(uiColor: .systemBackground), in: .rect(topLeadingRadius: Metrics.heroRadius, topTrailingRadius: Metrics.heroRadius))
+        .background(.page, in: .rect(topLeadingRadius: Metrics.heroRadius, topTrailingRadius: Metrics.heroRadius))
         .animation(.spring(duration: 0.4, bounce: 0.2), value: model.notice)
         .animation(.spring(duration: 0.4, bounce: 0.1), value: assets)
     }
@@ -195,7 +195,7 @@ struct WalletView: View {
                     }
                     Button { model.sheet = .receive } label: { Label("Receive", systemImage: "arrow.down") }
                         .buttonStyle(PrimaryButtonStyle(palette: Palette(
-                            top: .clear, base: Color(uiColor: .label), accent: Color(uiColor: .secondarySystemBackground)
+                            top: .clear, base: Color(uiColor: .label), accent: model.theme.panel
                         )))
                 }
             }
@@ -352,7 +352,7 @@ private struct HoldingRow: View {
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                         .frame(width: 18, height: 18)
                         .background(Color(uiColor: .label), in: .circle)
-                        .overlay { Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 1.5) }
+                        .overlay { Circle().stroke(.page, lineWidth: 1.5) }
                         .offset(x: 3, y: 3)
                 }
         }

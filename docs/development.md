@@ -36,7 +36,8 @@ A wrong PIN counts against the card, and 20 in a row lock it for good.
 | `node design/themes/build.mjs` | The themes, and `design/themes/preview.html` |
 | `node design/onboarding.mjs` | `design/onboarding.html`, a touchable study of the onboarding |
 
-`design/themes/scene.js` and `ThemeScene.swift` do the same sums, so change both together.
+`design/themes/scene.js` and `ThemeScene.swift` do the same sums, so change both together. `colors.mjs` works out each
+theme's page, panel, link and button colours, and the build stops if any words would be hard to read.
 
 ## Ask for a signature from your own server
 

@@ -40,6 +40,7 @@ struct WalletsView: View {
                 .padding(.horizontal, Metrics.page)
                 .padding(.vertical, 8)
             }
+            .onPage()
             .navigationTitle("Wallets")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
@@ -165,6 +166,7 @@ struct WatchView: View {
                 .padding(.horizontal, Metrics.page)
                 .animation(.spring(duration: 0.4, bounce: 0.15), value: found)
             }
+            .onPage()
             .navigationTitle("Follow a wallet")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back", systemImage: "chevron.left") { model.sheet = .wallets } } }
@@ -190,7 +192,7 @@ struct WatchView: View {
             .font(.allo(.body, .medium))
             .padding(.horizontal, Metrics.block)
             .frame(minHeight: Metrics.control)
-            .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
+            .background(.panel, in: .rect(cornerRadius: Metrics.panelRadius))
     }
 
     private func look() async {

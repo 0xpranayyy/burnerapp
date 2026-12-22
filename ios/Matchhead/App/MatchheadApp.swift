@@ -91,11 +91,14 @@ struct RootView: View {
             case .proposal(let proposal): ProposalView(proposal: proposal)
             case .wallets: WalletsView()
             case .watch: WatchView()
+            case .page: PagePanel()
+            case .pin: ChangePINView()
             case .site(let knock): SiteView(knock: knock)
             }
         }
         .fullScreenCover(item: Binding(get: { model.approval }, set: { if $0 == nil { model.closeApproval() } })) { ApprovalView(approval: $0) }
         .tint(model.theme.tint)
+        .environment(\.theme, model.theme)
         .overlay { if isCovered { cover } }
         .animation(.easeInOut(duration: 0.25), value: isCovered)
         .onChange(of: phase, initial: true) { _, phase in

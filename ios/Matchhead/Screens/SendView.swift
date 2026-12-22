@@ -39,6 +39,7 @@ struct SendView: View {
                 case .howMuch: howMuch.transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
+            .onPage()
             .navigationTitle(step == .who ? "Send to" : draft.item == nil ? "How much?" : "Send collectible")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -152,7 +153,7 @@ struct SendView: View {
             .padding(.leading, Metrics.block)
             .padding(.trailing, 8)
             .frame(minHeight: Metrics.control)
-            .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
+            .background(.panel, in: .rect(cornerRadius: Metrics.panelRadius))
             if let recipient { resolved(recipient) }
         }
     }
@@ -179,7 +180,7 @@ struct SendView: View {
         }
         .padding(Metrics.block)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
+        .background(.panel, in: .rect(cornerRadius: Metrics.panelRadius))
         .transition(.scale(scale: 0.97, anchor: .top).combined(with: .opacity))
     }
 
@@ -194,7 +195,7 @@ struct SendView: View {
                 }
                 .font(.allo(.subheadline, .semibold))
                 .padding(.horizontal, 14).frame(minHeight: 36)
-                .background(Color(uiColor: .secondarySystemBackground), in: .capsule)
+                .background(.panel, in: .capsule)
                 .frame(minHeight: 44)
             }
             .buttonStyle(PressStyle())
@@ -325,7 +326,7 @@ struct SendView: View {
             .buttonStyle(PressStyle())
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
+        .background(.panel, in: .rect(cornerRadius: Metrics.panelRadius))
     }
 
     /// Burner's relay pays the fee, but the signature doesn't lock in who gets the money. People should know that.
@@ -339,7 +340,7 @@ struct SendView: View {
         }
         .tint(model.theme.accentColor)
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
+        .background(.panel, in: .rect(cornerRadius: Metrics.panelRadius))
         .sensoryFeedback(.selection, trigger: isFree)
     }
 
@@ -501,7 +502,7 @@ struct AmountPad: View {
     private struct KeyStyle: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .background(Color(uiColor: .secondarySystemBackground).opacity(configuration.isPressed ? 1 : 0), in: .rect(cornerRadius: 16))
+                .background(ThemeStyle.panel.opacity(configuration.isPressed ? 1 : 0), in: .rect(cornerRadius: 16))
                 .scaleEffect(configuration.isPressed ? 1.12 : 1)
                 .animation(.spring(duration: 0.22, bounce: 0.4), value: configuration.isPressed)
         }
@@ -537,6 +538,7 @@ private struct AssetPicker: View {
                 .padding(.horizontal, Metrics.page)
             }
             .searchable(text: $search, prompt: "Search your tokens")
+            .onPage()
             .navigationTitle("Choose a token")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }

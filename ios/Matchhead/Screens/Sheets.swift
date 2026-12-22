@@ -39,6 +39,7 @@ struct AddTokenView: View {
                 }
             }
             .font(.allo(.body))
+            .onPage()
             .navigationTitle("Add a token")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }

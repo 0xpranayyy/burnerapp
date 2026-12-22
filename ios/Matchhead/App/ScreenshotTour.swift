@@ -59,11 +59,22 @@ enum ScreenshotTour {
             while model.holdings.history == nil, model.holdings.historyProblem == nil { try? await Task.sleep(for: .milliseconds(100)) }
             note("  history: \(model.holdings.history?.count ?? 0) found, missing \(model.holdings.missingHistory)")
         }
-        if let page = environment["TOUR_PAGE"] { model.browser.open(page) }
+        if let pages = environment["TOUR_PAGE"]?.split(separator: ",") {
+            for page in pages {
+                if model.browser.isOpen { try? await Task.sleep(for: .seconds(12)) }
+                model.browser.open(String(page), inNewPage: true)
+            }
+            if pages.count > 1 {
+                try? await Task.sleep(for: .seconds(12))
+                await model.browser.showDeck()
+            }
+        }
         guard let sheet = environment["TOUR_SHEET"] else { return }
         while model.holdings.portfolio == nil, model.holdings.problem == nil { try? await Task.sleep(for: .milliseconds(200)) }
         switch sheet {
         case "receive": model.sheet = .receive
+        case "page": model.sheet = .page
+        case "pin": model.sheet = .pin
         case "wallets": model.sheet = .wallets
         case "amount": model.sheet = .send(SendDraft(to: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", amount: "12.5"))
         case "preview":

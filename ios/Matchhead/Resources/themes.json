@@ -3,15 +3,55 @@
   "id": "blossom",
   "name": "Blossom",
   "sky": [
-   "#ffe3ea",
-   "#ffd0dc",
-   "#fff1ec"
+   "#ffd3df",
+   "#ffd6e1",
+   "#ffd9e3",
+   "#ffdee5",
+   "#ffe2e7",
+   "#ffe7e9",
+   "#ffecea",
+   "#ffefea",
+   "#fff1e9",
+   "#fff3e7",
+   "#fff4e6"
   ],
   "ink": "#4a1f33",
   "accent": "#d64f7f",
   "isDark": false,
   "textY": 0.56,
   "layers": [
+   {
+    "sprite": "sun_rose",
+    "x": 0.24,
+    "y": 0.6,
+    "w": 1.25,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "breathe": {
+     "amount": 0.06,
+     "period": 9
+    }
+   },
+   {
+    "sprite": "ridge_rose",
+    "x": 0.5,
+    "y": 0.02,
+    "w": 1.14,
+    "from": "bottom",
+    "anchor": [
+     0.5,
+     1
+    ],
+    "bob": {
+     "dx": 0.01,
+     "dy": 0.004,
+     "period": 22,
+     "phase": 0
+    }
+   },
    {
     "sprite": "blossom_branch",
     "x": 1.02,
@@ -77,21 +117,110 @@
     ],
     "speed": 0.09
    }
-  ]
+  ],
+  "colors": {
+   "page": [
+    "#fff9fb",
+    "#140c0e"
+   ],
+   "panel": [
+    "#fdebef",
+    "#271a1d"
+   ],
+   "tint": [
+    "#be386b",
+    "#e15988"
+   ],
+   "button": "#c84273"
+  }
  },
  {
   "id": "meadow",
   "name": "Meadow",
   "sky": [
-   "#cfe8fb",
-   "#eaf3ee",
-   "#fff3d2"
+   "#a9d6f8",
+   "#b2dbf9",
+   "#bee1f9",
+   "#cbe7f8",
+   "#d7ecf4",
+   "#e3f0ed",
+   "#edf2e5",
+   "#f5f3dc",
+   "#faf0cf",
+   "#fdedc1",
+   "#ffeab8"
   ],
   "ink": "#23413a",
   "accent": "#d9604c",
   "isDark": false,
   "textY": 0.34,
   "layers": [
+   {
+    "sprite": "sun_pale",
+    "x": 0.82,
+    "y": 0.2,
+    "w": 1.1,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "breathe": {
+     "amount": 0.06,
+     "period": 9
+    }
+   },
+   {
+    "sprite": "cloud",
+    "x": 0.24,
+    "y": 0.17,
+    "w": 0.34,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "bob": {
+     "dx": 0.05,
+     "dy": 0.004,
+     "period": 34,
+     "phase": 0
+    }
+   },
+   {
+    "sprite": "cloud",
+    "x": 0.86,
+    "y": 0.32,
+    "w": 0.26,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "bob": {
+     "dx": 0.05,
+     "dy": 0.004,
+     "period": 40,
+     "phase": 2
+    }
+   },
+   {
+    "sprite": "ridge_sage",
+    "x": 0.5,
+    "y": 0.2,
+    "w": 1.14,
+    "from": "bottom",
+    "anchor": [
+     0.5,
+     1
+    ],
+    "bob": {
+     "dx": 0.01,
+     "dy": 0.004,
+     "period": 22,
+     "phase": 0
+    }
+   },
    {
     "sprite": "lavender",
     "x": 0.1,
@@ -286,21 +415,93 @@
     ],
     "speed": 0.03
    }
-  ]
+  ],
+  "colors": {
+   "page": [
+    "#f7fcff",
+    "#140c0b"
+   ],
+   "panel": [
+    "#e5f2fd",
+    "#281a18"
+   ],
+   "tint": [
+    "#ba4431",
+    "#dc634f"
+   ],
+   "button": "#c44d3a"
+  }
  },
  {
   "id": "koi",
   "name": "Koi",
   "sky": [
-   "#bfe8e4",
-   "#a5dbe0",
-   "#c9ece0"
+   "#c4efe4",
+   "#baebe3",
+   "#ade4e2",
+   "#9fdee0",
+   "#93d8dd",
+   "#88d1da",
+   "#80ccd7",
+   "#81ccd6",
+   "#8dd2d6",
+   "#9ddcd6",
+   "#a9e2d6"
   ],
   "ink": "#0f3d4a",
   "accent": "#e5603c",
   "isDark": false,
   "textY": 0.33,
   "layers": [
+   {
+    "sprite": "sun_cool",
+    "x": 0.3,
+    "y": 0.26,
+    "w": 1.3,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "breathe": {
+     "amount": 0.06,
+     "period": 9
+    }
+   },
+   {
+    "sprite": "shimmer",
+    "x": 0.36,
+    "y": 0.2,
+    "w": 0.8,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "bob": {
+     "dx": 0.04,
+     "dy": 0.004,
+     "period": 9,
+     "phase": 0
+    }
+   },
+   {
+    "sprite": "shimmer",
+    "x": 0.64,
+    "y": 0.66,
+    "w": 0.7,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "bob": {
+     "dx": 0.04,
+     "dy": 0.004,
+     "period": 11,
+     "phase": 2
+    }
+   },
    {
     "sprite": "ripple",
     "x": 0.72,
@@ -539,21 +740,93 @@
     ],
     "speed": 0.4
    }
-  ]
+  ],
+  "colors": {
+   "page": [
+    "#f6fdfb",
+    "#140c0a"
+   ],
+   "panel": [
+    "#e3f5f0",
+    "#271a17"
+   ],
+   "tint": [
+    "#c23f19",
+    "#e5603c"
+   ],
+   "button": "#cc4924"
+  }
  },
  {
   "id": "grove",
   "name": "Grove",
   "sky": [
-   "#fde3d3",
-   "#fdf0e0",
-   "#d9eadb"
+   "#ffd2bb",
+   "#ffd6bf",
+   "#ffdcc4",
+   "#ffe2c9",
+   "#ffe7ce",
+   "#feebd3",
+   "#fceed8",
+   "#f5efd9",
+   "#e8ecd8",
+   "#d9e8d5",
+   "#cfe5d3"
   ],
   "ink": "#28443b",
   "accent": "#c96a5c",
   "isDark": false,
   "textY": 0.29,
   "layers": [
+   {
+    "sprite": "sun_warm",
+    "x": 0.34,
+    "y": 0.38,
+    "w": 1.1,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "breathe": {
+     "amount": 0.06,
+     "period": 9
+    }
+   },
+   {
+    "sprite": "cloud",
+    "x": 0.78,
+    "y": 0.16,
+    "w": 0.28,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "bob": {
+     "dx": 0.05,
+     "dy": 0.004,
+     "period": 38,
+     "phase": 1
+    }
+   },
+   {
+    "sprite": "ridge_mint",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 1.14,
+    "from": "bottom",
+    "anchor": [
+     0.5,
+     1
+    ],
+    "bob": {
+     "dx": 0.01,
+     "dy": 0.004,
+     "period": 22,
+     "phase": 0
+    }
+   },
    {
     "sprite": "hills_far",
     "x": 0.5,
@@ -709,21 +982,76 @@
     ],
     "speed": 0.06
    }
-  ]
+  ],
+  "colors": {
+   "page": [
+    "#fffaf7",
+    "#140c0b"
+   ],
+   "panel": [
+    "#fcede5",
+    "#281a18"
+   ],
+   "tint": [
+    "#ab4f42",
+    "#cc6d5f"
+   ],
+   "button": "#b5584b"
+  }
  },
  {
   "id": "foxglove",
   "name": "Foxglove",
   "sky": [
-   "#ffd9c2",
-   "#fbd3dc",
-   "#dccdf0"
+   "#ffd0a8",
+   "#ffcdad",
+   "#ffc9b3",
+   "#ffc5ba",
+   "#fec3c3",
+   "#fcc3cd",
+   "#f8c3d6",
+   "#f1c3df",
+   "#e4c0e6",
+   "#d5beec",
+   "#cbbcf0"
   ],
   "ink": "#472443",
   "accent": "#d2643a",
   "isDark": false,
   "textY": 0.34,
   "layers": [
+   {
+    "sprite": "sun_warm",
+    "x": 0.5,
+    "y": 0.56,
+    "w": 1.2,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "breathe": {
+     "amount": 0.06,
+     "period": 9
+    }
+   },
+   {
+    "sprite": "ridge_lilac",
+    "x": 0.5,
+    "y": 0.14,
+    "w": 1.14,
+    "from": "bottom",
+    "anchor": [
+     0.5,
+     1
+    ],
+    "bob": {
+     "dx": 0.01,
+     "dy": 0.004,
+     "period": 22,
+     "phase": 0
+    }
+   },
    {
     "sprite": "fern",
     "x": 0.02,
@@ -845,21 +1173,110 @@
     ],
     "speed": 0.03
    }
-  ]
+  ],
+  "colors": {
+   "page": [
+    "#fffaf6",
+    "#140c0a"
+   ],
+   "panel": [
+    "#faeee3",
+    "#271b16"
+   ],
+   "tint": [
+    "#b3481b",
+    "#d5673d"
+   ],
+   "button": "#bd5126"
+  }
  },
  {
   "id": "tulip",
   "name": "Tulip",
   "sky": [
-   "#d9d6fb",
-   "#f6dff0",
-   "#fff1d8"
+   "#c5c4fa",
+   "#ccc7fa",
+   "#d5cbfa",
+   "#dfcff9",
+   "#e8d2f6",
+   "#f0d5f2",
+   "#f7d8ec",
+   "#fcdde6",
+   "#fee2dc",
+   "#ffe8d2",
+   "#ffeccb"
   ],
   "ink": "#3a2a5c",
   "accent": "#d85f8c",
   "isDark": false,
   "textY": 0.36,
   "layers": [
+   {
+    "sprite": "sun_rose",
+    "x": 0.2,
+    "y": 0.3,
+    "w": 1.1,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "breathe": {
+     "amount": 0.06,
+     "period": 9
+    }
+   },
+   {
+    "sprite": "cloud",
+    "x": 0.2,
+    "y": 0.2,
+    "w": 0.3,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "bob": {
+     "dx": 0.05,
+     "dy": 0.004,
+     "period": 36,
+     "phase": 0
+    }
+   },
+   {
+    "sprite": "cloud",
+    "x": 0.84,
+    "y": 0.13,
+    "w": 0.22,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "bob": {
+     "dx": 0.05,
+     "dy": 0.004,
+     "period": 42,
+     "phase": 2
+    }
+   },
+   {
+    "sprite": "ridge_lilac",
+    "x": 0.5,
+    "y": 0.2,
+    "w": 1.14,
+    "from": "bottom",
+    "anchor": [
+     0.5,
+     1
+    ],
+    "bob": {
+     "dx": 0.01,
+     "dy": 0.004,
+     "period": 22,
+     "phase": 0
+    }
+   },
    {
     "sprite": "tulip_lilac",
     "x": 0.08,
@@ -1085,21 +1502,76 @@
     ],
     "speed": 0.03
    }
-  ]
+  ],
+  "colors": {
+   "page": [
+    "#fafaff",
+    "#140c0e"
+   ],
+   "panel": [
+    "#eeeffe",
+    "#271a1e"
+   ],
+   "tint": [
+    "#b6406f",
+    "#d85f8c"
+   ],
+   "button": "#c04977"
+  }
  },
  {
   "id": "moonflower",
   "name": "Moonflower",
   "sky": [
-   "#4d4a86",
-   "#7a6bb0",
-   "#c79fc4"
+   "#2f2d68",
+   "#353371",
+   "#3f3c7f",
+   "#4b468e",
+   "#59519b",
+   "#6a5ca8",
+   "#7d69b5",
+   "#9177bd",
+   "#aa88c2",
+   "#c499c4",
+   "#d6a5c4"
   ],
   "ink": "#ffffff",
   "accent": "#ffe0a8",
   "isDark": true,
   "textY": 0.33,
   "layers": [
+   {
+    "sprite": "sun_moon",
+    "x": 0.52,
+    "y": 0.2,
+    "w": 1.25,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "breathe": {
+     "amount": 0.06,
+     "period": 9
+    }
+   },
+   {
+    "sprite": "ridge_plum",
+    "x": 0.5,
+    "y": 0.06,
+    "w": 1.14,
+    "from": "bottom",
+    "anchor": [
+     0.5,
+     1
+    ],
+    "bob": {
+     "dx": 0.01,
+     "dy": 0.004,
+     "period": 22,
+     "phase": 0
+    }
+   },
    {
     "sprite": "moon",
     "x": 0.52,
@@ -1225,21 +1697,76 @@
     ],
     "speed": 0.02
    }
-  ]
+  ],
+  "colors": {
+   "page": [
+    "#fafbff",
+    "#0d0e14"
+   ],
+   "panel": [
+    "#edeffe",
+    "#1d1d28"
+   ],
+   "tint": [
+    "#4f4a92",
+    "#817fcc"
+   ],
+   "button": "#ffe0a8"
+  }
  },
  {
   "id": "wisteria",
   "name": "Wisteria",
   "sky": [
-   "#ece3ff",
-   "#e4def9",
-   "#dff0ea"
+   "#ddcfff",
+   "#dfd2ff",
+   "#e1d6fe",
+   "#e3dbfd",
+   "#e2dffc",
+   "#e0e3fb",
+   "#dee7f9",
+   "#dbeaf6",
+   "#d9edef",
+   "#d7efe9",
+   "#d6f0e4"
   ],
   "ink": "#35285e",
   "accent": "#7f58cf",
   "isDark": false,
   "textY": 0.47,
   "layers": [
+   {
+    "sprite": "sun_cool",
+    "x": 0.52,
+    "y": 0.46,
+    "w": 1.15,
+    "from": "top",
+    "anchor": [
+     0.5,
+     0.5
+    ],
+    "breathe": {
+     "amount": 0.06,
+     "period": 9
+    }
+   },
+   {
+    "sprite": "ridge_mint",
+    "x": 0.5,
+    "y": 0.08,
+    "w": 1.14,
+    "from": "bottom",
+    "anchor": [
+     0.5,
+     1
+    ],
+    "bob": {
+     "dx": 0.01,
+     "dy": 0.004,
+     "period": 22,
+     "phase": 0
+    }
+   },
    {
     "sprite": "wisteria_mid",
     "x": 0.3,
@@ -1454,6 +1981,21 @@
     ],
     "speed": 0.07
    }
-  ]
+  ],
+  "colors": {
+   "page": [
+    "#fcfaff",
+    "#0f0d14"
+   ],
+   "panel": [
+    "#f1eefc",
+    "#1f1c27"
+   ],
+   "tint": [
+    "#7952c8",
+    "#9671ea"
+   ],
+   "button": "#7f58cf"
+  }
  }
 ]

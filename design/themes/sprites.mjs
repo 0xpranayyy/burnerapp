@@ -290,3 +290,22 @@ make('petal_lilac', 18, 18, (s) => s.add(at(9, 17, 10, path(petal(15, 12), s.lin
 make('pollen', 10, 10, (s) => s.add(dot(5, 5, 5, '#ffffff', dim(0.45)), dot(5, 5, 2.4, '#ffffff')));
 
 export const sprites = S;
+
+// Light, air and distance.
+for (const [name, core, edge, strength = 1] of [['sun_warm', '#fff3c9', '#ffd9a0'], ['sun_rose', '#fff4f2', '#ffc2d2'], ['sun_cool', '#ffffff', '#d9f6ff'], ['sun_pale', '#fffdf2', '#fff3da'], ['sun_moon', '#c9b8f5', '#8f7fd8', 0.42]]) {
+  make(name, 300, 300, (s) => s.add(dot(150, 150, 150, s.radial([[0, core, 0.95 * strength], [0.18, core, 0.7 * strength], [0.45, edge, 0.32 * strength], [0.75, edge, 0.09 * strength], [1, edge, 0]]))));
+}
+// Ridges fade into the air at their feet, so whatever stands in front looks nearer.
+for (const [name, tone, seed] of [['ridge_rose', '#f2a9bd', 3], ['ridge_sage', '#9fc7a8', 8], ['ridge_mint', '#a9d6c4', 5], ['ridge_lilac', '#b7a8e6', 11], ['ridge_plum', '#5a4a97', 21]]) {
+  make(name, 420, 170, (s) => {
+    const r = seeded(seed), crest = (y, wobble) => { const p = []; for (let i = -1; i <= 8; i++) p.push([i * 60, y + r.between(-wobble, wobble)]); return p; };
+    const ridge = (points, fill) => path(`${spline(points)}L480 170L-60 170Z`, fill);
+    s.add(ridge(crest(46, 24), s.linear([[0, tone, 0.34], [1, tone, 0]])), ridge(crest(88, 20), s.linear([[0, tone, 0.5], [1, tone, 0.04]])));
+  });
+}
+make('cloud', 240, 90, (s) => {
+  const puff = s.linear([[0, '#ffffff', 0.95], [1, '#ffffff', 0.12]]);
+  s.add(path('M24 78C4 78 2 56 24 53C24 34 48 26 62 37C72 10 116 4 132 30C150 16 180 26 180 46C206 40 226 56 214 70C210 77 202 78 194 78Z', puff));
+});
+// Light on moving water.
+make('shimmer', 300, 60, (s) => { for (const [x, y, w] of [[60, 14, 90], [170, 26, 120], [96, 42, 70], [232, 48, 60]]) s.add(oval(x, y, w / 2, 2.2, s.radial([[0, '#ffffff', 0.8], [1, '#ffffff', 0]]))); });

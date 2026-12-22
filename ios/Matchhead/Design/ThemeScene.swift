@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A look for the whole wallet: a painted scene that moves, and the colours that go with it.
 /// The scenes come from design/themes, which also makes a browser preview.
@@ -11,6 +12,7 @@ struct Theme: Decodable, Identifiable, Equatable {
     let isDark: Bool
     /// Where the balance sits, as a share of the scene's height, so words never cover the animals.
     let textY: CGFloat
+    let colors: Wardrobe
     fileprivate let layers: [Layer]
     fileprivate let particles: [Particles]
 
@@ -27,16 +29,26 @@ struct Theme: Decodable, Identifiable, Equatable {
     /// Only if the scenes are missing from the build.
     private static let plain = Theme(
         id: "plain", name: "Plain", sky: ["#ffe3ea", "#fff1ec"], ink: "#4a1f33", accent: "#d64f7f", isDark: false, textY: 0.4,
+        colors: Wardrobe(page: ["#fff9fb", "#140c0e"], panel: ["#fdebef", "#271a1d"], tint: ["#be386b", "#e15988"], button: "#c84273"),
         layers: [], particles: []
     )
 
     var skyColors: [Color] { sky.map(Color.init(css:)) }
     var inkColor: Color { Color(css: ink) }
     var accentColor: Color { Color(css: accent) }
+    /// Behind plain screens, and behind the boxes on them. A breath of the theme, never a loud one.
+    var page: Color { Color(colors.page) }
+    var panel: Color { Color(colors.panel) }
     /// For links and small controls on a plain page.
-    var tint: Color { isDark ? Color(hex: 0x8E7FD6) : accentColor }
+    var tint: Color { Color(colors.tint) }
     /// For main buttons, on the scene or on a plain page.
-    var button: Palette { Palette(top: skyColors[0], base: isDark ? Color(hex: 0x33305F) : .white, accent: accentColor) }
+    var button: Palette { Palette(top: skyColors[0], base: isDark ? Color(hex: 0x33305F) : .white, accent: Color(css: colors.button)) }
+
+    /// Worked out in design/themes/colors.mjs, which won't build a theme whose words are hard to read. Pairs are light, then dark.
+    struct Wardrobe: Decodable {
+        let page: [String], panel: [String], tint: [String]
+        let button: String
+    }
 
     fileprivate struct Wave: Decodable { let deg: Double; let period: Double; var phase: Double? }
     fileprivate struct Bob: Decodable { let dx: Double; let dy: Double; let period: Double; let phase: Double }
@@ -65,6 +77,35 @@ struct Theme: Decodable, Identifiable, Equatable {
 
 extension Color {
     init(css: String) { self.init(hex: UInt32(css.dropFirst(), radix: 16) ?? 0) }
+
+    /// Light mode's colour, then dark mode's.
+    fileprivate init(_ pair: [String]) {
+        let (light, dark) = (UIColor(Color(css: pair[0])), UIColor(Color(css: pair[1])))
+        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+}
+
+// MARK: Wearing the theme
+
+extension EnvironmentValues {
+    @Entry var theme: Theme?
+}
+
+/// `.page` and `.panel` can be used anywhere a colour can, and follow the theme by themselves.
+struct ThemeStyle: ShapeStyle {
+    let color: KeyPath<Theme, Color>
+    let fallback: UIColor
+    func resolve(in environment: EnvironmentValues) -> Color { environment.theme?[keyPath: color] ?? Color(uiColor: fallback) }
+}
+
+extension ShapeStyle where Self == ThemeStyle {
+    static var page: ThemeStyle { ThemeStyle(color: \.page, fallback: .systemBackground) }
+    static var panel: ThemeStyle { ThemeStyle(color: \.panel, fallback: .secondarySystemBackground) }
+}
+
+extension View {
+    /// Puts the theme's page colour behind a plain screen.
+    func onPage() -> some View { scrollContentBackground(.hidden).background(.page, ignoresSafeAreaEdges: .all) }
 }
 
 struct ThemeScene: View {

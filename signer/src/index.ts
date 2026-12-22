@@ -1,6 +1,6 @@
 import './shim';
 import { getAddress, isAddress, type Hex } from 'viem';
-import { readHealth, readWallet, signWithCard, verify, type Transceive, type Wallet } from './card';
+import { changePin, readHealth, readWallet, signWithCard, verify, type Transceive, type Wallet } from './card';
 import { networkOf, setIndexerKey } from './chains';
 import { SignerError, toFailure } from './errors';
 import { collectibles, history } from './history';
@@ -56,6 +56,12 @@ const methods: Record<string, (args: any) => unknown> = {
 
   /** One tap: how close the card is to locking itself. */
   health: ({ wallet }: { wallet: Wallet }) => readHealth(transceive, wallet),
+
+  /** One tap: a new PIN for the card. Takes digests, never the PINs. */
+  async changePin({ wallet, current, next }: { wallet: Wallet; current: string; next: string }) {
+    await changePin(transceive, wallet, current, next);
+    return {};
+  },
 
   /** One tap: sign. `digest` must be the one from the review the person approved. */
   async sign(args: { format?: Format; json: string; digest: Hex; wallet: Wallet; pinDigest: string }) {

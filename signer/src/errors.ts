@@ -2,7 +2,7 @@
 export type Code =
   | 'WRONG_PIN' | 'LOCKED' | 'WRONG_CARD' | 'NOT_SET_UP' | 'NOT_BURNER'
   | 'TAG_LOST' | 'CANCELLED' | 'BAD_REQUEST' | 'BAD_SIGNATURE' | 'CARD_ERROR' | 'UNEXPECTED'
-  | 'NETWORK' | 'INVALID';
+  | 'NETWORK' | 'INVALID' | 'PIN_UNSURE';
 
 export class SignerError extends Error {
   constructor(readonly code: Code, message: string) {

@@ -2,6 +2,8 @@
 // and `transceive` is Core NFC on the other side of the bridge.
 import Burner from '@arx-research/libburner';
 import { execHaloCmdRN } from '@arx-research/libhalo/api/react-native';
+import { cbc } from '@noble/ciphers/aes';
+import { sha256 } from '@noble/hashes/sha2';
 import { getAddress, keccak256, parseTransaction, recoverAddress, recoverTransactionAddress, serializeTransaction, type Address, type Hex } from 'viem';
 import { SignerError } from './errors';
 import type { Subject } from './subject';
@@ -110,6 +112,48 @@ export async function readHealth(transceive: Transceive, wallet: Wallet) {
   if (!isWalletSlot(wallet.keyNumber)) throw new SignerError('UNEXPECTED', 'Not a wallet key slot.');
   const state = await readLock(executor(transceive), wallet);
   return { ...state, problem: blockedBecause(state)?.message ?? null };
+}
+
+const REPLACE_PASSWORD = 0xa5;
+const fromHex = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], (b) => parseInt(b, 16));
+
+/**
+ * libHaLo's `replace_password`, built from PIN digests, because its own version needs the PINs themselves and those
+ * never enter JavaScript. A test holds this to libHaLo's bytes.
+ */
+export function replacePinCommand(keyNo: number, current: string, next: string): number[] {
+  const [now, then] = [fromHex(current), fromHex(next)];
+  const sealed = cbc(now, new Uint8Array(16), { disablePadding: true }).encrypt(Uint8Array.of(...sha256(then).subarray(0, 16), ...then));
+  const proof = sha256(Uint8Array.of(0x19, ...new TextEncoder().encode('Replace password auth:\n'), keyNo, ...sealed, ...now));
+  const payload = [REPLACE_PASSWORD, keyNo, ...sealed, ...proof];
+  return [0xb0, 0x51, 0x00, 0x00, payload.length, ...payload, 0x00];
+}
+
+/** One tap: gives the wallet key a new PIN. Sent once at most, whatever happens. */
+export async function changePin(transceive: Transceive, wallet: Wallet, current: string, next: string): Promise<void> {
+  if (!isWalletSlot(wallet.keyNumber)) throw new SignerError('UNEXPECTED', 'Not a wallet key slot.');
+  for (const digest of [current, next]) if (!/^[0-9a-f]{32}$/.test(digest)) throw new SignerError('UNEXPECTED', 'Bad PIN digest.');
+  if (current === next) throw new SignerError('INVALID', "That's the PIN you already have.");
+  // Burner doesn't say whether a wrong current PIN counts towards locking the card, so treat it as if it does.
+  const blocked = blockedBecause(await readLock(executor(transceive), wallet));
+  if (blocked) throw blocked;
+
+  let reply: number[];
+  try {
+    reply = await transceive(replacePinCommand(wallet.keyNumber, current, next));
+  } catch {
+    // The command left, but no answer came back. The card may have done it or not.
+    throw new SignerError('PIN_UNSURE', 'The card moved away before it answered.');
+  }
+  const [sw1, sw2] = reply.slice(-2);
+  const body = reply.slice(0, -2);
+  if (sw1 === 0x90 && sw2 === 0x00 && body[0] !== 0xe1) return;
+  switch (body[0] === 0xe1 ? body[1] : undefined) {
+    case 0x11: throw new SignerError('WRONG_PIN', 'The card refused the current PIN.');
+    case 0x18: throw new SignerError('LOCKED', "This card has locked its key for good after too many wrong PINs. It can't sign any more.");
+    case 0x21: case 0x22: throw new SignerError('LOCKED', 'This card has paused its PIN and needs unlocking first. Open BurnerOS to do that.');
+    default: throw new SignerError('CARD_ERROR', `The card refused to change its PIN (${reply.map((b) => b.toString(16).padStart(2, '0')).join('')}).`);
+  }
 }
 
 export async function signWithCard(

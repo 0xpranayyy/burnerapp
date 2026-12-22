@@ -47,6 +47,24 @@ struct SignerEngineTests {
         }
     }
 
+    @Test func onlyTheNewPINSignsAfterAChange() async throws {
+        let (wallet, json, review) = try await prepared()
+        try await engine.changePIN(of: wallet, from: PIN.digest("123456"), to: PIN.digest("804172"), over: card)
+        do {
+            _ = try await engine.sign(json, review: review, wallet: wallet, pinDigest: PIN.digest("123456"), over: card)
+            Issue.record("Signed with the old PIN")
+        } catch let error as SignerError {
+            #expect(error.code == .wrongPIN)
+        }
+        let signature = try await engine.sign(json, review: review, wallet: wallet, pinDigest: PIN.digest("804172"), over: card)
+        #expect(try await engine.verify(json, address: wallet.address, signature: signature))
+    }
+
+    @Test func turnsAwayPINsThatAreEasyToGuess() {
+        for pin in ["111111", "123456", "987654", "12345", "1234567", "12a456", ""] { #expect(PIN.weakness(pin) != nil) }
+        for pin in ["804172", "135790", "112233"] { #expect(PIN.weakness(pin) == nil) }
+    }
+
     @Test func riskyRequestsAskForAcknowledgement() async throws {
         let (_, _, review) = try await prepared(.unlimited)
         #expect(review.dangers == ["unlimited"])
@@ -179,6 +197,11 @@ struct WalletTests {
         #expect(Browser.destination(for: "https://uniswap.org@evil.example")?.host() == "duckduckgo.com")
         #expect(Browser.destination(for: "what is gas")?.query()?.contains("gas") == true)
         #expect(Browser.destination(for: " ") == nil)
+    }
+
+    @Test func pointsOutLookAlikeSites() {
+        for real in ["uniswap.org", "app.uniswap.org", "opensea.io", "example.com"] { #expect(Browser.concern(real) == nil) }
+        for fake in ["uniswap.org.evil.example", "app-uniswap.org", "xn--unswap-3va.org", "opensea.claims"] { #expect(Browser.concern(fake) != nil) }
     }
 
     @Test func combinesATokenOnlyWhenItsReallyTheSame() {

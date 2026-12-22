@@ -70,6 +70,7 @@ struct ActivityView: View {
                     EmptyPage(art: .message, title: showsHidden ? "Nothing hidden" : "Nothing yet", detail: missing ?? "What you send, receive and approve will show up here.")
                 } else { list }
             }
+            .onPage()
             .navigationTitle(showsHidden ? "Hidden" : "Activity")
             .toolbar {
                 if showsHidden || (model.holdings.history ?? []).contains(where: \.isSpam) {
@@ -121,19 +122,19 @@ struct ActivityView: View {
 
     private var list: some View {
         List {
-            if !showsHidden { filters.listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 0, leading: Metrics.page, bottom: 4, trailing: Metrics.page)) }
+            if !showsHidden { filters.listRowSeparator(.hidden).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: Metrics.page, bottom: 4, trailing: Metrics.page)) }
             if !pending.isEmpty {
                 Section {
                     ForEach(pending) { item in
                         NavigationLink(value: Item.local(item)) { PendingRow(item: item) }
                             .navigationLinkIndicatorVisibility(.hidden)
-                            .listRowSeparator(.hidden)
+                            .listRowSeparator(.hidden).listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 4, leading: Metrics.page, bottom: 4, trailing: Metrics.page))
                     }
                 } header: { header("On its way") }
             }
             if days.isEmpty, pending.isEmpty {
-                Text("Nothing like that yet.").prose().foregroundStyle(.secondary).listRowSeparator(.hidden)
+                Text("Nothing like that yet.").prose().foregroundStyle(.secondary).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
             ForEach(days) { day in
                 Section {
@@ -141,7 +142,7 @@ struct ActivityView: View {
                         NavigationLink(value: item) { row(item, isLast: item.id == day.items.last?.id) }
                             .navigationLinkIndicatorVisibility(.hidden)
                             .listRowInsets(EdgeInsets(top: 0, leading: Metrics.page, bottom: 0, trailing: Metrics.page))
-                            .listRowSeparator(.hidden)
+                            .listRowSeparator(.hidden).listRowBackground(Color.clear)
                             // Removing a signature can't be undone, so one long swipe isn't enough.
                             .swipeActions(allowsFullSwipe: false) {
                                 if case .local(let item) = item, item.outcome != .pending {
@@ -154,10 +155,10 @@ struct ActivityView: View {
                 }
             }
             Section {
-                if let missing { Text(missing).prose(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden) }
+                if let missing { Text(missing).prose(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden).listRowBackground(Color.clear) }
                 if model.holdings.hasMoreHistory {
                     Button(model.holdings.isLoadingHistory ? "Loading" : "Load earlier") { Task { await load(more: true) } }
-                        .font(.allo(.body, .semibold)).frame(maxWidth: .infinity, minHeight: 44).listRowSeparator(.hidden)
+                        .font(.allo(.body, .semibold)).frame(maxWidth: .infinity, minHeight: 44).listRowSeparator(.hidden).listRowBackground(Color.clear)
                         .disabled(model.holdings.isLoadingHistory)
                 }
             }
@@ -187,7 +188,7 @@ struct ActivityView: View {
                             .font(.system(size: 9, weight: .heavy)).foregroundStyle(.white)
                             .frame(width: 19, height: 19)
                             .background(entry.tint, in: .circle)
-                            .overlay { Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2) }
+                            .overlay { Circle().stroke(.page, lineWidth: 2) }
                             .offset(x: 4, y: 4)
                             .accessibilityHidden(true)
                     }

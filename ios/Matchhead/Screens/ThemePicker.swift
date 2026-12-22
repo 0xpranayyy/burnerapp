@@ -49,6 +49,7 @@ struct ThemePicker: View {
                 .padding(.horizontal, Metrics.stage)
             }
             .padding(.vertical, 8)
+            .onPage()
             .navigationTitle("Themes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }

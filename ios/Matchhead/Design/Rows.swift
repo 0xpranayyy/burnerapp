@@ -121,7 +121,7 @@ struct NetworkBadge: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(color, in: .circle)
-                .overlay { Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 1.5) }
+                .overlay { Circle().stroke(.page, lineWidth: 1.5) }
         }
     }
 

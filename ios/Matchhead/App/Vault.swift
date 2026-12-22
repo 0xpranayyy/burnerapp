@@ -60,6 +60,13 @@ struct Site: Codable, Identifiable, Equatable, Hashable, Sendable {
     var chainId: Int
 }
 
+/// A web page worth coming back to.
+struct SavedPage: Codable, Equatable, Hashable, Sendable {
+    let url: URL
+    let title: String
+    var host: String { url.host() ?? "" }
+}
+
 struct Settings: Codable, Equatable, Sendable {
     var theme = "blossom"
     var showsTestnets = false
@@ -84,6 +91,10 @@ struct Vault: Codable, Equatable {
     var snapshots: [String: Snapshot] = [:]
     var themes: [String: String] = [:]
     var sites: [Site] = []
+    /// Pages still open, places you've starred, and where you've been, newest first. "Clear browsing data" keeps only the stars.
+    var pages: [SavedPage] = []
+    var favourites: [SavedPage] = []
+    var visits: [SavedPage] = []
 
     init() {}
 
@@ -105,6 +116,9 @@ struct Vault: Codable, Equatable {
         snapshots = (try? box.decodeIfPresent([String: Snapshot].self, forKey: .snapshots)) ?? [:]
         themes = try box.decodeIfPresent([String: String].self, forKey: .themes) ?? [:]
         sites = try box.decodeIfPresent([Site].self, forKey: .sites) ?? []
+        pages = try box.decodeIfPresent([SavedPage].self, forKey: .pages) ?? []
+        favourites = try box.decodeIfPresent([SavedPage].self, forKey: .favourites) ?? []
+        visits = try box.decodeIfPresent([SavedPage].self, forKey: .visits) ?? []
         if let wallet, snapshots.isEmpty, let old = try? decoder.container(keyedBy: OldKeys.self),
            let portfolio = try? old.decodeIfPresent(Portfolio.self, forKey: .portfolio),
            let date = try? old.decodeIfPresent(Date.self, forKey: .portfolioDate) {

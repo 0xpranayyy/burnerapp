@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { build } from 'esbuild';
 import test from 'node:test';
 import { verifyTypedData } from 'viem';
 import { ME, NOW, boot, permit, pinDigest } from './harness.mjs';
@@ -122,4 +123,59 @@ test('explains cards that are not set up, and tags that are not Burners', async 
   assert.equal((await h.call('connect')).error.code, 'NOT_SET_UP');
   h.setTamper(() => '6a82');
   assert.equal((await h.call('connect')).error.code, 'NOT_BURNER');
+});
+
+const pinCommands = (h) => h.sent.filter((apdu) => apdu.slice(10, 12) === 'a5');
+
+test('a PIN change sends exactly what libHaLo would', async () => {
+  // Node can't load libHaLo's package as published, so bundle it, with Node's own crypto, and nothing of ours.
+  const bundle = await build({
+    stdin: { contents: "export { execHaloCmdRN } from '@arx-research/libhalo/api/react-native';", resolveDir: new URL('..', import.meta.url).pathname },
+    bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent',
+  });
+  const library = { exports: {} };
+  new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(library, library.exports, process.getBuiltinModule('module').createRequire(import.meta.url));
+  const { execHaloCmdRN } = library.exports;
+  let theirs;
+  const manager = { isoDepHandler: { transceive: async (bytes) => {
+    const hex = Buffer.from(bytes).toString('hex');
+    if (hex.slice(10, 12) === 'a5') theirs = hex;
+    return hex.startsWith('00a4') ? [0x90, 0x00] : [0x01, 0x90, 0x00];
+  } } };
+  await execHaloCmdRN(manager, { name: 'replace_password', keyNo: 8, currentPassword: '123456', newPassword: '804172' });
+  const h = await ready();
+  assert.deepEqual((await h.call('changePin', { wallet: h.wallet, current: pinDigest('123456'), next: pinDigest('804172') })).value, {});
+  assert.ok(theirs);
+  assert.deepEqual(pinCommands(h), [theirs]);
+});
+
+test('after a PIN change only the new PIN signs', async () => {
+  const h = await ready();
+  await h.call('changePin', { wallet: h.wallet, current: pinDigest('123456'), next: pinDigest('804172') });
+  assert.equal((await h.sign()).error.code, 'WRONG_PIN');
+  assert.ok((await h.sign({ pinDigest: pinDigest('804172') })).value.signature);
+});
+
+test('a PIN change is never sent to the wrong card, a locked card, or twice', async () => {
+  const change = (h, current = '123456', next = '804172') => h.call('changePin', { wallet: h.wallet, current: pinDigest(current), next: pinDigest(next) });
+  const wrong = await ready();
+  assert.equal((await change(wrong, '000000')).error.code, 'WRONG_PIN');
+  assert.equal(pinCommands(wrong).length, 1);
+  assert.equal((await change(wrong, '804172')).error.code, 'INVALID');
+
+  const other = await ready();
+  other.sim.configure({ key: other.sim.KEYS[1] });
+  assert.equal((await change(other)).error.code, 'WRONG_CARD');
+  const locked = await ready();
+  locked.sim.configure({ lockByte: 0x02 });
+  assert.equal((await change(locked)).error.code, 'LOCKED');
+  assert.equal(pinCommands(other).length + pinCommands(locked).length, 0);
+});
+
+test('a card that leaves mid-change is reported as unsure, not as failed', async () => {
+  const h = await ready();
+  h.setTamper((hex) => (hex.slice(10, 12) === 'a5' ? 'LOST' : null));
+  const r = await h.call('changePin', { wallet: h.wallet, current: pinDigest('123456'), next: pinDigest('804172') });
+  assert.equal(r.error.code, 'PIN_UNSURE');
+  assert.equal(pinCommands(h).length, 1);
 });

@@ -79,6 +79,13 @@ final class SignerEngine: @unchecked Sendable {
         return result.valid
     }
 
+    /// Gives the card a new PIN. Takes digests from `PIN.digest`, never the PINs.
+    func changePIN(of wallet: Wallet, from current: String, to next: String, over link: CardLink) async throws {
+        struct Args: Encodable { let wallet: Wallet; let current: String; let next: String }
+        struct Nothing: Decodable {}
+        let _: Nothing = try await call("changePin", Args(wallet: wallet, current: current, next: next), over: link)
+    }
+
     /// How many wrong PINs the card has seen. Needs a tap, but no PIN.
     func health(_ wallet: Wallet, over link: CardLink) async throws -> CardHealth {
         try await call("health", ["wallet": wallet], over: link)

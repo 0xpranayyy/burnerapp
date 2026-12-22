@@ -20,6 +20,7 @@ final class AppModel {
         case send(SendDraft)
         case proposal(Dapps.Proposal)
         case site(Browser.Knock)
+        case page, pin
 
         var id: String {
             switch self {
@@ -31,6 +32,8 @@ final class AppModel {
             case .watch: "watch"
             case .send(let draft): draft.id.uuidString
             case .proposal(let proposal): proposal.id
+            case .page: "page"
+            case .pin: "pin"
             case .site(let knock): knock.id.uuidString
             }
         }
@@ -168,6 +171,21 @@ final class AppModel {
             // The first choice is also the starting point for later wallets.
             if $0.wallets.count < 2 { $0.settings.theme = theme.id }
             if let wallet = $0.wallet { $0.themes[wallet.key] = theme.id }
+        }
+    }
+
+    func changePIN(from current: String, to next: String) async throws {
+        guard let wallet = card else { throw SignerError(.wrongCard) }
+        let engine = engine
+        do {
+            let (old, new) = try await Task.detached { (try PIN.digest(current), try PIN.digest(next)) }.value
+            try await reader.withCard(
+                prompt: "Hold your Burner still against the top of your iPhone until it's done.", success: "PIN changed"
+            ) { try await engine.changePIN(of: wallet, from: old, to: new, over: $0) }
+            await reader.dismissed()
+        } catch {
+            await reader.dismissed()
+            throw error
         }
     }
 
@@ -401,6 +419,23 @@ final class AppModel {
     func disallow(_ site: Site) {
         update { $0.sites.removeAll { $0.id == site.id } }
         browser.walletChanged()
+    }
+
+    func keep(_ pages: [SavedPage]) { if pages != vault.pages { update { $0.pages = pages } } }
+
+    func visited(_ page: SavedPage) {
+        update {
+            $0.visits.removeAll { $0.host == page.host }
+            $0.visits = Array(([page] + $0.visits).prefix(20))
+        }
+    }
+    func forgetVisits() { update { $0.visits = [] } }
+
+    func isFavourite(_ host: String) -> Bool { vault.favourites.contains { $0.host == host } }
+    func toggleFavourite(_ page: SavedPage) {
+        update {
+            if $0.favourites.contains(where: { $0.host == page.host }) { $0.favourites.removeAll { $0.host == page.host } } else { $0.favourites.append(page) }
+        }
     }
 
     func hide(_ asset: Asset) { update { $0.hiddenAssets.insert(asset.id) } }

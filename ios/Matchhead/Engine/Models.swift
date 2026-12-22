@@ -127,6 +127,7 @@ struct SignerError: Error, Equatable, Codable {
         case unexpected = "UNEXPECTED"
         case network = "NETWORK"
         case invalid = "INVALID"
+        case pinUnsure = "PIN_UNSURE"
         // Raised on this side of the bridge.
         case noNFC = "NO_NFC"
         case timedOut = "TIMED_OUT"
@@ -165,6 +166,8 @@ struct SignerError: Error, Equatable, Codable {
             Notice("We couldn't connect", message.isEmpty ? "Check your connection and try again." : "\(message) Try again in a moment.")
         case .invalid:
             Notice("That won't work yet", message)
+        case .pinUnsure:
+            Notice("Your PIN may have changed", "The card moved away before it answered, so either PIN could be the right one. Next time you're asked, try the new PIN first, then the old one.")
         case .badSignature:
             Notice("The signature didn't check out", "We threw it away. Nothing was approved.")
         case .cancelled:

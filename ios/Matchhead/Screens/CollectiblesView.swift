@@ -44,6 +44,7 @@ struct CollectiblesView: View {
                     EmptyPage(art: .transfer, title: showsHidden ? "Nothing hidden" : "No collectibles yet", detail: missing ?? "NFTs you receive will show up here.")
                 } else { grid }
             }
+            .onPage()
             .navigationTitle(showsHidden ? "Hidden" : "Collectibles")
             .searchable(text: $search, prompt: "Search collectibles")
             .toolbar {
@@ -93,7 +94,7 @@ struct CollectiblesView: View {
                 Text("\(collection.items.count)")
                     .font(.allo(.footnote, .semibold)).monospacedDigit().foregroundStyle(.secondary)
                     .padding(.horizontal, 8).frame(minHeight: 22)
-                    .background(Color(uiColor: .secondarySystemBackground), in: .capsule)
+                    .background(.panel, in: .capsule)
                 Spacer()
                 Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(.secondary)
                     .rotationEffect(.degrees(isClosed ? -90 : 0))
@@ -101,7 +102,7 @@ struct CollectiblesView: View {
             .foregroundStyle(Color.primary)
             .padding(.horizontal, Metrics.page)
             .frame(minHeight: 48)
-            .background(Color(uiColor: .systemBackground))
+            .background(.page)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

@@ -1,7 +1,14 @@
 // node design/themes/build.mjs — writes the theme art into the app, and a browser preview beside this file.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { themes } from './scenes.mjs';
+import { check, sky, wardrobe } from './colors.mjs';
+import { themes as scenes } from './scenes.mjs';
 import { sprites } from './sprites.mjs';
+
+const themes = scenes.map((theme) => {
+  const colors = wardrobe(theme);
+  check(theme, colors);
+  return { ...theme, sky: sky(theme.sky), colors };
+});
 
 const here = new URL('.', import.meta.url).pathname;
 const assets = `${here}../../ios/Matchhead/Assets.xcassets/Theme`;
