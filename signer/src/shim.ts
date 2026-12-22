@@ -8,6 +8,8 @@ interface NativeHost {
   random(length: number): string;
   /** Deliver the JSON result of `Signer.call`. */
   complete(callId: number, json: string): void;
+  /** Make a web request. The reply arrives through `Signer.fetchDone`. */
+  fetch(id: number, json: string): void;
 }
 
 declare global {
@@ -64,6 +66,10 @@ function atobShim(input: string): string {
   }
   return out;
 }
+
+// Libraries use timers only to step aside for a moment, never to measure time.
+g.setTimeout ??= (f: () => void) => { void Promise.resolve().then(f); return 0; };
+g.clearTimeout ??= () => {};
 
 g.self ??= g;
 g.atob ??= atobShim;

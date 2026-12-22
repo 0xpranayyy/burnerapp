@@ -6,7 +6,7 @@ export interface Token { symbol: string; decimals: number }
 
 export const CHAINS: Record<string, string> = {
   1: 'Ethereum', 10: 'OP Mainnet', 137: 'Polygon', 8453: 'Base', 42161: 'Arbitrum One',
-  84532: 'Base Sepolia', 11155111: 'Sepolia',
+  84532: 'Base Sepolia', 11155111: 'Sepolia', 560048: 'Hoodi',
 };
 
 const token = (chainId: number, address: Address, symbol: string, decimals: number) =>
@@ -21,6 +21,17 @@ const TOKENS = new Map<string, Token>([
   token(8453, '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', 'USDC', 6),
   token(8453, '0xfe26e72431Bd82c285655e897F25104E547c4c07', 'USD2', 6),
   token(8453, '0x4200000000000000000000000000000000000006', 'WETH', 18),
+  token(10, '0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85', 'USDC', 6),
+  token(10, '0x4200000000000000000000000000000000000006', 'WETH', 18),
+  token(42161, '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', 'USDC', 6),
+  token(42161, '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1', 'WETH', 18),
+  token(10, '0x94b008aA00579c1307B0EF2c499aD98a8ce58e58', 'USDT', 6),
+  token(10, '0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1', 'DAI', 18),
+  token(10, '0x7F5c764cBc14f9669B88837ca1490cCa17c31607', 'USDC.e', 6),
+  token(42161, '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9', 'USDT', 6),
+  token(42161, '0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1', 'DAI', 18),
+  token(42161, '0xFF970A61A04b1Ca14834A43f5dE4533eBDDB5CC8', 'USDC.e', 6),
+  token(8453, '0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb', 'DAI', 18),
   token(84532, '0x036CbD53842c5426634e7929541eC2318f3dCF7e', 'USDC', 6),
   token(84532, '0x504f0eaf318cB4bF3290DcA07cEb3ea393822C20', 'USD2', 6),
 ]);
@@ -30,6 +41,14 @@ export const PERMIT2: Address = '0x000000000022D473030F116dDEE9F6B43aC78BA3';
 export const findToken = (chainId: bigint | undefined, address: string) =>
   chainId === undefined ? undefined : TOKENS.get(`${chainId}:${address}`);
 
+/** The built-in tokens for one chain. */
+export const TOKENS_BY_CHAIN = (chainId: number): [Address, Token][] =>
+  [...TOKENS].filter(([key]) => key.startsWith(`${chainId}:`)).map(([key, t]) => [key.split(':')[1] as Address, t]);
+
+/** True when we know the real contract for this name on this network, so any other one is an impostor. */
+export const isTokenSymbol = (chainId: number, symbol: string) =>
+  TOKENS_BY_CHAIN(chainId).some(([, t]) => t.symbol === symbol.toUpperCase().trim());
+
 /** Token contracts that use DAI's permit, where the only choices are "unlimited" and "none". */
 export const isDai = (chainId: bigint | undefined, address: string) =>
-  findToken(chainId, address)?.symbol === 'DAI';
+  chainId === 1n && findToken(chainId, address)?.symbol === 'DAI';

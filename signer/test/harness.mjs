@@ -9,9 +9,11 @@ const [signerJS, simJS] = [new vm.Script(load('signer.js')), new vm.Script(load(
 
 export const pinDigest = (pin) => pbkdf2Sync(pin, 'HaLoChipSalt', 5000, 16, 'sha512').toString('hex');
 
-export function boot() {
+/** `web` answers requests: ({ url, method, headers, body }) => ({ status, body }), or throws when offline. */
+export function boot(web = () => { throw new Error('offline'); }) {
   const calls = new Map();
   const sent = [];
+  const requests = [];
   let tamper = null;
   let next = 1;
 
@@ -23,6 +25,14 @@ export function boot() {
     __native: {
       random: (n) => randomBytes(n).toString('hex'),
       complete: (id, json) => { calls.get(id)(JSON.parse(json)); calls.delete(id); },
+      fetch: (id, json) => {
+        const request = JSON.parse(json);
+        requests.push(request);
+        (async () => web(request))().then(
+          ({ status = 200, body }) => context.Signer.fetchDone(id, status, typeof body === 'string' ? body : JSON.stringify(body)),
+          () => context.Signer.fetchDone(id, 0, null),
+        );
+      },
       transceive: (id, hex) => {
         sent.push(hex);
         setImmediate(() => {
@@ -39,7 +49,7 @@ export function boot() {
     calls.set(next, resolve);
     context.Signer.call(next++, method, JSON.stringify(args));
   });
-  return { call, sim, sent, setTamper: (f) => { tamper = f; } };
+  return { call, sim, sent, requests, context, setTamper: (f) => { tamper = f; } };
 }
 
 export const NOW = 1_800_000_000;

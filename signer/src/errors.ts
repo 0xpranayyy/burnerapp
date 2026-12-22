@@ -1,7 +1,8 @@
 /** Codes the app turns into words. Keep in step with `SignerError.Code` in Swift. */
 export type Code =
   | 'WRONG_PIN' | 'LOCKED' | 'WRONG_CARD' | 'NOT_SET_UP' | 'NOT_BURNER'
-  | 'TAG_LOST' | 'CANCELLED' | 'BAD_REQUEST' | 'BAD_SIGNATURE' | 'CARD_ERROR' | 'UNEXPECTED';
+  | 'TAG_LOST' | 'CANCELLED' | 'BAD_REQUEST' | 'BAD_SIGNATURE' | 'CARD_ERROR' | 'UNEXPECTED'
+  | 'NETWORK' | 'INVALID';
 
 export class SignerError extends Error {
   constructor(readonly code: Code, message: string) {
@@ -11,7 +12,11 @@ export class SignerError extends Error {
 
 export function toFailure(err: any): { code: Code; message: string } {
   if (err instanceof SignerError) return { code: err.code, message: err.message };
-  const message = String(err?.message ?? err);
+  // viem wraps errors, sometimes several deep.
+  for (let e = err?.cause, i = 0; e && i < 6; e = e.cause, i++) {
+    if (e instanceof SignerError) return { code: e.code, message: e.message };
+  }
+  const message = String(err?.shortMessage ?? err?.message ?? err);
   // libHaLo puts the card's error code in `name` and the class in `errorName`.
   if (err?.errorName === 'HaloTagError') {
     switch (err.name) {

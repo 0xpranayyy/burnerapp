@@ -1,9 +1,17 @@
 import './shim';
 import { getAddress, isAddress, type Hex } from 'viem';
-import { readWallet, signWithCard, verify, type Transceive, type Wallet } from './card';
+import { readHealth, readWallet, signWithCard, verify, type Transceive, type Wallet } from './card';
+import { networkOf, setIndexerKey } from './chains';
 import { SignerError, toFailure } from './errors';
-import { buildReview } from './review';
-import { parseTypedData, visibleText } from './typed-data';
+import { collectibles, history } from './history';
+import { fetchDone } from './net';
+import { chart, describe, portfolio } from './portfolio';
+import { broadcast, nameOf, prepareFreeUSDC, prepareRequest, prepareSend, receipt, relayFreeUSDC, resolve } from './transact';
+import { secp256k1 } from '@noble/curves/secp256k1';
+import { keccak256 } from 'viem';
+import { buildReview, type Context } from './review';
+import { parseSubject, type Format } from './subject';
+import { visibleText } from './typed-data';
 
 const hexToBytes = (hex: string) => (hex.match(/../g) ?? []).map((b) => parseInt(b, 16));
 const bytesToHex = (bytes: ArrayLike<number>) =>
@@ -38,23 +46,36 @@ const methods: Record<string, (args: any) => unknown> = {
   },
 
   /** Parse and explain a request. Never touches the card. */
-  review: ({ json, wallet, now }: { json: string; wallet: string | null; now: number }) =>
-    buildReview(parseTypedData(json), wallet ? getAddress(wallet) : null, BigInt(Math.floor(now))),
+  review: ({ format = 'typedData', json, wallet, now, context }:
+    { format?: Format; json: string; wallet: string | null; now: number; context?: Context }) =>
+    buildReview(parseSubject(format, json), wallet ? getAddress(wallet) : null, BigInt(Math.floor(now)), context),
 
   /** One tap: read the wallet on a card. */
   connect: () => readWallet(transceive),
 
+  /** One tap: how close the card is to locking itself. */
+  health: ({ wallet }: { wallet: Wallet }) => readHealth(transceive, wallet),
+
   /** One tap: sign. `digest` must be the one from the review the person approved. */
-  async sign(args: { json: string; digest: Hex; wallet: Wallet; pinDigest: string }) {
-    const request = parseTypedData(args.json);
+  async sign(args: { format?: Format; json: string; digest: Hex; wallet: Wallet; pinDigest: string }) {
+    const request = parseSubject(args.format ?? 'typedData', args.json);
     if (request.digest !== args.digest) throw new SignerError('UNEXPECTED', 'The request changed after review.');
     if (!/^[0-9a-f]{32}$/.test(args.pinDigest)) throw new SignerError('UNEXPECTED', 'Bad PIN digest.');
     return { signature: await signWithCard(transceive, request, args.wallet, args.pinDigest) };
   },
 
-  async verify({ json, address, signature }: { json: string; address: string; signature: Hex }) {
+  async verify({ format = 'typedData', json, address, signature }: { format?: Format; json: string; address: string; signature: Hex }) {
     if (!isAddress(address)) return { valid: false };
-    return { valid: await verify(parseTypedData(json), address, signature) };
+    return { valid: await verify(parseSubject(format, json), address, signature) };
+  },
+
+  // Reading and sending. None of these can reach the card.
+  configure({ indexerKey }: { indexerKey: string }) { setIndexerKey(indexerKey); return {}; },
+  portfolio, chart, history, collectibles, resolve, nameOf, prepareSend, prepareRequest, prepareFreeUSDC, relayFreeUSDC, broadcast, receipt,
+  token: ({ chainId, address }: { chainId: number; address: string }) => {
+    if (!isAddress(address, { strict: false })) throw new SignerError('INVALID', "That isn't an address.");
+    return describe(networkOf(chainId), getAddress(address))
+      .catch(() => { throw new SignerError('INVALID', "We couldn't find a token at that address on this network."); });
   },
 };
 
@@ -65,6 +86,13 @@ const methods: Record<string, (args: any) => unknown> = {
       (value) => finish({ value }),
       (err) => finish({ error: toFailure(err) }),
     );
+  },
+  fetchDone,
+  // WalletConnect's Swift SDK needs these two answered on the spot.
+  keccak: (hex: string) => keccak256(`0x${hex}`).slice(2),
+  recoverPublicKey: (message: string, r: string, s: string, v: number) => {
+    const hash = keccak256(`0x${message}`).slice(2);
+    return secp256k1.Signature.fromCompact(r + s).addRecoveryBit(v >= 27 ? v - 27 : v).recoverPublicKey(hash).toHex(false).slice(2);
   },
   transceiveDone(id: number, hex: string | null, code: 'TAG_LOST' | 'CANCELLED' | null) {
     const waiting = pending.get(id);

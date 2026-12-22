@@ -1,0 +1,82 @@
+// The networks BurnerOS supports, and how to reach them.
+import { createPublicClient, custom, type Chain, type PublicClient } from 'viem';
+import { arbitrum, base, baseSepolia, hoodi, mainnet, optimism, sepolia } from 'viem/chains';
+import { SignerError } from './errors';
+import { getJSON, http } from './net';
+
+export interface Network {
+  id: number;
+  chain: Chain;
+  rpc: string;
+  explorer: string;
+  /** DefiLlama's name for the chain. Test networks have no prices. */
+  prices: string | null;
+  /** An official Blockscout that answers apps without a key. */
+  openIndexer: string | null;
+  /** Adds a data fee on top of gas (OP Stack). */
+  hasDataFee: boolean;
+}
+
+const network = (
+  chain: Chain, rpc: string, explorer: string, prices: string | null, openIndexer: string | null, hasDataFee = false,
+): Network => ({ id: chain.id, chain, rpc: `https://${rpc}.publicnode.com`, explorer, prices, openIndexer, hasDataFee });
+
+export const NETWORKS: Network[] = [
+  network(mainnet, 'ethereum-rpc', 'https://etherscan.io', 'ethereum', null),
+  network(base, 'base-rpc', 'https://basescan.org', 'base', null, true),
+  network(optimism, 'optimism-rpc', 'https://optimistic.etherscan.io', 'optimism', 'https://explorer.optimism.io', true),
+  network(arbitrum, 'arbitrum-one-rpc', 'https://arbiscan.io', 'arbitrum', null),
+  network(sepolia, 'ethereum-sepolia-rpc', 'https://sepolia.etherscan.io', null, 'https://eth-sepolia.blockscout.com'),
+  network(baseSepolia, 'base-sepolia-rpc', 'https://sepolia.basescan.org', null, 'https://base-sepolia.blockscout.com', true),
+  network(hoodi, 'ethereum-hoodi-rpc', 'https://hoodi.etherscan.io', null, null),
+];
+
+export function networkOf(id: number): Network {
+  const found = NETWORKS.find((n) => n.id === id);
+  if (!found) throw new SignerError('INVALID', `Matchhead doesn't support chain ${id} yet.`);
+  return found;
+}
+
+/** Carries the node's own error code, which viem uses to explain failures. */
+class RpcError extends Error {
+  constructor(readonly code: number, message: string, readonly data?: unknown) { super(message); }
+}
+
+const clients = new Map<number, PublicClient>();
+
+export function clientFor({ id, chain, rpc }: Network): PublicClient {
+  const existing = clients.get(id);
+  if (existing) return existing;
+  let call = 1;
+  const client = createPublicClient({
+    chain,
+    transport: custom({
+      async request({ method, params }: { method: string; params?: unknown }) {
+        const { status, body } = await http(rpc, { method: 'POST', body: { jsonrpc: '2.0', id: call++, method, params: params ?? [] } });
+        let reply: any;
+        try {
+          reply = JSON.parse(body);
+        } catch {
+          throw new SignerError('NETWORK', `${chain.name} answered ${status}.`);
+        }
+        if (reply.error) throw new RpcError(reply.error.code, reply.error.message, reply.error.data);
+        return reply.result;
+      },
+    }, { retryCount: 0 }),
+  }) as PublicClient;
+  clients.set(id, client);
+  return client;
+}
+
+let indexerKey = '';
+export const setIndexerKey = (key: string) => void (indexerKey = key);
+export const canIndex = (n: Network) => indexerKey !== '' || n.openIndexer !== null;
+
+/** Blockscout: history, NFTs and tokens we don't already know about. */
+export function indexer<T = any>(n: Network, path: string): Promise<T> {
+  if (indexerKey) {
+    return getJSON(`https://api.blockscout.com/${n.id}/api/v2${path}`, { Authorization: `Bearer ${indexerKey}` });
+  }
+  if (!n.openIndexer) return Promise.reject(new SignerError('NETWORK', `${n.chain.name} history isn't set up.`));
+  return getJSON(`${n.openIndexer}/api/v2${path}`);
+}

@@ -1,0 +1,276 @@
+// Sending, messages and history, against made-up networks. `npm run live` tries the real ones.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  decodeFunctionData, encodeAbiParameters, encodeFunctionData, erc20Abi, keccak256, multicall3Abi, encodeFunctionResult,
+  parseAbi, parseTransaction, recoverMessageAddress, recoverTransactionAddress, toHex,
+} from 'viem';
+import { ME, NOW, SPENDER, USDC_BASE, boot, pinDigest } from './harness.mjs';
+
+const PIN = pinDigest('123456');
+const OTHER = '0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC';
+const tx = (over = {}) => JSON.stringify({
+  chainId: '8453', nonce: '7', to: SPENDER, value: '10000000000000000', data: '0x', gas: '21000',
+  maxFeePerGas: '2000000000', maxPriorityFeePerGas: '1000000', ...over,
+});
+const erc20 = (functionName, args) => encodeFunctionData({ abi: erc20Abi, functionName, args });
+const review = async (b, format, json, context) => {
+  const { value, error } = await b.call('review', { format, json, wallet: ME, now: NOW, context });
+  assert.equal(error, undefined, JSON.stringify(error));
+  return value;
+};
+const ids = (r) => r.warnings.map((w) => w.id);
+
+test('signs a transaction the network would accept', async () => {
+  const b = boot();
+  const { value: wallet } = await b.call('connect');
+  const json = tx();
+  const r = await review(b, 'transaction', json);
+  assert.equal(r.title, 'Send 0.01 ETH');
+  assert.equal(r.counterparty.address, SPENDER);
+  assert.deepEqual(r.fee, { text: '0.000042', symbol: 'ETH' });
+  assert.deepEqual(ids(r), []);
+  for (let i = 0; i < 2; i++) { // the pretend card alternates low and high s, and nodes refuse high s
+    const { value, error } = await b.call('sign', { format: 'transaction', json, digest: r.digest, wallet, pinDigest: PIN });
+    assert.equal(error, undefined);
+    const parsed = parseTransaction(value.signature);
+    assert.equal(parsed.value, 10n ** 16n);
+    assert.equal(parsed.nonce, 7);
+    assert.ok(BigInt(parsed.s) <= 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n);
+    assert.equal(await recoverTransactionAddress({ serializedTransaction: value.signature }), ME);
+    assert.equal((await b.call('verify', { format: 'transaction', json, address: ME, signature: value.signature })).value.valid, true);
+    assert.equal((await b.call('verify', { format: 'transaction', json: tx({ nonce: '8' }), address: ME, signature: value.signature })).value.valid, false);
+  }
+});
+
+test('refuses a transaction that changed after review', async () => {
+  const b = boot();
+  const { value: wallet } = await b.call('connect');
+  const r = await review(b, 'transaction', tx());
+  const before = b.sent.length;
+  const { error } = await b.call('sign', { format: 'transaction', json: tx({ to: OTHER }), digest: r.digest, wallet, pinDigest: PIN });
+  assert.equal(error.code, 'UNEXPECTED');
+  assert.equal(b.sent.length, before, 'nothing reached the card');
+});
+
+test('refuses transactions with missing, extra or odd fields', async () => {
+  const b = boot();
+  for (const bad of [{ to: null }, { data: '0x1' }, { gasPrice: '1' }, { value: '-1' }, { chainId: '0' }, { maxPriorityFeePerGas: '3000000000' }]) {
+    const { error } = await b.call('review', { format: 'transaction', json: tx(bad), wallet: ME, now: NOW });
+    assert.equal(error?.code, 'BAD_REQUEST', JSON.stringify(bad));
+  }
+});
+
+test('explains token sends, approvals and collectibles', async () => {
+  const b = boot();
+  const token = (data, extra = {}) => review(b, 'transaction', tx({ to: USDC_BASE, value: '0', data, ...extra }));
+  const send = await token(erc20('transfer', [SPENDER, 25_000_000n]));
+  assert.equal(send.title, 'Send 25 USDC');
+  assert.equal(send.counterparty.address, SPENDER);
+  assert.ok(ids(await token(erc20('transfer', [USDC_BASE, 1n]))).includes('token-contract'));
+  assert.ok(ids(await token(erc20('transfer', ['0x000000000000000000000000000000000000dEaD', 1n]))).includes('burn'));
+  const all = await token(erc20('approve', [SPENDER, 2n ** 256n - 1n]));
+  assert.equal(all.title, 'Spend unlimited USDC');
+  assert.ok(ids(all).includes('unlimited'));
+  assert.equal((await token(erc20('approve', [SPENDER, 0n]))).kind, 'revoke');
+
+  const nft = parseAbi(['function setApprovalForAll(address,bool)', 'function safeTransferFrom(address,address,uint256)']);
+  assert.ok(ids(await token(encodeFunctionData({ abi: nft, functionName: 'setApprovalForAll', args: [SPENDER, true] }), { to: OTHER })).includes('all-nfts'));
+  const moved = await token(encodeFunctionData({ abi: nft, functionName: 'safeTransferFrom', args: [ME, SPENDER, 12n] }), { to: OTHER });
+  assert.equal(moved.title, 'Send NFT #12');
+});
+
+test('never explains a call it only half understands', async () => {
+  const b = boot();
+  const data = erc20('transfer', [SPENDER, 1n]);
+  for (const odd of [{ data: `${data}00` }, { data, value: '1' }, { data: '0xdeadbeef' }, { data: data.slice(0, 40) }]) {
+    const r = await review(b, 'transaction', tx({ to: USDC_BASE, value: '0', ...odd }));
+    assert.equal(r.kind, 'unknown', JSON.stringify(odd));
+    assert.ok(ids(r).includes('unknown'));
+  }
+});
+
+test('calls out a fake USDC', async () => {
+  const b = boot();
+  const hints = [{ chainId: 8453, address: OTHER, symbol: 'USDC', decimals: 18 }];
+  const r = await review(b, 'transaction', tx({ to: OTHER, value: '0', data: erc20('transfer', [SPENDER, 10n ** 18n]) }), { hints });
+  assert.ok(ids(r).includes('impostor'));
+});
+
+test('knows the real USDT on every network that has one, and never guesses elsewhere', async () => {
+  const b = boot();
+  const check = async (chainId, to) => ids(await review(b, 'transaction', tx({ chainId, to, value: '0', data: erc20('transfer', [SPENDER, 1n]) }),
+    { hints: [{ chainId: Number(chainId), address: to, symbol: 'USDT', decimals: 6 }] }));
+  for (const [chain, address] of [['10', '0x94b008aA00579c1307B0EF2c499aD98a8ce58e58'], ['42161', '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9'], ['1', '0xdAC17F958D2ee523a2206206994597C13D831ec7']]) {
+    assert.deepEqual(await check(chain, address), []);
+    assert.deepEqual(await check(chain, OTHER), ['impostor']);
+  }
+  assert.deepEqual(await check('8453', OTHER), ['token']);
+});
+
+test('signs messages, and spots a sign-in meant for another site', async () => {
+  const b = boot();
+  const { value: wallet } = await b.call('connect');
+  const text = `app.example wants you to sign in with your Ethereum account:\n${ME}\n\nURI: https://app.example\nNonce: 1`;
+  const json = JSON.stringify(toHex(text));
+  const good = await review(b, 'message', json, { origin: 'https://app.example/login' });
+  assert.equal(good.title, 'Sign in');
+  assert.deepEqual(ids(good), []);
+  assert.ok(ids(await review(b, 'message', json, { origin: 'https://app-example.evil' })).includes('phishing'));
+  assert.ok(ids(await review(b, 'message', JSON.stringify(`0x${'ff'.repeat(32)}`))).includes('unreadable'));
+  const { value } = await b.call('sign', { format: 'message', json, digest: good.digest, wallet, pinDigest: PIN });
+  assert.equal(await recoverMessageAddress({ message: text, signature: value.signature }), ME);
+});
+
+test('reads how many wrong PINs the card has seen, without sending one', async () => {
+  const b = boot();
+  const { value: wallet } = await b.call('connect');
+  b.sim.configure({ failures: 3 });
+  assert.deepEqual((await b.call('health', { wallet })).value, { failures: 3, isLocked: false });
+  assert.equal(b.sim.state().failures, 3);
+});
+
+/** A tiny chain: enough of one to price and send a transaction. */
+function chain({ balance = 10n ** 18n, usdc = 5_000_000n, estimate = 21_000n, sendError = null } = {}) {
+  const answer = ({ method, params }) => {
+    const call = params?.[0];
+    const read = (abi) => decodeFunctionData({ abi, data: call.data });
+    switch (method) {
+      case 'eth_getTransactionCount': return '0x5';
+      case 'eth_getBalance': return toHex(balance);
+      case 'eth_maxPriorityFeePerGas': return toHex(1_000_000n);
+      case 'eth_getBlockByNumber': return { number: '0x1', baseFeePerGas: toHex(10_000_000n), timestamp: '0x1', transactions: [] };
+      case 'eth_estimateGas':
+        if (estimate === null) throw { code: 3, message: 'execution reverted' };
+        return toHex(estimate);
+      case 'eth_sendRawTransaction':
+        if (sendError) throw { code: -32000, message: sendError };
+        return keccak256(call);
+      case 'eth_call': {
+        if (call.to.toLowerCase() === '0x420000000000000000000000000000000000000f') return encodeAbiParameters([{ type: 'uint256' }], [500n]);
+        const { functionName } = read([...erc20Abi, ...parseAbi(['function nonces(address) view returns (uint256)'])]);
+        const abi = [...erc20Abi, ...parseAbi(['function nonces(address) view returns (uint256)'])];
+        return encodeFunctionResult({ abi, functionName, result: { balanceOf: usdc, decimals: 6, symbol: 'USDC', name: 'USD Coin', nonces: 2n }[functionName] });
+      }
+      default: throw { code: -32601, message: method };
+    }
+  };
+  return ({ url, body }) => {
+    if (!url.includes('publicnode')) throw new Error('offline');
+    const request = JSON.parse(body);
+    try {
+      return { body: { jsonrpc: '2.0', id: request.id, result: answer(request) } };
+    } catch (error) {
+      return { body: { jsonrpc: '2.0', id: request.id, error } };
+    }
+  };
+}
+const send = (over = {}) => ({ from: ME, to: SPENDER, chainId: 8453, token: null, amount: '0.5', ...over });
+
+test('prepares a send, and "max" leaves exactly enough for the fee', async () => {
+  const b = boot(chain());
+  const { value } = await b.call('prepareSend', send());
+  const plain = JSON.parse(value.json);
+  assert.deepEqual([plain.nonce, plain.value, plain.gas, plain.maxFeePerGas], ['5', '500000000000000000', '21000', '16000000']);
+  const max = JSON.parse((await b.call('prepareSend', send({ max: true }))).value.json);
+  assert.equal(BigInt(max.value) + 21_000n * 16_000_000n + 500n, 10n ** 18n);
+  const usdc = (await b.call('prepareSend', send({ token: USDC_BASE, max: true }))).value;
+  assert.equal((await review(b, 'transaction', usdc.json, usdc.context)).title, 'Send 5 USDC');
+});
+
+test("won't prepare a send that can't work", async () => {
+  const fails = async (options, over) => (await boot(chain(options)).call('prepareSend', send(over))).error?.code;
+  assert.equal(await fails({}, { amount: '1' }), 'INVALID'); // leaves nothing for the fee
+  assert.equal(await fails({}, { amount: '0' }), 'INVALID');
+  assert.equal(await fails({}, { amount: '1e18' }), 'INVALID');
+  assert.equal(await fails({}, { token: USDC_BASE, amount: '5.000001' }), 'INVALID');
+  assert.equal(await fails({}, { token: USDC_BASE, amount: '1.0000001' }), 'INVALID');
+  assert.equal(await fails({ balance: 0n }, { token: USDC_BASE, amount: '1' }), 'INVALID');
+  assert.equal(await fails({}, { to: '0x1234' }), 'INVALID');
+  const { value } = await boot(chain({ estimate: null })).call('prepareSend', send());
+  assert.equal(value.context.willFail, true);
+});
+
+test('only prepares app requests for this wallet, and sets its own fees', async () => {
+  const b = boot(chain({ estimate: 50_000n }));
+  const ask = (t) => b.call('prepareRequest', { chainId: 8453, wallet: ME, tx: t });
+  assert.equal((await ask({ from: OTHER, to: SPENDER })).error.code, 'INVALID');
+  assert.equal((await ask({ from: ME, data: '0x60' })).error.code, 'INVALID');
+  assert.equal((await ask({ from: ME, to: SPENDER, data: '0x01', input: '0x02' })).error.code, 'INVALID');
+  const { value } = await ask({ from: ME, to: SPENDER, value: '0x1', gasPrice: '0xffffffffff', nonce: '0x0' });
+  const made = JSON.parse(value.json);
+  assert.deepEqual([made.nonce, made.value, made.gas, made.maxFeePerGas], ['5', '1', '65000', '16000000']);
+});
+
+test('sending the same transaction again is safe', async () => {
+  const raw = '0x02c0';
+  for (const sendError of [null, 'already known']) {
+    assert.equal((await boot(chain({ sendError })).call('broadcast', { chainId: 8453, raw })).value.hash, keccak256(raw));
+  }
+  assert.equal((await boot(chain({ sendError: 'insufficient funds for gas' })).call('broadcast', { chainId: 8453, raw })).error.code, 'INVALID');
+  assert.equal((await boot().call('broadcast', { chainId: 8453, raw })).error.code, 'NETWORK');
+});
+
+test("Burner's free USDC send uses libBurner's exact request", async () => {
+  let posted;
+  const node = chain();
+  const b = boot((r) => {
+    if (r.url !== 'https://tx.burner.pro/wallet/relay-permit-and-transfer') return node(r);
+    posted = JSON.parse(r.body);
+    return { body: { txHash: `0x${'ab'.repeat(32)}` } };
+  });
+  const { value: wallet } = await b.call('connect');
+  const { value: made } = await b.call('prepareFreeUSDC', { from: ME, amount: '2.5' });
+  const r = await review(b, 'typedData', made.json);
+  assert.equal(r.title, 'Spend up to 2.5 USDC');
+  const { value: signed } = await b.call('sign', { json: made.json, digest: r.digest, wallet, pinDigest: PIN });
+  const { value } = await b.call('relayFreeUSDC', { json: made.json, signature: signed.signature, to: SPENDER });
+  assert.equal(value.hash, `0x${'ab'.repeat(32)}`);
+  assert.deepEqual(Object.keys(posted).sort(), ['chainId', 'deadline', 'owner', 'receiverContract', 'recipientAddress', 'signature', 'value']);
+  assert.deepEqual([posted.value, posted.recipientAddress, posted.receiverContract], ['2500000', SPENDER, '0xfCd4BE857079adb4f79F5db47193e58Ceae93c07']);
+  assert.ok([27, 28].includes(posted.signature.v));
+  assert.match(posted.signature.r, /^[0-9a-f]{64}$/);
+});
+
+test('history joins transfers to transactions and sets junk aside', async () => {
+  const token = (over) => ({ address_hash: '0x94b008aA00579c1307B0EF2c499aD98a8ce58e58', symbol: 'USDT', name: 'Tether', decimals: '6', reputation: 'ok', exchange_rate: '1', type: 'ERC-20', ...over });
+  const at = (day) => `2026-12-0${day}T00:00:00.000000Z`;
+  const who = (hash) => ({ hash });
+  const transfer = (hash, from, to, value, day, over) => ({ transaction_hash: hash, log_index: 1, from: who(from), to: who(to), timestamp: at(day), total: { value, decimals: '6' }, token: token(over), type: 'token_transfer' });
+  const web = ({ url }) => {
+    if (url.includes('/transactions?')) return { body: { next_page_params: null, items: [
+      { hash: '0xaa', from: who(ME), to: who(OTHER), value: '0', status: 'ok', fee: { value: '1000000000000' }, timestamp: at(3), method: 'transfer' },
+      { hash: '0xbb', from: who(ME), to: who(OTHER), value: '10', status: 'error', fee: { value: '1' }, timestamp: at(2) },
+    ] } };
+    return { body: { next_page_params: null, items: [
+      transfer('0xaa', ME, SPENDER, '5000000', 3),
+      transfer('0xcc', ME, OTHER, '0', 4), // zero-value transfer "from" you
+      transfer('0xdd', OTHER, ME, '9000000', 5, { symbol: 'Visit x.com', name: 'Claim', exchange_rate: null }),
+      transfer('0xee', OTHER, ME, '3000000', 1),
+      transfer('0xff', OTHER, ME, '1', 1), // dust
+    ] } };
+  };
+  const { value } = await boot(web).call('history', { address: ME, chains: [10, 8453] });
+  assert.deepEqual(value.unavailable, [8453]);
+  assert.deepEqual(value.entries.map((e) => [e.hash, e.kind, e.isSpam, e.failed]), [
+    ['0xdd', 'received', true, false], ['0xaa', 'sent', false, false], ['0xbb', 'contract', false, true],
+    ['0xee', 'received', false, false], ['0xff', 'received', true, false],
+  ]);
+  assert.deepEqual([value.entries[1].sent[0].amount, value.entries[1].counterparty, value.entries[1].fee], ['5', SPENDER, '0.000001']);
+});
+
+test('one unreachable network never hides the others', async () => {
+  const node = chain();
+  const b = boot((r) => {
+    if (r.url.includes('ethereum-rpc')) throw new Error('down');
+    const { method, params, id } = JSON.parse(r.body ?? '{}');
+    if (method !== 'eth_call') return node(r);
+    const { args: [calls] } = decodeFunctionData({ abi: multicall3Abi, data: params[0].data });
+    const returnData = encodeAbiParameters([{ type: 'uint256' }], [7_000_000n]);
+    const result = encodeFunctionResult({ abi: multicall3Abi, functionName: 'aggregate3', result: calls.map((c) => ({ success: c.target === USDC_BASE, returnData: c.target === USDC_BASE ? returnData : '0x' })) });
+    return { body: { jsonrpc: '2.0', id, result } };
+  });
+  const { value } = await b.call('portfolio', { address: ME, chains: [1, 8453] });
+  assert.deepEqual(value.failed, [1]);
+  assert.deepEqual(value.assets.map((a) => [a.symbol, a.amount]), [['ETH', '1'], ['USDC', '7']]);
+});
