@@ -7,7 +7,7 @@ It opens an EIP-712 request, explains it in plain words, asks for your PIN and a
 
 ![Layout study for the main screens](design/preview.png)
 
-_This is a layout study made in HTML, not a screenshot of the app._
+_This is a layout study made in HTML from the app's measurements, not a screenshot of the app._
 
 ## Status
 
@@ -16,7 +16,7 @@ Not yet run on an iPhone or with a real Burner. Do both, with a card that holds 
 | Checked | How |
 | --- | --- |
 | Request review, signing, PIN and wrong-card handling | 22 tests of the shipped JavaScript against a **simulated** card written from libHaLo's encoder |
-| Server: one-time requests, wrong signer, altered data | 3 tests |
+| Server: one-time requests, wrong signer, altered data | 4 tests |
 | Swift code | Type-checked on Linux against hand-written stand-ins for Apple's frameworks, **not** built with Xcode |
 
 ## Run it

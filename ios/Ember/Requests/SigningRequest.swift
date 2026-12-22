@@ -14,6 +14,10 @@ struct SigningRequest: Identifiable, Sendable {
     let label: String?
     let json: String
 
+    var returnURL: URL? {
+        if case .server(let url) = source { url } else { nil }
+    }
+
     /// Who we can actually say this came from.
     var origin: String {
         switch source {

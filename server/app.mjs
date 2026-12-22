@@ -6,9 +6,10 @@
 //   GET  /requests/:id/result (Bearer token)  -> { status, address?, signature? }
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import http from 'node:http';
-import { getAddress, isAddress, verifyTypedData } from 'viem';
+import { getAddress, hashTypedData, isAddress, verifyTypedData } from 'viem';
 
 const MAX_BODY = 64 * 1024;
+const KEEP_MS = 24 * 60 * 60_000;
 const same = (a, b) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
 
 class HttpError extends Error {
@@ -44,7 +45,13 @@ export function createApp({ token, publicURL, ttlMs = 15 * 60_000, now = Date.no
     return found;
   };
 
+  // Finished requests stay readable for a day, then go, so memory can't grow forever.
+  const sweep = () => {
+    for (const [id, r] of requests) if (now() > r.expiresAt + KEEP_MS) requests.delete(id);
+  };
+
   async function route(req) {
+    if (!URL.canParse(req.url, 'http://localhost')) throw new HttpError(400, 'Bad address.');
     const [, root, id, leaf, ...rest] = new URL(req.url, 'http://localhost').pathname.split('/');
     if (root !== 'requests' || rest.length) throw new HttpError(404, 'Not found.');
 
@@ -52,7 +59,14 @@ export function createApp({ token, publicURL, ttlMs = 15 * 60_000, now = Date.no
       authorise(req);
       const { label = '', typedData, signer = null } = await readJSON(req);
       if (!typedData || typeof typedData !== 'object') throw new HttpError(400, 'typedData is required.');
+      try {
+        hashTypedData(typedData);
+      } catch {
+        // Better to tell the developer now than the person holding the card later.
+        throw new HttpError(400, "typedData isn't valid EIP-712.");
+      }
       if (signer !== null && !isAddress(signer)) throw new HttpError(400, 'signer must be an address.');
+      sweep();
       const newId = randomBytes(16).toString('hex');
       requests.set(newId, {
         label: String(label).slice(0, 80), typedData, signer: signer && getAddress(signer),
@@ -90,7 +104,7 @@ export function createApp({ token, publicURL, ttlMs = 15 * 60_000, now = Date.no
     throw new HttpError(405, 'Not allowed.');
   }
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     let status = 500;
     let body = { error: 'Something went wrong.' };
     try {
@@ -102,4 +116,6 @@ export function createApp({ token, publicURL, ttlMs = 15 * 60_000, now = Date.no
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(body));
   });
+  server.requestTimeout = 15_000;
+  return server;
 }

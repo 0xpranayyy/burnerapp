@@ -48,14 +48,15 @@ struct OnboardingView: View {
         } action: { _, value in
             progress = value
         }
-        .background { World(palette: palette) }
+        .background { World(palette: palette, fade: 0.2...0.46) }
         .safeAreaInset(edge: .bottom) { controls }
         .foregroundStyle(.white)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .sensoryFeedback(.selection, trigger: page)
     }
 
     private func pageView(_ page: Page) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Artwork(scene: page.scene)
                 .frame(maxWidth: 360, maxHeight: 360)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -66,19 +67,16 @@ struct OnboardingView: View {
                         .scaleEffect(1 - abs(phase.value) * 0.2)
                 }
             Text(page.title)
-                .font(.allo(.largeTitle, .bold))
-                .tracking(-0.8)
-                .accessibilityAddTraits(.isHeader)
-            Text(page.text).font(.allo(.body))
+                .heading(.alloHero)
+            Text(page.text).prose()
         }
-        .fixedSize(horizontal: false, vertical: false)
-        .padding(.horizontal, 28)
-        .padding(.bottom, 20)
+        .padding(.horizontal, Metrics.stage)
+        .padding(.bottom, Metrics.section)
     }
 
     private var controls: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let notice = model.notice { NoticeView(notice: notice).transition(.scale(scale: 0.95).combined(with: .opacity)) }
+        VStack(alignment: .leading, spacing: 8) {
+            if let notice = model.notice { Callout(notice).transition(.scale(scale: 0.95).combined(with: .opacity)) }
             HStack(spacing: 6) {
                 ForEach(pages.indices, id: \.self) { index in
                     Capsule()
@@ -86,7 +84,7 @@ struct OnboardingView: View {
                         .frame(width: page == index ? 26 : 8, height: 8)
                 }
             }
-            .padding(.bottom, 8)
+            .padding(.bottom, Metrics.block)
             .accessibilityHidden(true)
 
             Button(isLast ? "Connect Burner" : "Continue") {
@@ -104,7 +102,7 @@ struct OnboardingView: View {
             }
             .buttonStyle(QuietButtonStyle())
         }
-        .padding(.horizontal, 28)
+        .padding(.horizontal, Metrics.stage)
         .animation(.spring(duration: 0.4, bounce: 0.25), value: page)
         .animation(.spring(duration: 0.4, bounce: 0.25), value: model.notice)
     }

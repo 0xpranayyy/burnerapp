@@ -3,7 +3,7 @@ import SwiftUI
 /// The one main action on a screen: a wide glass capsule in the screen's accent colour.
 struct PrimaryButtonStyle: ButtonStyle {
     let palette: Palette
-    var height: CGFloat = 60
+    var height: CGFloat = Metrics.control
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -23,7 +23,7 @@ struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.allo(.body, .semibold))
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(.rect)
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
@@ -47,22 +47,40 @@ struct RoundButton: View {
     }
 }
 
-/// Problems explain themselves in place, next to what they're about.
-struct NoticeView: View {
-    let notice: Notice
+/// Anything the person should stop and read. Danger is always ink on yellow, on every background.
+struct Callout: View {
+    enum Level { case danger, caution }
+
+    let level: Level
+    let title: String
+    let detail: String
+
+    init(_ notice: Notice) {
+        level = .danger
+        title = notice.title
+        detail = notice.detail
+    }
+
+    init(_ warning: Review.Warning) {
+        level = warning.level == .danger ? .danger : .caution
+        title = warning.title
+        detail = warning.detail
+    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(notice.title).font(.allo(.body, .semibold))
-                Text(notice.detail).font(.allo(.subheadline))
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: level == .danger ? "exclamationmark.triangle.fill" : "info.circle.fill")
+                .font(.allo(.body))
+                .accessibilityLabel(level == .danger ? "Warning" : "Note")
+            VStack(alignment: .leading, spacing: Metrics.pair) {
+                Text(title).font(.allo(.body, .semibold))
+                Text(detail).prose(.subheadline)
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Color.ink)
-        .padding(16)
-        .background(.white, in: .rect(cornerRadius: 22))
+        .foregroundStyle(level == .danger ? Color.ink : .white)
+        .padding(Metrics.block)
+        .background(level == .danger ? Color(hex: 0xFFD85C) : .white.opacity(0.14), in: .rect(cornerRadius: Metrics.panelRadius))
         .accessibilityElement(children: .combine)
     }
 }
@@ -85,36 +103,116 @@ struct DottedDivider: View {
     }
 }
 
-/// A small illustration in its colour, used in lists.
-struct KindBadge: View {
+// MARK: Lists
+
+/// The one list row in the app. Its divider starts where the text starts, and the last row has none.
+struct MediaRow: View {
     let kind: Review.Kind
-    @ScaledMetric(relativeTo: .body) private var size = 48.0
+    let title: String
+    let subtitle: String
+    var trailing: String?
+    var isLast = false
+    @ScaledMetric(relativeTo: .body) private var badge = 48.0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Artwork(scene: .init(kind), isAnimated: false)
-            .padding(6)
-            .frame(width: size, height: size)
-            .background(Palette.of(kind).top, in: .rect(cornerRadius: size / 3))
+        HStack(spacing: 12) {
+            Artwork(scene: .init(kind), isAnimated: false)
+                .padding(5)
+                .frame(width: min(badge, 72), height: min(badge, 72))
+                .background(Palette.of(kind).top, in: .rect(cornerRadius: 14))
+            words
+                .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+                .overlay(alignment: .bottom) { if !isLast { DottedDivider() } }
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The trailing column drops below the title when the text is too large to share a line.
+    @ViewBuilder private var words: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.allo(.body, .semibold)).foregroundStyle(Color.primary)
+                Text(subtitle).font(.allo(.subheadline)).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let trailing {
+                Text(trailing).font(.allo(.subheadline)).monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 10)
     }
 }
 
-struct ActivityRow: View {
-    let item: Activity
+struct SectionTitle: View {
+    let title: String
+    var detail: String?
 
     var body: some View {
-        HStack(spacing: 14) {
-            KindBadge(kind: item.kind)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(.allo(.body, .semibold)).foregroundStyle(Color.primary)
-                Text(item.origin).font(.allo(.subheadline)).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            Text(item.date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
-                .font(.allo(.footnote))
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: Metrics.pair) {
+            Text(title).font(.allo(.title3, .bold)).accessibilityAddTraits(.isHeader)
+            if let detail { Text(detail).prose(.subheadline).foregroundStyle(.secondary) }
         }
-        .padding(.vertical, 12)
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: Tables
+
+/// Labels on the left, values on the right edge. Anything too long to share a line goes underneath.
+struct FactTable: View {
+    struct Fact: Identifiable {
+        enum Value { case text(String), exact(String), address(String) }
+        let id: Int
+        let label: String
+        let value: Value
+    }
+
+    let facts: [Fact]
+
+    init(_ facts: [(String, Fact.Value)]) {
+        self.facts = facts.enumerated().map { Fact(id: $0.offset, label: $0.element.0, value: $0.element.1) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(facts) { fact in
+                if fact.id > 0 { Rectangle().fill(.white.opacity(0.22)).frame(height: 1).accessibilityHidden(true) }
+                row(fact)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 12)
+                    .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    @ViewBuilder private func row(_ fact: Fact) -> some View {
+        switch fact.value {
+        case .address(let address):
+            stacked(fact.label) { AddressText(address: address) }
+        case .exact(let value):
+            stacked(fact.label) { ExactText(value: value, weight: .semibold) }
+        case .text(let value):
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.block) {
+                    label(fact.label)
+                    Spacer(minLength: 0)
+                    Text(value).font(.allo(.callout, .semibold)).monospacedDigit().lineLimit(1)
+                }
+                stacked(fact.label) { Text(value).font(.allo(.callout, .semibold)).monospacedDigit() }
+            }
+        }
+    }
+
+    private func label(_ text: String) -> some View { Text(text).font(.allo(.callout)).opacity(0.9) }
+
+    private func stacked(_ text: String, @ViewBuilder value: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            label(text)
+            value()
+        }
     }
 }

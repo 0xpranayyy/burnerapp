@@ -9,7 +9,7 @@ struct ApprovalView: View {
 
     var body: some View {
         ZStack {
-            World(palette: palette, fade: approval.step == .review ? 0.3...0.56 : -0.6...0.14)
+            palette.base.ignoresSafeArea()
             switch approval.step {
             case .review:
                 ReviewStep(approval: approval, palette: palette) { dismiss() }
@@ -39,30 +39,22 @@ private struct ReviewStep: View {
     private var review: Review { approval.review }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Artwork(scene: .init(review.kind))
-                    .frame(height: 270)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 8)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(claim).font(.allo(.subheadline, .medium))
-                    Text(review.title)
-                        .font(.allo(.largeTitle, .bold))
-                        .tracking(-0.8)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                if let notice = approval.notice { NoticeView(notice: notice) }
-                ForEach(review.warnings) { WarningRow(warning: $0) }
-                facts
-                if let date = review.expiryDate, date > .now { ExpiryBar(date: date) }
-                if !review.dangers.isEmpty { acknowledgement }
+        // What it does, what's wrong with it, the facts, then smaller notes.
+        Stage(palette: palette, art: .init(review.kind)) {
+            VStack(alignment: .leading, spacing: Metrics.pair) {
+                Text(claim).font(.allo(.subheadline, .medium))
+                Text(review.title.keepingLastWordsTogether).heading(.alloHero)
             }
-            .padding(.horizontal, 28)
-            .padding(.bottom, 16)
+            if let notice = approval.notice { Callout(notice) }
+            warnings(.danger)
+            VStack(spacing: Metrics.pair) {
+                FactTable(facts)
+                if let date = review.expiryDate, date > .now, date.timeIntervalSinceNow <= ExpiryBar.window { ExpiryBar(date: date) }
+            }
+            warnings(.caution)
+            if !review.dangers.isEmpty { acknowledgement }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) { deck }
+        .safeAreaBar(edge: .bottom) { deck }
         .sheet(isPresented: $isShowingDetails) { RawDetails(review: review, json: approval.request.json) }
     }
 
@@ -73,27 +65,32 @@ private struct ReviewStep: View {
         return "\(origin). Calls itself “\(label)”"
     }
 
-    private var facts: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if review.amounts.count > 1 {
-                ForEach(Array(review.amounts.enumerated()), id: \.offset) { _, amount in
-                    Fact(name: "Token", value: "\(amount.text) \(amount.symbol ?? "units of \(amount.token.groupedAddress)")")
-                }
-            }
-            if let party = review.counterparty { Fact(name: party.role, value: party.address.groupedAddress, isExact: true) }
-            if review.kind == .message || review.kind == .unknown {
-                ForEach(Array(review.messageRows.enumerated()), id: \.offset) { _, row in
-                    if let value = row.value { Fact(name: row.label, value: value.groupedAddress, isExact: row.type != "string") }
-                }
-            }
-            if let amount = review.amounts.first, amount.symbol == nil, review.amounts.count == 1 {
-                Fact(name: "Token contract", value: amount.token.groupedAddress, isExact: true)
-            }
-            if review.kind == .unknown, let contract = review.contract {
-                Fact(name: "Contract", value: contract.groupedAddress, isExact: true)
-            }
-            if let chain = review.chain { Fact(name: "Network", value: "\(chain.label) (ID \(chain.id))") }
+    @ViewBuilder private func warnings(_ level: Review.Warning.Level) -> some View {
+        let matching = review.warnings.filter { $0.level == level }
+        if !matching.isEmpty {
+            VStack(spacing: 8) { ForEach(matching) { Callout($0) } }
         }
+    }
+
+    private var facts: [(String, FactTable.Fact.Value)] {
+        var rows: [(String, FactTable.Fact.Value)] = []
+        for amount in review.amounts where review.amounts.count > 1 {
+            rows.append((amount.symbol ?? "Unrecognised token", .text(amount.text)))
+        }
+        if let party = review.counterparty { rows.append((party.role, .address(party.address))) }
+        if review.kind == .message || review.kind == .unknown {
+            for row in review.messageRows {
+                guard let value = row.value else { continue }
+                rows.append((row.label, row.type == "address" ? .address(value) : row.type == "string" ? .text(value) : .exact(value)))
+            }
+        }
+        for amount in review.amounts where amount.symbol == nil { rows.append(("Token contract", .address(amount.token))) }
+        if review.kind == .unknown, let contract = review.contract { rows.append(("Contract", .address(contract))) }
+        if let chain = review.chain { rows.append(("Network", .text(chain.name.map { "\($0) (\(chain.id))" } ?? chain.label))) }
+        if let date = review.expiryDate, date.timeIntervalSinceNow > ExpiryBar.window {
+            rows.append(("Expires", .text(date.formatted(date: .abbreviated, time: .shortened))))
+        }
+        return rows
     }
 
     private var acknowledgement: some View {
@@ -101,91 +98,52 @@ private struct ReviewStep: View {
             Text("I understand the risk").font(.allo(.body, .semibold))
         }
         .tint(palette.top)
-        .padding(16)
-        .background(.white.opacity(0.14), in: .rect(cornerRadius: 22))
+        .padding(.horizontal, Metrics.block)
+        .frame(minHeight: Metrics.control)
+        .background(.white.opacity(0.14), in: .rect(cornerRadius: Metrics.panelRadius))
         .sensoryFeedback(.selection, trigger: approval.hasAcknowledged)
     }
 
     private var deck: some View {
-        VStack(spacing: 12) {
-            if approval.wallet == nil {
-                Text("Connect a Burner to approve this.").font(.allo(.subheadline, .medium))
-            }
-            GlassEffectContainer(spacing: 10) {
-                HStack(spacing: 10) {
-                    RoundButton(label: "Decline", symbol: "xmark") { close() }
-                    Button("Approve") { Task { await approval.approve() } }
-                        .buttonStyle(PrimaryButtonStyle(palette: palette, height: 76))
-                        .disabled(!approval.canApprove)
-                    RoundButton(label: "Show everything in this request", symbol: "list.bullet") { isShowingDetails = true }
+        GlassEffectContainer(spacing: 12) {
+            HStack(spacing: 12) {
+                RoundButton(label: "Decline", symbol: "xmark", size: 64) { close() }
+                Group {
+                    if approval.wallet == nil {
+                        Button("Connect Burner") { Task { await approval.connect() } }
+                    } else {
+                        Button("Approve") { Task { await approval.approve() } }.disabled(!approval.canApprove)
+                    }
                 }
+                .buttonStyle(PrimaryButtonStyle(palette: palette, height: 64))
+                RoundButton(label: "Show everything in this request", symbol: "list.bullet", size: 64) { isShowingDetails = true }
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 4)
+        .foregroundStyle(.white)
+        .padding(.horizontal, Metrics.stage)
+        .padding(.vertical, 8)
     }
 }
 
-private struct Fact: View {
-    let name: String
-    let value: String
-    var isExact = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(.allo(.subheadline)).opacity(0.9)
-            if isExact { ExactText(value: value, weight: .semibold) } else { Text(value).font(.allo(.callout, .semibold)) }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct WarningRow: View {
-    let warning: Review.Warning
-
-    var body: some View {
-        let isDanger = warning.level == .danger
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: isDanger ? "exclamationmark.triangle.fill" : "info.circle.fill")
-                .accessibilityLabel(isDanger ? "Warning" : "Note")
-            VStack(alignment: .leading, spacing: 2) {
-                Text(warning.title).font(.allo(.body, .semibold))
-                Text(warning.detail).font(.allo(.subheadline))
-            }
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(isDanger ? Color.ink : .white)
-        .padding(16)
-        .background(isDanger ? Color(hex: 0xFFD85C) : .white.opacity(0.14), in: .rect(cornerRadius: 22))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Counts down like a track playing out. The bar covers the final hour.
+/// The last hour, counting down like a track playing out.
 private struct ExpiryBar: View {
+    static let window: TimeInterval = 3600
     let date: Date
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let left = max(0, date.timeIntervalSince(timeline.date))
             VStack(spacing: 8) {
-                Capsule().fill(.white.opacity(0.24)).frame(height: 7)
+                Capsule().fill(.white.opacity(0.24)).frame(height: 6)
                     .overlay(alignment: .leading) {
                         GeometryReader { proxy in
-                            Capsule().fill(.white).frame(width: proxy.size.width * min(1, left / 3600))
+                            Capsule().fill(.white).frame(width: proxy.size.width * min(1, left / Self.window))
                         }
                     }
                 HStack {
-                    Text("Expires")
+                    Text(left == 0 ? "Expired" : "Expires in")
                     Spacer()
-                    if left == 0 {
-                        Text("now")
-                    } else if left <= 3600 {
-                        Text(Duration.seconds(left), format: .time(pattern: .minuteSecond)).monospacedDigit()
-                    } else {
-                        Text(date, format: .dateTime.day().month().year().hour().minute())
-                    }
+                    if left > 0 { Text(Duration.seconds(left), format: .time(pattern: .minuteSecond)).monospacedDigit() }
                 }
                 .font(.allo(.footnote, .medium))
             }
@@ -230,9 +188,13 @@ struct RawDetails: View {
     private func section(_ title: String, _ rows: [Review.Row]) -> some View {
         Section {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("\(row.label)  \(row.type)").font(.allo(.footnote)).foregroundStyle(.secondary)
-                    if let value = row.value { ExactText(value: value) }
+                VStack(alignment: .leading, spacing: Metrics.pair) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(row.label).font(.allo(.subheadline, .semibold))
+                        Spacer(minLength: 0)
+                        Text(row.type).font(.allo(.footnote)).foregroundStyle(.secondary)
+                    }
+                    if let value = row.value { ExactText(value: value, weight: .regular) }
                 }
                 .padding(.leading, CGFloat(row.depth) * 14)
                 .accessibilityElement(children: .combine)
@@ -257,7 +219,7 @@ private struct PINStep: View {
     private var isTapping: Bool { approval.step == .tapping }
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Metrics.block) {
             HStack {
                 RoundButton(label: "Back", symbol: "chevron.left", size: 48) { approval.backToReview() }
                 Spacer()
@@ -275,16 +237,19 @@ private struct PINStep: View {
                 Spacer()
                 BurnerCardArt(color: palette.accent).frame(height: 280)
                 Text("Hold your Burner to the top of your iPhone")
-                    .font(.allo(.title2, .bold)).multilineTextAlignment(.center)
+                    .heading(.allo(.title, .bold)).multilineTextAlignment(.center)
                 Spacer()
                 Spacer()
             } else {
-                VStack(spacing: 6) {
-                    Text("Enter your PIN").font(.allo(.title, .bold)).accessibilityAddTraits(.isHeader)
-                    Text("To \(approval.review.title.lowercasedFirst)").font(.allo(.body)).multilineTextAlignment(.center)
+                // A problem takes the place of the prompt, so the keypad never jumps.
+                VStack(spacing: Metrics.pair) {
+                    Text(approval.notice?.title ?? "Enter your PIN").heading(.allo(.title, .bold))
+                    Text(approval.notice?.detail ?? "To \(approval.review.title.lowercasedFirst)").prose(.subheadline)
                 }
+                .multilineTextAlignment(.center)
+                .frame(minHeight: 84, alignment: .top)
+                .contentTransition(.opacity)
                 entry
-                if let notice = approval.notice { NoticeView(notice: notice) }
                 Spacer(minLength: 0)
                 if !usesKeyboard { Keypad(pin: $pin) }
                 Button("Continue") { submit() }
@@ -292,8 +257,9 @@ private struct PINStep: View {
                     .disabled(pin.isEmpty)
             }
         }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 12)
+        .padding(.horizontal, Metrics.stage)
+        .padding(.vertical, 8)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .onChange(of: scenePhase) { _, phase in if phase == .background { pin = "" } }
     }
 
@@ -306,7 +272,7 @@ private struct PINStep: View {
                 .focused($isTyping)
                 .submitLabel(.continue)
                 .onSubmit(submit)
-                .padding(16)
+                .frame(minHeight: Metrics.control)
                 .background(.white.opacity(0.14), in: .capsule)
         } else {
             HStack(spacing: 14) {
@@ -319,7 +285,7 @@ private struct PINStep: View {
                 }
             }
             .animation(.spring(duration: 0.25, bounce: 0.6), value: pin.count)
-            .frame(height: 40)
+            .frame(height: 24)
             .phaseAnimator([0.0, -10, 9, -6, 4, 0], trigger: approval.notice) { content, x in
                 content.offset(x: reduceMotion ? 0 : x)
             } animation: { _ in .linear(duration: 0.06) }
@@ -342,7 +308,7 @@ private struct Keypad: View {
 
     var body: some View {
         GlassEffectContainer(spacing: 10) {
-            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+            Grid(horizontalSpacing: 12, verticalSpacing: 10) {
                 ForEach([["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]], id: \.self) { row in
                     GridRow { ForEach(row, id: \.self) { digit($0) } }
                 }
@@ -368,7 +334,7 @@ private struct Keypad: View {
         } label: {
             label()
                 .font(.allo(.title, .medium))
-                .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 84)
+                .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 76)
                 .contentShape(.capsule)
                 .glassEffect(.regular.interactive(), in: .capsule)
         }
@@ -384,27 +350,25 @@ private struct DoneStep: View {
 
     var body: some View {
         ZStack {
-            World(palette: .jade)
+            World(palette: .jade, fade: 0.25...0.52)
             Embers(color: Color(hex: 0xFFD85C)).ignoresSafeArea()
-            VStack(spacing: 14) {
-                Spacer()
-                BurnerCardArt(color: Color(hex: 0xFFD85C)).frame(maxHeight: 340)
-                Spacer()
-                Text("Approved").font(.allo(.largeTitle, .bold)).tracking(-0.8).accessibilityAddTraits(.isHeader)
-                Text(message).font(.allo(.body)).multilineTextAlignment(.center)
+            VStack(spacing: Metrics.pair) {
+                BurnerCardArt(color: Color(hex: 0xFFD85C)).frame(maxHeight: 340).frame(maxHeight: .infinity)
+                Text("Approved").heading(.alloHero)
+                Text(message).prose().multilineTextAlignment(.center).padding(.bottom, Metrics.section)
                 if case .failed(let notice) = approval.delivery {
-                    NoticeView(notice: Notice("Not sent yet", notice.detail))
+                    Callout(Notice("Not sent yet", notice.detail)).padding(.bottom, Metrics.block)
                     Button("Send again") { Task { await approval.deliver() } }
                         .buttonStyle(PrimaryButtonStyle(palette: .jade))
                     doneButton.buttonStyle(QuietButtonStyle())
                 } else {
-                    doneButton.buttonStyle(PrimaryButtonStyle(palette: .jade)).disabled(approval.delivery == .sending)
+                    doneButton.buttonStyle(PrimaryButtonStyle(palette: .jade))
                     if let signature = approval.result?.signature {
                         ShareLink(item: signature) { Text("Share signature") }.buttonStyle(QuietButtonStyle())
                     }
                 }
             }
-            .padding(.horizontal, 28)
+            .padding(.horizontal, Metrics.stage)
             .padding(.bottom, 8)
         }
         .animation(.spring(duration: 0.4, bounce: 0.2), value: approval.delivery)
@@ -417,7 +381,7 @@ private struct DoneStep: View {
         case .notNeeded: "We checked the signature against your wallet, and it matches."
         case .sending: "Sending your signature to \(approval.request.origin)…"
         case .sent: "\(approval.request.origin) has your signature and accepted it."
-        case .failed: "Your signature is good and saved in Activity."
+        case .failed: "Your signature is good. You can also send it later from Activity."
         }
     }
 }
@@ -450,5 +414,11 @@ private extension AnyTransition {
 }
 
 extension String {
+    /// Stops a title from splitting an amount from its token at the end of a line.
+    var keepingLastWordsTogether: String {
+        guard let space = lastIndex(of: " ") else { return self }
+        return replacingCharacters(in: space...space, with: "\u{00A0}")
+    }
+
     var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
 }

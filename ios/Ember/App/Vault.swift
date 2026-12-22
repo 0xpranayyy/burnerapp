@@ -12,6 +12,8 @@ struct Activity: Codable, Identifiable, Equatable, Sendable {
     let json: String
     var delivered: Bool
     var isPractice: Bool
+    /// Where the signature belongs, so it can be sent again. Missing for pasted and practice requests.
+    var returnURL: URL?
 }
 
 /// The connected wallet and past approvals, encrypted by iOS whenever the phone is locked.

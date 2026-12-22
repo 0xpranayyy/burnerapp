@@ -54,7 +54,7 @@ struct Artwork: View {
 
     var body: some View {
         let still = !isAnimated || reduceMotion
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: still)) { timeline in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { timeline in
             let time = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
             ZStack {
                 ForEach(Array(scene.layers.enumerated()), id: \.offset) { index, layer in

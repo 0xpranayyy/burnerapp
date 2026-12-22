@@ -38,9 +38,9 @@ struct ScannerView: View {
     private func explain(_ title: String, _ detail: String) -> some View {
         ContentUnavailableView {
             Artwork(scene: .inspect).frame(width: 200, height: 200)
-            Text(title).font(.allo(.title2, .bold))
+            Text(title).heading(.allo(.title2, .bold))
         } description: {
-            Text(detail).font(.allo(.body))
+            Text(detail).prose()
         } actions: {
             if isAllowed == false, let url = URL(string: UIApplication.openSettingsURLString) {
                 Link("Open Settings", destination: url).font(.allo(.body, .semibold))

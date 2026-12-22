@@ -55,6 +55,21 @@ extension Color {
     }
 }
 
+/// Every measurement that more than one screen shares.
+enum Metrics {
+    /// Side margin on plain pages. Matches the system's, so content lines up with navigation titles.
+    static let page: CGFloat = 16
+    /// Side margin on full-colour screens, for text and controls alike.
+    static let stage: CGFloat = 24
+    /// Between unrelated blocks, between related ones, and inside a pair.
+    static let section: CGFloat = 24
+    static let block: CGFloat = 16
+    static let pair: CGFloat = 4
+    static let panelRadius: CGFloat = 20
+    static let heroRadius: CGFloat = 32
+    static let control: CGFloat = 56
+}
+
 /// Allo by Josh Puckett (SIL Open Font License). Every size follows Dynamic Type.
 enum Allo {
     enum Weight: String { case regular = "Regular", medium = "Medium", semibold = "SemiBold", bold = "Bold" }
@@ -65,8 +80,8 @@ enum Allo {
 
     static func size(_ style: Font.TextStyle) -> CGFloat {
         switch style {
-        case .largeTitle: 40
-        case .title: 32
+        case .largeTitle: 34
+        case .title: 28
         case .title2: 24
         case .title3: 20
         case .headline, .body: 17
@@ -83,6 +98,9 @@ extension Font {
         let size = Allo.size(style)
         return .custom(Allo.name(weight, display: size >= 24), size: size, relativeTo: style)
     }
+
+    /// The single largest line on a full-colour screen.
+    static let alloHero = Font.custom(Allo.name(.bold, display: true), size: 40, relativeTo: .largeTitle).leading(.tight)
 }
 
 /// Addresses and other exact values: characters that look alike are drawn differently (Allo's ss02).
@@ -122,6 +140,54 @@ extension String {
     }
 }
 
+extension View {
+    /// Big type is set tighter than Allo's default, and announced as a heading.
+    func heading(_ font: Font) -> some View {
+        self.font(font).tracking(-0.6).accessibilityAddTraits(.isHeader)
+    }
+
+    /// Paragraphs get a little more air between lines than labels do.
+    func prose(_ style: Font.TextStyle = .body) -> some View {
+        self.font(.allo(style)).lineSpacing(3)
+    }
+}
+
+/// An address in fixed columns, so two of them can be compared group by group.
+struct AddressText: View {
+    let address: String
+    @ScaledMetric(relativeTo: .callout) private var column = 48.0
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 2) {
+                line(0, prefix: "0x")
+                line(5, prefix: "")
+            }
+            .fixedSize()
+            ExactText(value: address.groupedAddress, weight: .semibold)
+        }
+        .contextMenu {
+            Button("Copy address", systemImage: "doc.on.doc") { UIPasteboard.general.string = address }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(address)
+    }
+
+    private var groups: [String] {
+        address.groupedAddress.split(separator: " ").dropFirst().map(String.init)
+    }
+
+    private func line(_ start: Int, prefix: String) -> some View {
+        GridRow {
+            ExactText(value: prefix, weight: .semibold).opacity(0.75)
+            ForEach(start..<start + 5, id: \.self) { index in
+                ExactText(value: index < groups.count ? groups[index] : "", weight: .semibold)
+                    .frame(width: column, alignment: .leading)
+            }
+        }
+    }
+}
+
 /// Full-screen colour: bright behind the artwork, deep behind the words.
 struct World: View {
     let palette: Palette
@@ -136,5 +202,45 @@ struct World: View {
             startPoint: .top, endPoint: .bottom
         )
         .ignoresSafeArea()
+    }
+}
+
+/// A scrolling full-colour screen. The colour is part of the content, so white text is always over the deep
+/// half however far it scrolls.
+struct Stage<Content: View>: View {
+    let palette: Palette
+    var artHeight: CGFloat = 260
+    let art: Artwork.Scene
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Metrics.section) {
+                Artwork(scene: art)
+                    .frame(height: artHeight)
+                    .frame(maxWidth: .infinity)
+                content
+            }
+            .padding(.horizontal, Metrics.stage)
+            .padding(.bottom, Metrics.section)
+            .background(alignment: .top) { backdrop }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background { palette.base.ignoresSafeArea() }
+        .foregroundStyle(.white)
+    }
+
+    private var backdrop: some View {
+        VStack(spacing: 0) {
+            palette.top.frame(height: 1000) // covers the status bar and overscroll
+            palette.top.frame(height: artHeight * 0.45)
+            LinearGradient(
+                stops: [.init(color: palette.top, location: 0), .init(color: palette.base, location: 1)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: artHeight * 0.55)
+        }
+        .offset(y: -1000)
+        .accessibilityHidden(true)
     }
 }

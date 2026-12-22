@@ -50,3 +50,12 @@ test('rejects a wrong signer, an altered message and an expired request', async 
   const good = await account.signTypedData(typedData);
   assert.equal((await call('POST', `/requests/${id}`, { address: account.address, signature: good })).status, 409);
 });
+
+test('refuses broken typed data up front, and forgets old requests', async () => {
+  const broken = { ...typedData, message: { challenge: 'nope' } };
+  assert.equal((await call('POST', '/requests', { typedData: broken }, auth)).status, 400);
+  const id = await create();
+  clock += 25 * 60 * 60_000;
+  await create();
+  assert.equal((await call('GET', `/requests/${id}`)).status, 404);
+});

@@ -34,6 +34,18 @@ final class ApprovalModel: Identifiable {
 
     var canApprove: Bool { wallet != nil && hasAcknowledged }
 
+    /// Someone can open a request before they've ever connected a card.
+    func connect() async {
+        guard step == .review, wallet == nil else { return }
+        notice = nil
+        if await app.connect() {
+            _ = await refresh()
+        } else if let problem = app.notice {
+            notice = problem
+            app.notice = nil
+        }
+    }
+
     func approve() async {
         guard step == .review, canApprove, await refresh() else { return }
         notice = nil
@@ -83,7 +95,7 @@ final class ApprovalModel: Identifiable {
         let item = Activity(
             id: UUID(), date: .now, kind: review.kind, title: review.title, origin: request.origin,
             address: wallet.address, digest: review.digest, signature: signature, json: request.json,
-            delivered: false, isPractice: request.source == .sample
+            delivered: false, isPractice: request.source == .sample, returnURL: request.returnURL
         )
         // Keep it before sending it, so a dropped connection never loses a signature.
         app.record(item)
@@ -94,12 +106,11 @@ final class ApprovalModel: Identifiable {
     }
 
     func deliver() async {
-        guard let result, case .server(let url) = request.source, delivery != .sending, delivery != .sent else { return }
+        guard let result, result.returnURL != nil, delivery != .sending, delivery != .sent else { return }
         delivery = .sending
         do {
-            try await RequestInbox.deliver(result.signature, address: result.address, to: url)
+            try await app.deliver(result)
             delivery = .sent
-            app.markDelivered(result.id)
         } catch {
             delivery = .failed((error as? SignerError ?? SignerError(.unexpected, error.localizedDescription)).notice)
         }

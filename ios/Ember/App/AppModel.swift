@@ -9,6 +9,8 @@ final class AppModel {
     var approval: ApprovalModel?
     var notice: Notice?
     private(set) var isBusy = false
+    /// A request is being fetched and explained.
+    private(set) var isOpening = false
 
     let engine: SignerEngine
     let reader: CardReader
@@ -47,15 +49,26 @@ final class AppModel {
         }
     }
 
-    func forgetCard() { update { $0.wallet = nil } }
+    func forgetCard() {
+        notice = nil
+        update { $0.wallet = nil }
+    }
 
     func remove(_ item: Activity) { update { $0.activity.removeAll { $0.id == item.id } } }
 
     func open(_ text: String) async {
         // Never swap a request out from under someone who is reading it.
-        guard !isBusy, approval == nil else { return }
+        if let approval {
+            approval.notice = Notice("Finish this one first", "Another request just arrived. Decide on this one, then open it again.")
+            return
+        }
+        guard !isBusy else { return }
         isBusy = true
-        defer { isBusy = false }
+        isOpening = true
+        defer {
+            isBusy = false
+            isOpening = false
+        }
         notice = nil
         do {
             try await present(RequestInbox.open(text, using: engine))
@@ -82,7 +95,18 @@ final class AppModel {
 
     func record(_ item: Activity) { update { $0.activity.insert(item, at: 0) } }
 
-    func markDelivered(_ id: Activity.ID) {
+    /// Sends a saved signature back to whoever asked for it.
+    func deliver(_ item: Activity) async throws {
+        guard let url = item.returnURL else { return }
+        do {
+            try await RequestInbox.deliver(item.signature, address: item.address, to: url)
+            markDelivered(item.id)
+        } catch {
+            throw error as? SignerError ?? SignerError(.unexpected, error.localizedDescription)
+        }
+    }
+
+    private func markDelivered(_ id: Activity.ID) {
         update { vault in
             guard let index = vault.activity.firstIndex(where: { $0.id == id }) else { return }
             vault.activity[index].delivered = true

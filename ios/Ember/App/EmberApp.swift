@@ -11,6 +11,8 @@ struct EmberApp: App {
             .scaledFont(for: UIFont(name: Allo.name(.bold, display: true), size: 34) ?? .boldSystemFont(ofSize: 34))]
         navigation.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline)
             .scaledFont(for: UIFont(name: Allo.name(.semibold, display: false), size: 17) ?? .boldSystemFont(ofSize: 17))]
+        let tabFont = UIFont(name: Allo.name(.semibold, display: false), size: 11) ?? .boldSystemFont(ofSize: 11)
+        UITabBarItem.appearance().setTitleTextAttributes([.font: tabFont], for: .normal)
         _model = State(initialValue: (try? SignerEngine()).map {
             AppModel(engine: $0, reader: CardReaders.make(), store: VaultStore())
         })
@@ -46,6 +48,17 @@ struct RootView: View {
         }
         .animation(.smooth(duration: 0.5), value: model.vault.hasOnboarded)
         .tint(Color.primary)
+        .overlay {
+            if model.isOpening {
+                Label { Text("Opening request") } icon: { ProgressView() }
+                    .font(.allo(.body, .semibold))
+                    .padding(.horizontal, 24)
+                    .frame(minHeight: Metrics.control)
+                    .glassEffect(.regular, in: .capsule)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(duration: 0.35, bounce: 0.2), value: model.isOpening)
         .fullScreenCover(item: $model.approval) { ApprovalView(approval: $0) }
     }
 }

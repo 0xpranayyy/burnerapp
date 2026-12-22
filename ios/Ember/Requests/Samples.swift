@@ -14,6 +14,14 @@ enum Sample: String, CaseIterable, Identifiable {
         }
     }
 
+    var detail: String {
+        switch self {
+        case .allowance: "25 test USDC, for an hour"
+        case .unlimited: "No limit, and no end date"
+        case .message: "Doesn't move anything"
+        }
+    }
+
     var kind: Review.Kind { self == .message ? .message : .allowance }
 
     func request(for wallet: Wallet?) -> SigningRequest {
