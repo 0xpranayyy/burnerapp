@@ -423,7 +423,7 @@ private struct DoneStep: View {
             }
         }
         if let app = approval.request.app, approval.delivery == .sent { return "You can go back to \(app.name)." }
-        switch approval.delivery {
+        return switch approval.delivery {
         case .notNeeded: "We checked the signature against your wallet, and it matches."
         case .sending: "Sending your signature to \(approval.request.origin)…"
         case .sent, .confirmed, .reverted: "\(approval.request.origin) has your signature and accepted it."
