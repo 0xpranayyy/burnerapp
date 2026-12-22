@@ -39,10 +39,12 @@ async function complete(
   // Room for the price to rise while someone finds their card. Unused fee is never charged.
   const maxFeePerGas = ((block.baseFeePerGas ?? 0n) * 3n) / 2n + tip;
 
+  // A smart wallet does more work when money really arrives, so "everything" is tried with half of it. All of it would leave nothing for the fee.
+  const tried = spendAll ? balance / 2n : call.value;
   let gas: bigint;
   let willFail = false;
   try {
-    const estimate = await client.estimateGas({ account: from, to: call.to, value: spendAll ? 0n : call.value, data: call.data });
+    const estimate = await client.estimateGas({ account: from, to: call.to, value: tried, data: call.data });
     gas = estimate === 21_000n ? estimate : (estimate * 13n) / 10n;
   } catch (err: any) {
     if (err instanceof SignerError || err?.cause instanceof SignerError) throw err.cause ?? err;
@@ -61,11 +63,11 @@ async function complete(
   let value = call.value;
   if (spendAll) {
     value = balance - fee;
-    if (value <= 0n) throw invalid("There isn't enough ETH left after the network fee.");
+    if (value <= 0n) throw invalid(`There isn't enough ${n.coin.symbol} left after the network fee.`);
   }
   if (balance < value + fee) {
-    const short = `The network fee is up to ${trim(formatUnits(fee, 18))} ETH, and this wallet has ${trim(formatUnits(balance, 18))} ETH on ${n.chain.name}.`;
-    throw invalid(call.data === '0x' && balance >= fee ? `That's more than you can send. ${short}` : `You need a little more ETH for the network fee. ${short}`);
+    const short = `The network fee is up to ${trim(formatUnits(fee, 18))} ${n.coin.symbol}, and this wallet has ${trim(formatUnits(balance, 18))} ${n.coin.symbol} on ${n.chain.name}.`;
+    throw invalid(call.data === '0x' && balance >= fee ? `That's more than you can send. ${short}` : `You need a little more ${n.coin.symbol} for the network fee. ${short}`);
   }
   const text = (v: bigint | number) => v.toString();
   return {
@@ -86,7 +88,7 @@ const trim = (s: string) => {
 
 export interface SendArgs {
   from: string; to: string; chainId: number;
-  /** null for ETH. */
+  /** null for the network's own coin. */
   token: string | null;
   amount: string;
   /** Send the whole balance. */
@@ -164,7 +166,7 @@ export async function broadcast({ chainId, raw }: { chainId: number; raw: Hex })
       if (landed.status !== 'pending') return { hash };
       throw invalid('Another transaction went first. Start this one again.');
     }
-    if (/insufficient funds/i.test(reason)) throw invalid("There isn't enough ETH for this and its network fee.");
+    if (/insufficient funds/i.test(reason)) throw invalid(`There isn't enough ${networkOf(chainId).coin.symbol} for this and its network fee.`);
     if (/underpriced|max fee per gas less/i.test(reason)) throw invalid('The network fee went up while you were deciding. Start this one again.');
     throw new SignerError('NETWORK', String(err?.details ?? err?.shortMessage ?? 'The network refused it.').slice(0, 160));
   }

@@ -1,6 +1,7 @@
 // Turns typed data into something a person can decide on.
 import { decodeFunctionData, encodeFunctionData, formatUnits, parseAbi, zeroAddress, type Address, type Hex } from 'viem';
-import { CHAINS, PERMIT2, findToken, isDai, isTokenSymbol } from './registry';
+import { coinOf } from './chains';
+import { CHAINS, PERMIT2, findToken, isDai, isTokenSymbol, isWrappedCoin } from './registry';
 import type { Format, Subject, Transaction } from './subject';
 import { visibleText, type Parsed, type Row } from './typed-data';
 
@@ -244,7 +245,7 @@ function reviewTransaction(tx: Transaction, digest: Hex, wallet: Address | null,
   const [warnings, warn] = collector();
   const rows: Row[] = [];
   const row = (label: string, type: string, value: string) => void rows.push({ depth: 0, label, type, value });
-  const native = { symbol: 'ETH', decimals: 18 };
+  const native = { symbol: coinOf(tx.chainId), decimals: 18 };
 
   const lookUp = (token: Address) => {
     const known = findToken(BigInt(tx.chainId), token);
@@ -310,14 +311,14 @@ function reviewTransaction(tx: Transaction, digest: Hex, wallet: Address | null,
         recipient(b);
         break;
       case 'withdraw':
-        if (lookUp(tx.to)?.symbol !== 'WETH' || !lookUp(tx.to)?.isVerified) break;
-        heading = `Unwrap ${group(formatUnits(a, 18))} WETH`;
+        if (!isWrappedCoin(tx.chainId, tx.to)) break;
+        heading = `Unwrap ${group(formatUnits(a, 18))} ${lookUp(tx.to)!.symbol}`;
         kind = 'transfer';
         break;
       default: break;
     }
-  } else if (call?.functionName === 'deposit' && lookUp(tx.to)?.symbol === 'WETH' && lookUp(tx.to)?.isVerified) {
-    heading = `Wrap ${group(formatUnits(tx.value, 18))} ETH`;
+  } else if (call?.functionName === 'deposit' && isWrappedCoin(tx.chainId, tx.to)) {
+    heading = `Wrap ${group(formatUnits(tx.value, 18))} ${native.symbol}`;
     kind = 'transfer';
   }
 
@@ -360,7 +361,7 @@ function reviewTransaction(tx: Transaction, digest: Hex, wallet: Address | null,
 
   row('Network', 'uint256', chainOf(tx.chainId).name ?? `Chain ${tx.chainId}`);
   row(tx.data === '0x' ? 'To' : 'Contract', 'address', tx.to);
-  row('ETH sent', 'uint256', formatUnits(tx.value, 18));
+  row(`${native.symbol} sent`, 'uint256', formatUnits(tx.value, 18));
   if (call) row('Function', 'string', call.functionName);
   if (tx.data !== '0x') row('Data', 'bytes', tx.data);
   row('Nonce', 'uint256', tx.nonce.toString());
@@ -370,11 +371,11 @@ function reviewTransaction(tx: Transaction, digest: Hex, wallet: Address | null,
 
   const fee = tx.gas * tx.maxFeePerGas + BigInt(context.l1Fee ?? '0');
   if (kind === 'unknown' && tx.value > 0n) {
-    amounts = [{ text: group(formatUnits(tx.value, 18)), symbol: 'ETH', token: zeroAddress, unlimited: false }];
+    amounts = [{ text: group(formatUnits(tx.value, 18)), symbol: native.symbol, token: zeroAddress, unlimited: false }];
   }
   return {
     digest, format: 'transaction', kind,
-    title: heading ?? title(kind, amounts, amounts[0] ? `Send ${readable(amounts[0].text)} ETH to a contract` : 'Use a contract'),
+    title: heading ?? title(kind, amounts, amounts[0] ? `Send ${readable(amounts[0].text)} ${native.symbol} to a contract` : 'Use a contract'),
     fee: { text: significant(formatUnits(fee, 18)), symbol: native.symbol },
     primaryType: 'Transaction', appName: null, amounts, counterparty, chain: chainOf(tx.chainId),
     contract: tx.data === '0x' ? null : tx.to, expires: null, warnings: warnings.sort(byLevel), domainRows: [], messageRows: rows,

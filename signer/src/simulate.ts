@@ -4,7 +4,7 @@ import { clientFor, networkOf } from './chains';
 import { SignerError } from './errors';
 import { http } from './net';
 import { describe } from './portfolio';
-import { findToken } from './registry';
+import { findToken, isWrappedCoin } from './registry';
 import { parseSubject } from './subject';
 
 /** One thing leaving or arriving. `isKnown` is false when only the token's own contract vouches for its name. */
@@ -21,7 +21,7 @@ const TOPIC = {
   deposit: '0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c',
   withdrawal: '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65',
 };
-/** Where nodes report plain ETH moving. No contract can live here, so it can't be faked. */
+/** Where nodes report the network's own coin moving. No contract can live here, so it can't be faked. */
 const ETHER = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
 const MOST = 12;
 
@@ -74,8 +74,8 @@ export async function simulate({ json, wallet }: { json: string; wallet: string 
       } else if (topic === TOPIC.batch) {
         const [ids, sizes] = decodeAbiParameters([{ type: 'uint256[]' }, { type: 'uint256[]' }], log.data);
         ids.forEach((id, i) => move(token, id, at(log, 2), at(log, 3), sizes[i] ?? 0n));
-      } else if (token && findToken(BigInt(n.id), token)?.symbol === 'WETH' && topic === TOPIC.deposit) move(token, null, null, at(log, 1), BigInt(log.data));
-      else if (token && findToken(BigInt(n.id), token)?.symbol === 'WETH' && topic === TOPIC.withdrawal) move(token, null, at(log, 1), null, BigInt(log.data));
+      } else if (token && isWrappedCoin(n.id, token) && topic === TOPIC.deposit) move(token, null, null, at(log, 1), BigInt(log.data));
+      else if (token && isWrappedCoin(n.id, token) && topic === TOPIC.withdrawal) move(token, null, at(log, 1), null, BigInt(log.data));
       else if (token && topic === TOPIC.approval && log.topics.length === 3 && at(log, 1) === me) {
         allowed.set(`${token}:${at(log, 2)}`, { address: token, spender: at(log, 2), amount: BigInt(log.data) });
       } else if (token && topic === TOPIC.approvalForAll && at(log, 1) === me) {
@@ -85,7 +85,7 @@ export async function simulate({ json, wallet }: { json: string; wallet: string 
   }
 
   const label = async (address: Address | null, isItem: boolean) => {
-    if (!address) return { symbol: 'ETH', decimals: 18, isKnown: true };
+    if (!address) return { symbol: n.coin.symbol, decimals: 18, isKnown: true };
     const known = findToken(BigInt(n.id), address);
     if (known) return { ...known, isKnown: true };
     if (isItem) {

@@ -30,6 +30,9 @@ interface Known { address: Address; symbol: string; name: string; decimals: numb
 const clean = (s: unknown, max: number) => visibleText(String(s ?? '')).trim().slice(0, max);
 const https = (u: unknown) => (typeof u === 'string' && u.startsWith('https://') ? u : null);
 
+/** Contracts that stand for a network's own coin. Counting them would show the same money twice. */
+const COIN_ALIASES = new Set(['0x0000000000000000000000000000000000001010', '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee']);
+
 let list: Promise<Map<number, Known[]>> | null = null;
 
 /** Uniswap's maintained token list. If it can't be reached we still know the main tokens. */
@@ -37,6 +40,7 @@ function tokenList(): Promise<Map<number, Known[]>> {
   return (list ??= getJSON('https://tokens.uniswap.org', undefined, 6).then((data) => {
     const chains = new Map<number, Known[]>();
     for (const t of data.tokens ?? []) {
+      if (COIN_ALIASES.has(String(t.address).toLowerCase())) continue;
       if (!isAddress(t.address, { strict: false }) || !Number.isInteger(t.decimals) || t.decimals < 0 || t.decimals > 36) continue;
       const known: Known = {
         address: getAddress(t.address), symbol: clean(t.symbol, 16), name: clean(t.name, 40),
@@ -68,7 +72,7 @@ async function candidates(n: Network, owner: Address, added: Address[]): Promise
   }
   for (const t of custom) if (t) tokens.set(t.address, tokens.get(t.address) ?? t);
   for (const { token: t } of indexed?.items ?? []) {
-    if (!isAddress(t?.address_hash ?? '', { strict: false }) || t.reputation !== 'ok' || t.decimals === null) continue;
+    if (!isAddress(t?.address_hash ?? '', { strict: false }) || COIN_ALIASES.has(t.address_hash.toLowerCase()) || t.reputation !== 'ok' || t.decimals === null) continue;
     const address = getAddress(t.address_hash);
     const decimals = Number(t.decimals);
     if (tokens.has(address) || !Number.isInteger(decimals) || decimals > 36) continue;
@@ -95,7 +99,7 @@ export async function describe(n: Network, address: Address): Promise<Known> {
 }
 
 const priceKey = (n: Network, address: Address | null) =>
-  n.prices === null ? null : address === null ? 'coingecko:ethereum' : `${n.prices}:${address}`;
+  n.prices === null ? null : address === null ? n.coin.price : `${n.prices}:${address}`;
 
 async function pricesFor(keys: string[]): Promise<{ now: Record<string, any>; day: Record<string, number> }> {
   const now: Record<string, any> = {};
@@ -128,7 +132,7 @@ export async function portfolio(args: { address: string; chains: number[]; added
       ]);
       const pinned = new Set(added);
       return [
-        { n, token: { address: null, symbol: 'ETH', name: 'Ether', decimals: 18, icon: null, isListed: true }, balance: native },
+        { n, token: { address: null, symbol: n.coin.symbol, name: n.coin.name, decimals: n.coin.decimals, icon: null, isListed: true }, balance: native },
         ...tokens.map((token, i) => ({ n, token, balance: balances[i]?.status === 'success' ? (balances[i]!.result as bigint) : 0n }))
           .filter(({ token, balance }) => balance > 0n || pinned.has(token.address)),
       ];

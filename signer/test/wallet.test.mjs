@@ -339,3 +339,66 @@ test('a web page can read the network through us, but never sign or send', async
   }
   assert.equal(b.requests.length, before);
 });
+
+test('"max" works out its fee with money moving, because smart wallets charge more for that', async () => {
+  const b = boot(chain());
+  await b.call('prepareSend', send({ max: true }));
+  const asked = b.requests.map((r) => JSON.parse(r.body ?? '{}')).find((r) => r.method === 'eth_estimateGas');
+  assert.equal(BigInt(asked.params[0].value), 10n ** 18n / 2n);
+});
+
+test("names each network's own coin, and never calls it ETH", async () => {
+  for (const [chainId, coin] of [[137, 'POL'], [56, 'BNB'], [43114, 'AVAX'], [100, 'xDAI'], [130, 'ETH'], [59144, 'ETH']]) {
+    const b = boot(chain());
+    const { value: made } = await b.call('prepareSend', send({ chainId }));
+    const r = await review(b, 'transaction', made.json, made.context);
+    assert.equal(r.title, `Send 0.5 ${coin}`);
+    assert.equal(r.fee.symbol, coin);
+    assert.equal(r.messageRows.find((row) => row.label.endsWith(' sent')).label, `${coin} sent`);
+    assert.ok(!ids(r).includes('chain'), `${chainId} is recognised`);
+    const { error } = await boot(chain({ balance: 1n })).call('prepareSend', send({ chainId }));
+    assert.match(error.message, new RegExp(` ${coin} `));
+    const { value: wallet } = await b.call('connect');
+    const { value: signed } = await b.call('sign', { format: 'transaction', json: made.json, digest: r.digest, wallet, pinDigest: PIN });
+    assert.equal(parseTransaction(signed.signature).chainId, chainId);
+    assert.equal(await recoverTransactionAddress({ serializedTransaction: signed.signature }), ME);
+  }
+  const unknown = await review(boot(), 'transaction', tx({ chainId: '777' }));
+  assert.ok(!unknown.title.includes('ETH'));
+});
+
+test('knows which contract wraps the coin, and that USDC has 18 decimals on BNB Chain', async () => {
+  const b = boot();
+  const wrap = (chainId, to) => review(b, 'transaction', tx({ chainId, to, data: '0xd0e30db0' }));
+  assert.equal((await wrap('137', '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270')).title, 'Wrap 0.01 POL');
+  // Polygon's WETH is an ordinary token, so this isn't a wrap.
+  assert.ok(ids(await wrap('137', '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619')).includes('unknown'));
+  const pay = await review(b, 'transaction', tx({ chainId: '56', to: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', value: '0', data: erc20('transfer', [SPENDER, 25n * 10n ** 18n]) }));
+  assert.equal(pay.title, 'Send 25 USDC');
+  const fake = await review(b, 'transaction', tx({ chainId: '56', to: OTHER, value: '0', data: erc20('transfer', [SPENDER, 1n]) }),
+    { hints: [{ chainId: 56, address: OTHER, symbol: 'BNB', decimals: 18 }] });
+  assert.ok(ids(fake).includes('impostor'));
+});
+
+test("doesn't count Polygon's coin twice, or ask Blockscout about networks it doesn't cover", async () => {
+  const node = chain();
+  const asked = [];
+  const b = boot((r) => {
+    if (r.url === 'https://tokens.uniswap.org') {
+      return { body: { tokens: [{ chainId: 137, address: '0x0000000000000000000000000000000000001010', symbol: 'MATIC', name: 'Polygon', decimals: 18 }] } };
+    }
+    const { method, params, id } = JSON.parse(r.body ?? '{}');
+    if (method !== 'eth_call') return node(r);
+    const { args: [calls] } = decodeFunctionData({ abi: multicall3Abi, data: params[0].data });
+    asked.push(...calls.map((c) => c.target.toLowerCase()));
+    const result = encodeFunctionResult({ abi: multicall3Abi, functionName: 'aggregate3', result: calls.map(() => ({ success: true, returnData: encodeAbiParameters([{ type: 'uint256' }], [0n]) })) });
+    return { body: { jsonrpc: '2.0', id, result } };
+  });
+  b.context.Signer.call(0, 'configure', '{"indexerKey":"k"}');
+  const { value } = await b.call('portfolio', { address: ME, chains: [137] });
+  assert.deepEqual(value.assets.map((a) => [a.symbol, a.amount]), [['POL', '1']]);
+  assert.ok(asked.length > 0 && !asked.some((a) => a.endsWith('1010')));
+  const { value: past } = await b.call('history', { address: ME, chains: [56, 43114, 59144] });
+  assert.deepEqual([...past.unavailable].sort((x, y) => x - y), [56, 43114, 59144]);
+  assert.ok(!b.requests.some((r) => /blockscout\.com\/(56|43114|59144)\//.test(r.url)));
+});

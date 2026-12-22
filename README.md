@@ -19,7 +19,8 @@ Read it in plain words, enter your PIN, tap your card. The key never leaves the 
 
 - **Tap to sign.** libBurner runs inside the app, and Core NFC carries its commands to the card.
 - **Plain-language review.** See what a request does, who asked and what should change, before your PIN.
-- **Balances, activity and collectibles** on Ethereum, Base, Optimism and Arbitrum, with likely spam hidden.
+- **Balances, activity and collectibles** on Ethereum, Base, Optimism, Arbitrum, Polygon, BNB Chain,
+  Avalanche, Gnosis, Unichain and Linea, with likely spam hidden.
 - **Send** in dollars or tokens, to an address, an ENS name, a contact or another of your wallets.
 - **Use apps** through WalletConnect or the built-in browser.
 - **Several wallets.** Keep all your cards and swipe between them, or follow an address without having its card.

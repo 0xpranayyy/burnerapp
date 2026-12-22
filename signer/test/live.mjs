@@ -25,9 +25,9 @@ const run = (n, ...a) => (!only || only.includes(n) ? timed(n, ...a) : null);
 await run('resolve', 'resolve', { text: 'vitalik.eth' }, JSON.stringify);
 await run('basename', 'resolve', { text: 'jesse.base.eth' }, JSON.stringify);
 await run('nameOf', 'nameOf', { address }, JSON.stringify);
-await run('portfolio', 'portfolio', { address, chains: [1, 8453, 10, 42161] }, (v) =>
+await run('portfolio', 'portfolio', { address, chains: [1, 8453, 10, 42161, 137, 56, 43114, 100, 130, 59144] }, (v) =>
   `failed ${JSON.stringify(v.failed)}, ${v.assets.length} assets, ${v.assets.filter((a) => !a.isListed).length} unlisted\n`
-  + v.assets.slice(0, 12).map((a) => [a.chainId, a.symbol, Number(a.amount).toFixed(4), a.price, a.value?.toFixed(2), a.change?.toFixed(2)].join('\t')).join('\n'));
+  + v.assets.filter((a) => a.isListed).slice(0, 40).map((a) => [a.chainId, a.symbol, Number(a.amount).toFixed(4), a.price, a.value?.toFixed(2), a.change?.toFixed(2)].join('\t')).join('\n'));
 await run('history', 'history', { address, chains: [10, 8453] }, (v) =>
   `more ${v.hasMore}, unavailable ${v.unavailable}, failed ${v.failed}, ${v.entries.length} entries, ${v.entries.filter((e) => e.isSpam).length} spam\n`
   + v.entries.filter((e) => !e.isSpam).slice(0, 10).map((e) => [new Date(e.time * 1000).toISOString().slice(0, 10), e.kind, e.failed, JSON.stringify(e.sent), JSON.stringify(e.received), e.counterpartyName ?? e.counterparty].join('  ')).join('\n'));
@@ -41,3 +41,11 @@ await run('sendMax', 'prepareSend', { from: address, to, chainId: 10, token: nul
 await run('sendUSDT', 'prepareSend', { from: address, to, chainId: 10, token: '0x94b008aA00579c1307B0EF2c499aD98a8ce58e58', amount: '1.5' }, show);
 await run('tooMuch', 'prepareSend', { from: address, to, chainId: 10, token: null, amount: '99999' }, show);
 await run('freeUSDC', 'prepareFreeUSDC', { from: address, amount: '0.01' }, show);
+const all = [[137, 'POL'], [56, 'BNB'], [43114, 'AVAX'], [100, 'xDAI'], [130, 'ETH'], [59144, 'ETH']];
+await Promise.all(all.map(async ([chainId, coin]) => {
+  const made = await call('prepareSend', { from: address, to, chainId, token: null, amount: '0', max: true });
+  const review = made.value && await call('review', { format: 'transaction', json: made.value.json, context: made.value.context, wallet: address, now: Math.floor(Date.now() / 1000) });
+  const chart = await call('chart', { chainId, address: null, range: 'day' });
+  const preview = made.value && await call('simulate', { json: made.value.json, wallet: address });
+  console.log(chainId, coin, '|', made.error?.message ?? review.value?.title, '| fee', review?.value?.fee, '| chart', chart.value?.points.length, '| preview', preview?.error?.message ?? JSON.stringify(preview?.value?.sent));
+}));

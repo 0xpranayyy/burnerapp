@@ -7,7 +7,7 @@ Set these as build settings, or as secrets in Codemagic's `appstore_credentials`
 | Name | What it turns on | Without it |
 | --- | --- | --- |
 | `WALLETCONNECT_PROJECT_ID` | Connecting to apps with WalletConnect | The app says connections aren't available |
-| `BLOCKSCOUT_API_KEY` | History and collectibles on Ethereum and Arbitrum, and on Base with a paid plan | Only Optimism and the test networks have them |
+| `BLOCKSCOUT_API_KEY` | History and collectibles on Ethereum, Arbitrum and Gnosis, and on Base and Polygon with a paid plan. Blockscout doesn't cover BNB Chain, Avalanche or Linea | Only Optimism, Unichain and the test networks have them |
 
 ## Tests
 

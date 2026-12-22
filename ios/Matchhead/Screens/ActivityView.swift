@@ -236,7 +236,7 @@ struct ActivityView: View {
     private var missing: String? {
         if let problem = model.holdings.historyProblem { return "\(problem.title). \(problem.detail)" }
         let names = model.holdings.missingHistory.map(Network.name)
-        return names.isEmpty ? nil : "Past activity on \(names.formatted(.list(type: .and))) isn't available right now. Anything you approve here is still listed."
+        return names.isEmpty ? nil : "Past activity on \(names.formatted(.list(type: .and))) isn't available. Anything you approve here is still listed."
     }
 
     private func title(for day: Date) -> String {
@@ -382,7 +382,7 @@ struct ChainEntryView: View {
         rows += entry.received.map { ("Received", .text($0.tokenId == nil ? "\($0.amount) \($0.symbol)" : $0.text)) }
         rows.append(("Date", .text(entry.date.formatted(date: .abbreviated, time: .shortened))))
         rows.append(("Network", .text(Network.name(entry.chainId))))
-        if let fee = entry.fee { rows.append(("Network fee", .text("\(Figures.amount(fee)) ETH"))) }
+        if let fee = entry.fee { rows.append(("Network fee", .text("\(Figures.amount(fee)) \(Network.coin(entry.chainId))"))) }
         if let name = entry.counterparty.flatMap(model.name(for:)) ?? entry.counterpartyName { rows.append(("With", .text(name))) }
         if let address = entry.counterparty { rows.append((entry.kind == .sent ? "To" : entry.kind == .received ? "From" : "Address", .address(address))) }
         rows.append(("Transaction", .exact(entry.hash)))

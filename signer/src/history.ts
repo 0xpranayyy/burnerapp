@@ -86,7 +86,7 @@ function build(n: Network, owner: Address, feed: Feed): Entry[] {
     }
     const value = BigInt(tx?.value ?? '0');
     if (value > 0n && !failed) {
-      const moved: Moved = { symbol: 'ETH', amount: formatUnits(value, 18), tokenId: null, address: null };
+      const moved: Moved = { symbol: n.coin.symbol, amount: formatUnits(value, 18), tokenId: null, address: null };
       if (isMine && !same(tx.to?.hash, owner)) sent.push(moved);
       else if (!isMine && same(tx.to?.hash, owner)) {
         received.push(moved);

@@ -88,6 +88,13 @@ struct TokenIcon: View {
 
     /// The same token always gets the same colour.
     private var tint: Color {
+        switch symbol {
+        case "POL", "WPOL": return Color(hex: 0x7440D6)
+        case "BNB", "WBNB": return Color(hex: 0xC08A10)
+        case "AVAX", "WAVAX": return Color(hex: 0xD23B40)
+        case "xDAI", "WXDAI": return Color(hex: 0x3E6957)
+        default: break
+        }
         let tints: [UInt32] = [0xD9604C, 0x4F8F8A, 0x7F58CF, 0xC98327, 0xC94F7F, 0x4C7A55, 0x3F6FB0]
         return Color(hex: tints[symbol.unicodeScalars.reduce(0) { $0 + Int($1.value) } % tints.count])
     }
@@ -131,6 +138,12 @@ struct NetworkBadge: View {
         case .base: "B"
         case .optimism: "O"
         case .arbitrum: "A"
+        case .polygon: "P"
+        case .bnb: "B"
+        case .avalanche: "V"
+        case .gnosis: "G"
+        case .unichain: "U"
+        case .linea: "L"
         default: "T"
         }
     }
@@ -141,6 +154,12 @@ struct NetworkBadge: View {
         case .base: Color(hex: 0x1F4FE0)
         case .optimism: Color(hex: 0xD9343F)
         case .arbitrum: Color(hex: 0x2B6E9E)
+        case .polygon: Color(hex: 0x7440D6)
+        case .bnb: Color(hex: 0xA87400)
+        case .avalanche: Color(hex: 0xB3262E)
+        case .gnosis: Color(hex: 0x3E6957)
+        case .unichain: Color(hex: 0xC2309A)
+        case .linea: Color(hex: 0x2C2C32)
         default: Color(hex: 0x7A7A80)
         }
     }

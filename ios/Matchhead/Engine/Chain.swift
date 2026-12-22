@@ -3,9 +3,12 @@ import Foundation
 /// The networks the signer knows. Keep in step with signer/src/chains.ts.
 enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
     case ethereum = 1, base = 8453, optimism = 10, arbitrum = 42161
+    case polygon = 137, bnb = 56, avalanche = 43114, gnosis = 100, unichain = 130, linea = 59144
     case sepolia = 11155111, baseSepolia = 84532, hoodi = 560048
 
-    static let main: [Network] = [.ethereum, .base, .optimism, .arbitrum]
+    static let main: [Network] = [
+        .ethereum, .base, .optimism, .arbitrum, .polygon, .bnb, .avalanche, .gnosis, .unichain, .linea,
+    ]
     static let test: [Network] = [.sepolia, .baseSepolia, .hoodi]
 
     var id: Int { rawValue }
@@ -17,9 +20,26 @@ enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
         case .base: "Base"
         case .optimism: "Optimism"
         case .arbitrum: "Arbitrum"
+        case .polygon: "Polygon"
+        case .bnb: "BNB Chain"
+        case .avalanche: "Avalanche"
+        case .gnosis: "Gnosis"
+        case .unichain: "Unichain"
+        case .linea: "Linea"
         case .sepolia: "Sepolia"
         case .baseSepolia: "Base Sepolia"
         case .hoodi: "Hoodi"
+        }
+    }
+
+    /// What pays the fees there. Not always ETH.
+    var coin: String {
+        switch self {
+        case .polygon: "POL"
+        case .bnb: "BNB"
+        case .avalanche: "AVAX"
+        case .gnosis: "xDAI"
+        case .ethereum, .base, .optimism, .arbitrum, .unichain, .linea, .sepolia, .baseSepolia, .hoodi: "ETH"
         }
     }
 
@@ -32,6 +52,12 @@ enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
         case .base: "https://basescan.org"
         case .optimism: "https://optimistic.etherscan.io"
         case .arbitrum: "https://arbiscan.io"
+        case .polygon: "https://polygonscan.com"
+        case .bnb: "https://bscscan.com"
+        case .avalanche: "https://snowtrace.io"
+        case .gnosis: "https://gnosisscan.io"
+        case .unichain: "https://uniscan.xyz"
+        case .linea: "https://lineascan.build"
         case .sepolia: "https://sepolia.etherscan.io"
         case .baseSepolia: "https://sepolia.basescan.org"
         case .hoodi: "https://hoodi.etherscan.io"
@@ -39,6 +65,7 @@ enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     static func name(_ id: Int) -> String { Network(rawValue: id)?.name ?? "Chain \(id)" }
+    static func coin(_ id: Int) -> String { Network(rawValue: id)?.coin ?? "" }
 }
 
 struct Asset: Codable, Identifiable, Equatable, Hashable, Sendable {
