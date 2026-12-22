@@ -113,7 +113,24 @@ section { padding-top: var(--space); } section.full { margin-top: var(--space); 
 /* end */
 .end { --panel: #fde9ef; --text: #34182a; color: var(--text); --soft: rgb(52 24 42 / .72); --line: rgb(52 24 42 / .1); background: var(--panel); overflow: clip; } .end .wrap { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 32px; } .end .say { padding: 88px 0; } .end p { margin: 14px 0 28px; font-size: 18px; max-width: 24em; } .end .button { background: #17151a; color: #fff; }
 .den { display: block; width: 100%; height: 420px; margin-bottom: 40px; }
-footer .wrap { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 32px; padding-block: 64px 32px; } footer h3 { font-size: 16px; margin-bottom: 8px; } footer a:not(.mark):not(.fine a) { display: flex; align-items: center; min-height: 40px; color: var(--soft); transition: color .2s; } footer a:hover { color: var(--text) !important; } footer .soft { max-width: 24em; margin-top: 8px; } .fine { grid-column: 1 / -1; margin-top: 16px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px; }
+/* footer: a matchbox at night */
+@property --glow { syntax: "<number>"; inherits: true; initial-value: 0; }
+footer { --page: #171a45; --text: #fff; --soft: rgb(255 255 255 / .78); --line: rgb(255 255 255 / .16); --tint: #ffe08a; --fx: 200px; --fy: 60px; position: relative; isolation: isolate; color: #fff; transition: --glow .9s var(--out);
+  background: radial-gradient(circle at var(--fx) var(--fy), rgb(255 176 84 / calc(var(--glow) * .55)), rgb(255 120 60 / calc(var(--glow) * .28)) 340px, transparent min(1050px, 130vw)), linear-gradient(#171a45, #262c70); }
+footer.lit { --glow: 1; } footer > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.striker { position: relative; z-index: 2; height: 76px; border-block: 2px solid #16110f; background: radial-gradient(circle, #2b1a18 1.3px, transparent 1.7px) 0 0 / 7px 7px, radial-gradient(circle, #2b1a18 1.3px, transparent 1.7px) 3.5px 3.5px / 7px 7px, #6d3a31; }
+footer .striker .wrap { position: relative; display: block; height: 100%; }
+#strike { position: absolute; left: calc(var(--gutter) - 8px); top: -40px; width: 184px; touch-action: pan-y; cursor: grab; transform: translateX(var(--x, 0px)); transition: transform .5s var(--out); } #strike.held { cursor: grabbing; transition: none; }
+#strike svg { display: block; width: 100%; overflow: visible; transform-origin: 20% 78%; transition: transform .6s var(--spring); pointer-events: none; } .lit #strike svg { transform: rotate(-16deg); }
+.flame { transform-origin: 31px 3px; transform: scale(0); transition: transform .35s var(--spring); } .lit .flame { transform: scale(1); } .flame path { transform-origin: 31px 3px; } .lit .flame path { animation: flicker .5s ease-in-out infinite alternate; } .lit .flame path + path { animation-duration: .34s; }
+@keyframes flicker { from { transform: rotate(-3deg) scale(1.03, .95); } to { transform: rotate(4deg) scale(.96, 1.07); } }
+#nudge { position: absolute; left: calc(var(--gutter) + 200px); top: 50%; translate: 0 -50%; padding: 5px 14px; border-radius: 99px; background: #16110f; font-weight: 600; pointer-events: none; transition: opacity .3s; } .lit #nudge, .held + #nudge { opacity: 0; }
+footer > .wrap { position: relative; z-index: 2; display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 0 32px; padding-block: 72px 32px; }
+.motto p { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; color: #fff; max-width: 10em; margin-bottom: 14px; } footer h3 { font-size: 16px; margin-bottom: 8px; color: #ffe08a; }
+footer a:not(.fine a) { display: flex; align-items: center; min-height: 40px; color: rgb(255 255 255 / .86); transition: color .2s, translate .3s var(--out); } footer a:not(.fine a):hover { color: #ffe08a; translate: 5px 0; }
+.name { grid-column: 1 / -1; margin: 156px 0 0 -.05em; font-size: calc((min(100vw, 1224px) - var(--gutter) * 2) / 4.55); line-height: .95; font-weight: 700; letter-spacing: -.055em; white-space: nowrap; user-select: none; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: radial-gradient(circle at var(--fx) -60%, rgb(255 240 190 / var(--glow)), rgb(255 196 92 / var(--glow)) 35%, rgb(255 128 66 / var(--glow)) 75%, rgb(214 70 90 / var(--glow)) 120%), linear-gradient(#3a429a, #3a429a); }
+.fine { grid-column: 1 / -1; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px; } .fine a { padding: 4px 0; }
 
 /* arriving */
 .js .rise { opacity: 0; transform: translateY(24px); transition: opacity .8s ease-out, transform 1.1s var(--out); transition-delay: calc(var(--n, 0) * 70ms); } .js .rise.in { opacity: 1; transform: none; }
@@ -134,7 +151,7 @@ footer .wrap { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 32p
   .room.tour .tale { min-height: 372px; padding-top: 40px; } .tour .stage { height: 560px; } .words ul { margin-top: 24px; } .words li { padding: 14px 0; } .world { margin: 0 -8px; border-radius: 32px; height: auto; aspect-ratio: 366 / 510; } .world .phone { display: none; } .caption { left: 24px; right: 24px; bottom: 26px; } .caption h3 { font-size: 30px; } .line { padding: 0 12px; }
   .duo > div { padding: 28px 24px; } .duo > div + div { border-left: 0; border-top: 1px solid var(--line); } .end .wrap { gap: 0; } .end .say { padding: 64px 0 24px; } .den { height: 330px; } details p { padding-right: 0; }
   .nets th, .nets td { padding-right: 8px; } .nets tbody th { font-size: 16px; } .nets thead th { height: 56px; vertical-align: bottom; padding-bottom: 10px; line-height: 1.25; }
-  footer .wrap { grid-template-columns: 1fr 1fr; } footer .wrap > :first-child { grid-column: 1 / -1; }
+  footer > .wrap { grid-template-columns: 1fr 1fr; gap: 32px 20px; padding-top: 48px; } .motto { grid-column: 1 / -1; } .name { margin-top: 72px; } .fine { margin-top: 0; } .striker { height: 64px; } #strike { width: 156px; top: -30px; } #nudge { left: calc(var(--gutter) + 168px); }
 }
 @keyframes tap-small { 0%, 22% { transform: rotate(-10deg); } 42%, 62% { transform: translate(72px, -238px) rotate(3deg); } 86%, 100% { transform: rotate(-10deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rise { opacity: 1; transform: none; } .tapper { transform: rotate(-10deg); } }

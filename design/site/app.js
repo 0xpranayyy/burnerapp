@@ -82,6 +82,54 @@ const den = $('#den'), fox = themes.find((t) => t.id === 'foxglove'); let isHome
 const paintDen = stage(den, (ctx, w, h, t) => { if (!isHome) return; const unit = Math.min(w / 400, h / 372); drawParts(ctx, fox, images, unit, (w - 400 * unit) / 2, h - 372 * unit, t); });
 once(den, () => load(fox).then(() => { isHome = true; paintDen(); }));
 
+// The footer is a matchbox at night. Strike the match and the owl wakes, the letters warm up and the butterflies come to look.
+const night = $('#night'), stick = $('#strike'), strip = $('#strip'), owlTheme = themes.find((t) => t.id === 'moonflower');
+const owl = { parts: [3, 4, 5, 6, 7].map((i) => owlTheme.parts[i]) }, asleep = { parts: owl.parts.filter((_, i) => i !== 2).map((p, i) => (i ? { ...p, moves: [] } : p)) }, wings = [8, 9].map((i) => owlTheme.parts[i]);
+const stars = Array.from({ length: 44 }, (_, i) => [(i * 0.618) % 1, ((i * 0.377) % 1) * 0.66, 0.8 + (i % 4) * 0.4, i]);
+let isNight = false, warmth = 0, before = 0, sparks = [], glide = 0, hold = null;
+const isLit = () => night.classList.contains('lit');
+/** Where the flame is, or would be. */
+const flameAt = () => { const f = night.getBoundingClientRect(), s = stick.getBoundingClientRect(), r = $('.flame', stick).getBoundingClientRect(); return isLit() && r.width > 2 ? [r.left + r.width / 2 - f.left, r.top + r.height / 2 - f.top] : [s.left + s.width * 0.8 - f.left, s.top + s.height * 0.76 - f.top]; };
+const paintNight = stage($('canvas', night), (ctx, w, h, t) => {
+  if (!isNight) return;
+  const dt = Math.max(0, Math.min(0.05, t - before)); before = t;
+  warmth = calm.matches ? +isLit() : warmth + (isLit() - warmth) * Math.min(1, dt * 3);
+  const [fx, fy] = flameAt(), f = night.getBoundingClientRect(); night.style.setProperty('--fx', `${fx.toFixed(1)}px`); night.style.setProperty('--fy', `${fy.toFixed(1)}px`);
+  ctx.fillStyle = '#fff'; for (const [x, y, r, n] of stars) { ctx.globalAlpha = (0.35 + 0.3 * Math.sin(t * 1.3 + n * 2)) * (1 - warmth * 0.75); ctx.beginPath(); ctx.arc(x * w, 84 + y * (h - 84), r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // The owl sits on the "ea", between the two tall letters.
+  const perch = $('.name span').getBoundingClientRect(), unit = parseFloat(getComputedStyle($('.name')).fontSize) / 215, ox = perch.left - f.left + perch.width / 2 - 182 * unit, oy = perch.top - f.top + perch.height * 0.365 - 294 * unit, isAwake = warmth > 0.35;
+  drawParts(ctx, isAwake ? owl : asleep, images, unit, ox, oy, t);
+  if (!isAwake) { ctx.save(); ctx.translate(ox, oy); ctx.scale(unit, unit); ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#16110f'; for (const x of [158, 205]) { ctx.fillStyle = '#a87249'; ctx.beginPath(); ctx.arc(x, 144, 19, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x, 138, 14, 0.35, Math.PI - 0.35); ctx.stroke(); } ctx.restore(); }
+  // In the dark the butterflies drift. Lit, they circle the flame.
+  wings.forEach((p, i) => {
+    const a = t * (0.9 + i * 0.35) * (i ? -1 : 1) + i * 2, hx = w * (i ? 0.52 : 0.36) + Math.sin(t * 0.5 + i) * 50, hy = perch.top - f.top - (i ? 34 : 12) + Math.cos(t * 0.7 + i) * 18, k = Math.min(1, 0.55 + w / 2600);
+    const x = hx + (fx + Math.cos(a) * (96 + i * 26) - hx) * warmth, y = hy + (Math.max(20, fy) + 22 + Math.sin(a) * 16 - hy) * warmth;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2 + i) * 0.25); ctx.scale(0.55 + 0.45 * Math.abs(Math.cos(t * 7 + i)), 1); ctx.drawImage(images[p.sprite], (-p.w / 2) * k, (-p.h / 2) * k, p.w * k, p.h * k); ctx.restore();
+  });
+  sparks = sparks.filter((s) => (s.age += dt) < s.life);
+  ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 620 * dt; ctx.globalAlpha = 1 - s.age / s.life; ctx.strokeStyle = s.age < 0.15 ? '#fff3c4' : '#ff9d3c'; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.022, s.y - s.vy * 0.022); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+});
+const spit = (n) => { if (calm.matches) return; const [x, y] = flameAt(); for (let i = 0; i < n; i++) { const a = -Math.PI * Math.random(), v = 90 + Math.random() * 280; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: 0.35 + Math.random() * 0.5 }); } };
+const reach = () => strip.clientWidth - stick.offsetWidth - parseFloat(getComputedStyle(strip).paddingLeft) * 2, slideTo = (x) => { glide = Math.max(0, Math.min(reach(), x)); stick.style.setProperty('--x', `${glide}px`); };
+function light(on) {
+  if (on) { spit(26); navigator.vibrate?.(14); }
+  night.classList.toggle('lit', on); stick.setAttribute('aria-pressed', on);
+  $('#mood').textContent = on ? 'Much better. Tap the match to blow it out.' : "It's dark in here. Strike the match."; paintNight();
+}
+stick.onpointerdown = (e) => { hold = { x: e.clientX, from: glide, path: 0, last: e.clientX }; stick.dataset.drag = ''; stick.setPointerCapture(e.pointerId); };
+stick.onpointermove = (e) => {
+  if (!hold) return; hold.path += Math.abs(e.clientX - hold.last); hold.last = e.clientX; if (hold.path < 6) return;
+  stick.dataset.drag = 1; stick.classList.add('held'); slideTo(hold.from + e.clientX - hold.x);
+  if (!isLit()) { if (Math.random() < 0.4) spit(2); if (hold.path > Math.min(220, reach() * 0.6)) light(true); }
+};
+stick.onpointerup = stick.onpointercancel = () => { hold = null; stick.classList.remove('held'); };
+stick.onclick = (e) => { if (e.detail && stick.dataset.drag) return; if (isLit()) return light(false); slideTo(glide > reach() / 2 ? 0 : reach() * 0.42); setTimeout(() => light(true), calm.matches ? 0 : 260); };
+addEventListener('resize', () => slideTo(glide));
+once(night, () => load(owlTheme).then(() => { isNight = true; paintNight(); }));
+
 // The approval: read, PIN, tap.
 const card = $('#tapcard'), hint = $('#hint'), won = $('.won'), dots = $('#dots'), order = ['read', 'pin', 'tap', 'done'];
 let step = 'read', typed = 0, timer = 0, grab = null;
