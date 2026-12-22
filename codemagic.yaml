@@ -2,8 +2,9 @@
 #   ios-test    builds the app and runs its tests in the Simulator. Needs no Apple account.
 #   testflight  signs a release build and uploads it to App Store Connect.
 # No secrets belong in this file. `testflight` needs, in Codemagic:
-#   - an App Store Connect API key saved as an integration named "ember"
-#   - a variable group "signing" holding CERTIFICATE_PRIVATE_KEY (an RSA private key)
+#   - an App Store Connect API key saved as the integration "hoyakerii-asc"
+#   - a variable group "appstore_credentials" holding CERTIFICATE_PRIVATE_KEY. Use the same key as the
+#     account's other apps: a new key makes a new distribution certificate, and Apple limits how many you can have.
 workflows:
   ios-test:
     name: Build and test
@@ -29,11 +30,11 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 45
     integrations:
-      app_store_connect: ember
+      app_store_connect: hoyakerii-asc
     environment:
       xcode: latest
       groups:
-        - signing
+        - appstore_credentials
       vars:
         BUNDLE_ID: com.0xpranayyy.ember
     scripts:
