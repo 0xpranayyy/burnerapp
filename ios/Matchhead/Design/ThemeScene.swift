@@ -42,6 +42,7 @@ struct Theme: Decodable, Identifiable, Equatable {
     /// For links and small controls on a plain page.
     var tint: Color { Color(colors.tint) }
     /// For main buttons, on the scene or on a plain page.
+    /// For buttons only. Its base is white in light themes, so white text can't go on it.
     var button: Palette { Palette(top: skyColors[0], base: isDark ? Color(hex: 0x33305F) : .white, accent: Color(css: colors.button)) }
 
     /// Worked out in design/themes/colors.mjs, which won't build a theme whose words are hard to read. Pairs are light, then dark.

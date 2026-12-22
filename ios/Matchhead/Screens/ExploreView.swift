@@ -22,6 +22,8 @@ private struct ExploreStart: View {
     @State private var text = ""
     @FocusState private var isTyping: Bool
 
+    private var hasShelf: Bool { if #available(iOS 26.1, *) { true } else { false } }
+
     private var connected: [Site] {
         guard let card = model.card else { return [] }
         return model.vault.sites.filter { $0.address.lowercased() == card.key }.reversed()
@@ -33,7 +35,8 @@ private struct ExploreStart: View {
                 VStack(alignment: .leading, spacing: Metrics.section) {
                     if let notice = model.notice { Callout(notice) }
                     field
-                    if !model.browser.pages.isEmpty { openPages }
+                    // A single page that's been put away is already above the tab bar.
+                    if model.browser.pages.count > (hasShelf && model.browser.isMinimized ? 1 : 0) { openPages }
                     if !model.vault.favourites.isEmpty { favourites }
                     if !connected.isEmpty { sites }
                     VStack(alignment: .leading, spacing: 12) {

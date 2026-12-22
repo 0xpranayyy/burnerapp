@@ -72,6 +72,10 @@ enum ScreenshotTour {
                 try? await Task.sleep(for: .seconds(12))
                 await model.browser.showDeck()
             }
+            if environment["TOUR_MINIMIZE"] != nil {
+                try? await Task.sleep(for: .seconds(12))
+                model.browser.minimize()
+            }
         }
         guard let sheet = environment["TOUR_SHEET"] else { return }
         while model.holdings.portfolio == nil, model.holdings.problem == nil { try? await Task.sleep(for: .milliseconds(200)) }

@@ -13,7 +13,8 @@ struct PasscodeView: View {
     @State private var problem: String?
     @State private var refusals = 0
 
-    private var palette: Palette { model.theme.button }
+    /// The card's colours, not the theme's button: a button's base is white, and so is the text here.
+    private var palette: Palette { model.palette }
 
     var body: some View {
         VStack(spacing: Metrics.block) {
@@ -38,6 +39,7 @@ struct PasscodeView: View {
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { palette.base.ignoresSafeArea() }
+        .presentationBackground(palette.base)
         .animation(.smooth(duration: 0.25), value: problem)
         .animation(.smooth(duration: 0.3), value: step)
         .onAppear { if model.settings.passcode != nil { step = .current } }
@@ -84,8 +86,8 @@ struct PasscodeView: View {
                 return refuse("Those didn't match. Choose your passcode again.")
             }
             guard let passcode = try? Passcode(typed) else { return refuse("That couldn't be saved. Try again.") }
+            model.isUnlocked = true // first, or the lock screen would close over the app for a moment
             model.set(\.passcode, passcode)
-            model.isUnlocked = true
             done()
         }
     }
@@ -109,7 +111,8 @@ struct LockScreen: View {
     @State private var refusals = 0
     @State private var isConfirmingErase = false
 
-    private var palette: Palette { model.theme.button }
+    /// The card's colours, not the theme's button: a button's base is white, and so is the text here.
+    private var palette: Palette { model.palette }
 
     var body: some View {
         VStack(spacing: Metrics.block) {

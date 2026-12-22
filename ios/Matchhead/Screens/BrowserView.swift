@@ -3,6 +3,7 @@ import WebKit
 
 /// The page is a card lying in your wallet's garden, with one bar under your thumb.
 /// Swipe the bar up to lift the page into the deck, or sideways to flip to the page beside it.
+/// Drag the handle down to put the page away without closing it.
 struct BrowserView: View {
     let browser: Browser
     @Environment(AppModel.self) private var model
@@ -10,6 +11,8 @@ struct BrowserView: View {
     /// 0 is a full page, 1 is a card in the deck.
     @State private var lift: CGFloat = 0
     @State private var slide: CGFloat = 0
+    /// 0 is a full page, 1 is put away.
+    @State private var drop: CGFloat = 0
     @State private var axis: Axis?
     @State private var isPastEdge = false
     @State private var isEditing = false
@@ -28,6 +31,7 @@ struct BrowserView: View {
             // The garden steps back behind a full page and comes forward for the deck.
             Color(uiColor: .systemBackground).opacity(browser.isDeck ? 0.12 : 0.35 * (1 - lift)).ignoresSafeArea()
             VStack(spacing: 0) {
+                if !browser.isDeck { handle.opacity(1 - drop - lift) }
                 GeometryReader { proxy in
                     if browser.isDeck {
                         Deck(browser: browser, size: proxy.size) { open($0) }.transition(.identity)
@@ -38,7 +42,7 @@ struct BrowserView: View {
                 if let notice = model.notice ?? browser.current?.problem, !browser.isDeck {
                     Callout(notice).padding(.horizontal, Metrics.page).padding(.top, 8)
                 }
-                if browser.isDeck { deckBar } else { bar }
+                if browser.isDeck { deckBar } else { bar.opacity(1 - drop) }
             }
         }
         .toolbarVisibility(.hidden, for: .tabBar)
@@ -63,11 +67,12 @@ struct BrowserView: View {
                     if let web = page.web { WebPageView(web: web).id(page.id) }
                 }
                 .frame(width: size.width, height: size.height)
-                .clipShape(.rect(cornerRadius: 28 + 14 * lift))
-                .shadow(color: .black.opacity(0.22 * lift), radius: 24, y: 12)
-                .scaleEffect(1 - (1 - Self.cardScale) * lift)
-                .offset(x: slide)
-                .allowsHitTesting(lift == 0 && slide == 0)
+                .clipShape(.rect(cornerRadius: 28 + 14 * max(lift, drop)))
+                .shadow(color: .black.opacity(0.22 * max(lift, drop)), radius: 24, y: 12)
+                .scaleEffect(1 - (1 - Self.cardScale) * lift - 0.6 * drop)
+                .offset(x: slide, y: drop * size.height * 0.62)
+                .opacity(1 - max(0, drop - 0.7) / 0.3)
+                .allowsHitTesting(lift == 0 && slide == 0 && drop == 0)
             }
             if isEditing { suggestions.transition(.opacity) }
         }
@@ -95,6 +100,39 @@ struct BrowserView: View {
         }
     }
 
+    // MARK: Putting it away
+
+    private var handle: some View {
+        Button { putAway() } label: {
+            Image(systemName: "chevron.compact.down")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(model.theme.inkColor.opacity(0.7))
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Minimise page")
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                .onChanged { drag in
+                    if drop == 0 { browser.keepPicture() }
+                    drop = min(max(drag.translation.height / 520, 0), 1)
+                    cross(drop > 0.22)
+                }
+                .onEnded { drag in
+                    isPastEdge = false
+                    if drop > 0.22 || (drop > 0.02 && drag.predictedEndTranslation.height > 320) { putAway() } else { withAnimation(spring) { drop = 0 } }
+                }
+        )
+    }
+
+    private func putAway() {
+        if drop == 0 { browser.keepPicture() }
+        Haptics.shared.tick()
+        // This view goes away once the page is down, so there's nothing to reset.
+        withAnimation(reduceMotion ? nil : .spring(duration: 0.34, bounce: 0)) { drop = 1 } completion: { browser.minimize() }
+    }
+
     // MARK: The bar
 
     private var bar: some View {
@@ -106,8 +144,11 @@ struct BrowserView: View {
                 }
                 GlassEffectContainer(spacing: 10) {
                     HStack(spacing: 10) {
+                        // There's always a way back: to the page before, or out to Explore.
                         if browser.current?.canGoBack == true {
                             RoundButton(label: "Back", symbol: "chevron.left", size: 48) { browser.current?.web?.goBack() }.transition(.scale.combined(with: .opacity))
+                        } else {
+                            RoundButton(label: "Back to Explore", symbol: "chevron.down", size: 48) { putAway() }.transition(.scale.combined(with: .opacity))
                         }
                         address
                         Button { lift(to: true) } label: {
@@ -463,6 +504,36 @@ struct SiteMark: View {
     }
 }
 
+/// A page you put away, waiting above the tab bar like a song that's still playing. Tap it or swipe it up to go back.
+struct MiniPage: View {
+    let page: Page
+    let open: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: open) {
+                HStack(spacing: 10) {
+                    SiteMark(host: page.host).frame(width: 30, height: 30)
+                    Text(page.title.isEmpty ? page.name : page.title).font(.allo(.subheadline, .semibold)).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxHeight: .infinity)
+                .contentShape(.rect)
+            }
+            .accessibilityLabel("Back to \(page.name)")
+            Button("Close page", systemImage: "xmark", action: close)
+                .labelStyle(.iconOnly).font(.system(size: 14, weight: .bold))
+                .frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Color.primary)
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height < -24 { open() } })
+    }
+}
+
 private struct WebPageView: UIViewRepresentable {
     let web: WKWebView
     func makeUIView(context: Context) -> WKWebView { web }
@@ -545,6 +616,7 @@ struct PagePanel: View {
                 if let page = browser.current, let url = page.url { model.toggleFavourite(SavedPage(url: url, title: page.title)) }
                 Haptics.shared.press()
             }
+            action("Minimise", "chevron.down") { finish { browser.minimize() } }
             action("Reload", "arrow.clockwise") { finish { browser.current?.reload() } }
             action("Find", "text.magnifyingglass") { finish { browser.current?.find() } }
             if browser.current?.canGoForward == true { action("Forward", "chevron.right") { finish { browser.current?.web?.goForward() } } }

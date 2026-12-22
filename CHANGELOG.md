@@ -2,6 +2,9 @@
 
 ## 1.0, not released yet
 
+- Browser: drag a page down, or tap the arrow, to put it away. It waits above the tab bar until you want it back.
+- Fixed: a freshly opened site had no way back to Explore.
+- Fixed: the passcode and lock screens were white text on a white page.
 - Tap to sign with a Burner card, after a review in plain words
 - Balances, activity and collectibles on ten networks, with sending in dollars or tokens
 - WalletConnect and a built-in browser whose pages lift into a deck

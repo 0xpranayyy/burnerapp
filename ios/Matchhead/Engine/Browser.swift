@@ -23,6 +23,8 @@ final class Browser: NSObject {
     private(set) var isOpen = false
     /// Looking at all the pages at once.
     private(set) var isDeck = false
+    /// The page was dragged down, and waits above the tab bar until you pick it up again.
+    private(set) var isMinimized = false
 
     @ObservationIgnored private unowned let app: AppModel
     /// The network each site is on, until it's connected and we remember it.
@@ -66,7 +68,7 @@ final class Browser: NSObject {
     func show(_ page: Page) {
         page.lastSeen = .now
         if page.web == nil { wake(page) }
-        (current, isOpen, isDeck) = (page, true, false)
+        (current, isOpen, isDeck, isMinimized) = (page, true, false, false)
         // Pages use a lot of memory. The ones you haven't looked at lately reload when you return.
         for old in pages.filter({ $0.web != nil }).sorted(by: { $0.lastSeen > $1.lastSeen }).dropFirst(5) { old.sleep() }
     }
@@ -89,7 +91,7 @@ final class Browser: NSObject {
     }
 
     /// Straight from the start screen into the deck.
-    func openDeck() { if !pages.isEmpty { (isOpen, isDeck) = (true, true) } }
+    func openDeck() { if !pages.isEmpty { (isOpen, isDeck, isMinimized) = (true, true, false) } }
 
     /// Back to the start screen. The pages stay open.
     func leave() {
@@ -97,11 +99,20 @@ final class Browser: NSObject {
         (isOpen, isDeck) = (false, false)
     }
 
+    /// Keeps the page alive, but out of the way. It can't ask for anything while it's down there.
+    func minimize() {
+        guard isOpen, current != nil else { return }
+        (isOpen, isDeck, isMinimized) = (false, false, true)
+    }
+
+    func restore() { if let current { show(current) } }
+
     func close(_ page: Page) {
         guard let index = pages.firstIndex(where: { $0.id == page.id }) else { return }
         pages.remove(at: index)
         page.sleep()
         if current?.id == page.id {
+            isMinimized = false
             current = pages.indices.contains(index) ? pages[index] : pages.last
             if let current, isOpen, !isDeck { show(current) }
         }
@@ -111,7 +122,7 @@ final class Browser: NSObject {
 
     func closeAll() {
         pages.forEach { $0.sleep() }
-        (pages, current, isOpen, isDeck) = ([], nil, false, false)
+        (pages, current, isOpen, isDeck, isMinimized) = ([], nil, false, false, false)
         save()
     }
 
