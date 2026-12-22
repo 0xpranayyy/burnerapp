@@ -63,3 +63,8 @@ Release builds of the app accept `https` only. The server keeps requests in memo
 
 The `testflight` workflow in `codemagic.yaml` runs the tests, signs a release build and uploads it. The comments at the top of the file list
 what it needs. Put `[skip ci]` in a commit message to push without a build.
+
+## The website
+
+`node design/site/build.mjs` writes it into `docs/`, from the same art and colours as the app. [matchhead.vercel.app](https://matchhead.vercel.app)
+serves that folder, with the settings in `vercel.json`.
