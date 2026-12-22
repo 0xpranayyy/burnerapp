@@ -1,6 +1,7 @@
-# Three workflows, all started by hand:
+# Three workflows. `testflight` runs on every push to the branches it lists; the others start by hand.
+# Put [skip ci] in a commit message to push without a build.
 #   ios-test    builds the app and runs its tests in the Simulator. Needs no Apple account.
-#   testflight  signs a release build and uploads it to App Store Connect.
+#   testflight  runs the tests, then signs a release build and uploads it to App Store Connect.
 #   status      asks Apple how recent builds are doing. Changes nothing.
 # No secrets belong in this file. `testflight` needs, in Codemagic:
 #   - an App Store Connect API key saved as the integration "hoyakerii-asc"
@@ -30,6 +31,16 @@ workflows:
     name: TestFlight
     instance_type: mac_mini_m2
     max_build_duration: 45
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+        - pattern: claude/nice-clarke-khna16
+          include: true
+      # Only the newest push matters, and the account has one build machine.
+      cancel_previous_builds: true
     integrations:
       app_store_connect: hoyakerii-asc
     environment:
@@ -39,6 +50,14 @@ workflows:
       vars:
         BUNDLE_ID: com.0xpranayyy.matchhead
     scripts:
+      - name: Build and test in the Simulator, with the simulated card
+        script: |
+          set -o pipefail
+          xcodebuild -version
+          DEVICE=$(xcrun simctl list devices available | grep -Eo 'iPhone [^(]*\([0-9A-F-]{36}\)' | grep -Eo '[0-9A-F-]{36}' | tail -1)
+          xcodebuild test -project ios/Matchhead.xcodeproj -scheme Matchhead \
+            -destination "platform=iOS Simulator,id=$DEVICE" \
+            -resultBundlePath test.xcresult CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log
       - name: Register the app ID with NFC tag reading
         script: |
           find_id() { app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --platform IOS --json | jq -r '.[0].id // empty'; }
@@ -65,6 +84,7 @@ workflows:
           ! unzip -l build/ios/ipa/*.ipa | grep simcard
     artifacts:
       - build/ios/ipa/*.ipa
+      - xcodebuild.log
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
