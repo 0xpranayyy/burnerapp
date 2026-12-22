@@ -1,0 +1,20 @@
+// Bundles the signer (and a debug-only simulated card) into plain scripts for JavaScriptCore.
+import { build } from 'esbuild';
+
+const out = new URL('../ios/Ember/Resources/', import.meta.url).pathname;
+
+const common = {
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'safari17',
+  minify: true,
+  legalComments: 'none',
+  define: { 'process.env.NODE_ENV': '"production"', global: 'globalThis' },
+  inject: ['src/inject.ts'],
+  alias: { crypto: './src/no-node-crypto.ts' },
+  logLevel: 'warning',
+};
+
+await build({ ...common, entryPoints: ['src/index.ts'], outfile: `${out}signer.js` });
+await build({ ...common, entryPoints: ['src/simcard.ts'], outfile: `${out}simcard.js` });

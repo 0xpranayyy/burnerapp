@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  signer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: signer
+      - run: npm run typecheck && npm test
+        working-directory: signer
+      - name: The committed bundles match their source
+        run: git diff --exit-code -- ios/Ember/Resources
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm test
+        working-directory: server
+  probe:
+    runs-on: macos-26
+    steps:
+      - run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | grep -i iphone | head
+          echo "::notice title=probe::$(xcodebuild -version | tr '\n' ' ') $(xcrun simctl list devices available | grep -i iphone | head -4 | tr '\n' ';')"
+          echo hello > hello.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: hello.txt }

@@ -1,0 +1,24 @@
+{
+  "name": "signer",
+  "private": true,
+  "type": "module",
+  "description": "libBurner, bundled to run inside JavaScriptCore on iOS",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@arx-research/libburner": "0.15.0",
+    "@arx-research/libhalo": "1.22.0",
+    "buffer": "6.0.3",
+    "events": "3.3.0",
+    "viem": "2.58.15"
+  },
+  "devDependencies": {
+    "@noble/curves": "1.9.7",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

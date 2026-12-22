@@ -1,0 +1,27 @@
+/** Codes the app turns into words. Keep in step with `SignerError.Code` in Swift. */
+export type Code =
+  | 'WRONG_PIN' | 'LOCKED' | 'WRONG_CARD' | 'NOT_SET_UP' | 'NOT_BURNER'
+  | 'TAG_LOST' | 'CANCELLED' | 'BAD_REQUEST' | 'BAD_SIGNATURE' | 'CARD_ERROR' | 'UNEXPECTED';
+
+export class SignerError extends Error {
+  constructor(readonly code: Code, message: string) {
+    super(message);
+  }
+}
+
+export function toFailure(err: any): { code: Code; message: string } {
+  if (err instanceof SignerError) return { code: err.code, message: err.message };
+  const message = String(err?.message ?? err);
+  // libHaLo puts the card's error code in `name` and the class in `errorName`.
+  if (err?.errorName === 'HaloTagError') {
+    switch (err.name) {
+      case 'ERROR_CODE_WRONG_PWD': return { code: 'WRONG_PIN', message };
+      case 'ERROR_CODE_TOO_MANY_AUTH_FAILS':
+      case 'ERROR_CODE_AUTH_SOFT_LOCKED':
+      case 'ERROR_CODE_AUTH_HW_LOCKED': return { code: 'LOCKED', message };
+      default: return { code: 'CARD_ERROR', message: `${err.name}: ${message}` };
+    }
+  }
+  if (message.includes('Failed to select HaLo core')) return { code: 'NOT_BURNER', message };
+  return { code: 'UNEXPECTED', message };
+}
