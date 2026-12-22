@@ -136,7 +136,7 @@ function owl() {
     + line('M158 284v12M168 284v14M178 284v12M190 284v12M200 284v14M210 284v12', 5.5) + line('M158 284v12M168 284v14M178 284v12M190 284v12M200 284v14M210 284v12', 2, '#f7cf4d')
     + move(70, 70, 'fly', at(62, 70, moth(), -20)) + move(300, 40, 'fly', at(270, 34, at(0, 0, moth(), 0, .7), 24), 4) + at(66, 277, match(), -5);
 }
-const eyeBlink = () => `<g class="m blink" style="transform-origin:182px 144px">${flat(ell(158, 144, 10.5), INK) + flat(ell(206, 144, 10.5), INK) + flat(ell(154, 139, 3.4), '#fff') + flat(ell(202, 139, 3.4), '#fff')}</g>`;
+const eyeBlink = () => `<g class="m blink" style="transform-origin:182px 144px;animation-delay:0s">${flat(ell(158, 144, 10.5), INK) + flat(ell(206, 144, 10.5), INK) + flat(ell(154, 139, 3.4), '#fff') + flat(ell(202, 139, 3.4), '#fff')}</g>`;
 
 // Wisteria: breakfast, served from the beam.
 function wisteria() {

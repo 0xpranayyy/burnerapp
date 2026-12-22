@@ -576,7 +576,7 @@
       "kind": "blink",
       "x": 182,
       "y": 144,
-      "delay": null
+      "delay": 0
      }
     ]
    },

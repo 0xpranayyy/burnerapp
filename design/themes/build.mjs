@@ -78,7 +78,11 @@ keep('paper', await flat.screenshot({ omitBackground: true }));
 await browser.close();
 
 const FADE = [[0.8, 0], [1, 0.6], [1.12, 0.92], [1.25, 1]]; // [how far down, in widths; how deep]. ThemeScene.swift has the same.
-const json = JSON.stringify(themes, (_, v) => (typeof v === 'number' ? +v.toFixed(2) : v), 1);
+// A number that isn't one is saved as null, and the app then can't read any theme.
+const json = JSON.stringify(themes, (key, v) => {
+  if (v == null || Number.isNaN(v)) throw new Error(`A theme has no value for "${key}"`);
+  return typeof v === 'number' ? +v.toFixed(2) : v;
+}, 1);
 writeFileSync(`${app}Resources/themes.json`, `${json}\n`);
 writeFileSync(`${here}preview.html`, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Matchhead themes</title>
 <style>body{margin:0;padding:24px;background:#f3f1ee;font:600 15px system-ui;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}figure{margin:0}canvas{width:100%;aspect-ratio:402/571;border-radius:28px;display:block}figcaption{padding:10px 4px}</style>
