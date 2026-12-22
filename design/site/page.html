@@ -16,7 +16,7 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 9.5h12.500V15a4.500 4.500 0 0 1-4.500 4.500H8.500A4.500 4.500 0 0 1 4 15zM16.500 11H18a2.500 2.500 0 0 1 0 5h-1.700M8 3.500v2.300M12.500 3.500v2.300"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M8 11l-2.5 2.5a3.9 3.9 0 0 0 5.5 5.5L13.5 16.500M16 13l2.5-2.500A3.9 3.9 0 0 0 13 5l-2.5 2.5"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-frame" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 16l4.5-4.500L16 19M14 13l2-2 4 4"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5H20v14H9l-6-7zM12.5 9.500l5 5M17.5 9.500l-5 5"/></symbol><symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol>
@@ -24,7 +24,8 @@
 
 <header><div class="wrap">
   <a class="mark" href="#top"><img src="icon.png" alt="">Matchhead</a>
-  <nav id="nav" aria-label="Main"><a href="#try">Try it</a><a href="#themes">Themes</a><a href="#safety">Safety</a><a href="#questions">Questions</a></nav>
+  <nav id="nav" aria-label="Main"><a href="#try">Try it</a><a href="#themes">Themes</a><a href="#safety">Safety</a><a href="#questions">Questions</a><a class="only-menu" href="https://buymeacoffee.com/iampranay">Buy me a coffee</a></nav>
+  <a class="button small plain cup" href="https://buymeacoffee.com/iampranay"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Buy me a coffee</a>
   <a class="button small" href="{{repo}}">Get the code</a>
   <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
 </div></header>
@@ -109,15 +110,15 @@
     </div>
   </div></div></section>
 
-  <div class="end" id="support"><div class="wrap"><div class="say"><h2>Help the garden grow.</h2><p>Matchhead is free, and its code is public. If you like it, a coffee helps keep it going.</p><a class="bean" href="https://buymeacoffee.com/iampranay"><img src="{{coffee}}" alt="Buy me a coffee"></a></div><div class="bed" data-bed="end" aria-hidden="true"></div></div></div>
+  <div class="end" id="support"><div class="wrap"><div class="say"><h2>Help the garden grow.</h2><p>Matchhead is free and open source, and one person makes it. If you like it, buy them a coffee.</p><a class="button bean" href="https://buymeacoffee.com/iampranay"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Buy me a coffee</a></div><div class="bed" data-bed="end" aria-hidden="true"></div></div></div>
 </main>
 
 <footer><div class="wrap">
   <div><a class="mark" href="#top"><img src="icon.png" alt="">Matchhead</a><p class="soft">A native iPhone wallet for Burner cards.</p></div>
   <div><h3>Matchhead</h3><a href="#try">Try it</a><a href="#themes">Themes</a><a href="#safety">Safety</a></div>
   <div><h3>Build</h3><a href="{{repo}}">GitHub</a><a href="{{repo}}/blob/HEAD/docs/how-it-works.md">How it works</a><a href="https://docs.burner.pro">Burner docs</a></div>
-  <div><h3>Help</h3><a href="{{repo}}/issues/new/choose">Report a problem</a><a href="{{repo}}/issues/new/choose">Share an idea</a><a href="privacy.html">Privacy</a><a href="#support">Support</a></div>
-  <p class="fine">Not made by Burner or Arx. The phones on this page are demos with example balances. Set in <a href="https://github.com/joshpuckett/allo" style="display:inline;padding:0;text-decoration:underline">Allo</a>.</p>
+  <div><h3>Help</h3><a href="{{repo}}/issues/new/choose">Report a problem</a><a href="{{repo}}/issues/new/choose">Share an idea</a><a href="privacy.html">Privacy</a><a href="https://buymeacoffee.com/iampranay">Buy me a coffee</a></div>
+  <p class="fine">Not made by Burner or Arx. The phones on this page are demos with example balances. <a href="{{repo}}/blob/HEAD/LICENSE" style="display:inline;padding:0;text-decoration:underline">MIT licensed</a>. Set in <a href="https://github.com/joshpuckett/allo" style="display:inline;padding:0;text-decoration:underline">Allo</a>.</p>
 </div></footer>
 <script type="module">
 const themes = {{themes}};

@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.0, not released yet
+
+- Tap to sign with a Burner card, after a review in plain words
+- Balances, activity and collectibles on ten networks, with sending in dollars or tokens
+- WalletConnect and a built-in browser whose pages lift into a deck
+- Several cards, each with its own animated theme, and wallets you follow without a card
+- Changing a card's PIN
+- A lock for the app, with Face ID or a passcode
+- Notifications for how a transaction ended, for a short while after you leave the app

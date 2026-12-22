@@ -7,7 +7,9 @@ Read it in plain words, enter your PIN, tap your card. The key never leaves the 
 
 [Features](#features) · [Run it](#run-it) · [How it works](docs/how-it-works.md) · [Security](SECURITY.md) · [Support](#support)
 
-<img src="docs/screens.webp" width="860" alt="Four Matchhead screens: the wallet in the Blossom, Moonflower and Foxglove themes, and the approval screen for sending 0.001 ETH.">
+<a href="https://buymeacoffee.com/iampranay"><img height="44" alt="Buy me a coffee" src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&amp;emoji=&amp;slug=iampranay&amp;button_colour=40DCA5&amp;font_colour=ffffff&amp;font_family=Cookie&amp;outline_colour=000000&amp;coffee_colour=FFDD00"></a>
+
+<img src="docs/screens.webp" width="860" alt="Four Matchhead screens: the wallet in the Blossom and Moonflower themes, the approval screen for sending 0.001 ETH, and Explore.">
 
 </div>
 
@@ -61,4 +63,8 @@ Bug reports and pull requests help too. Start with [CONTRIBUTING.md](CONTRIBUTIN
 
 - [Allo](https://github.com/joshpuckett/allo) by Josh Puckett, under the [SIL Open Font License](ios/Matchhead/Resources/Allo-OFL.txt)
 - [libBurner](https://docs.burner.pro) and libHaLo by Arx, and [viem](https://viem.sh), all MIT
-- [Reown Swift](https://github.com/reown-com/reown-swift), for WalletConnect
+- [Reown Swift](https://github.com/reown-com/reown-swift), for WalletConnect, under its own licence
+
+## Licence
+
+[MIT](LICENSE). The Allo font keeps its own licence, linked above. "Burner" belongs to its owners.

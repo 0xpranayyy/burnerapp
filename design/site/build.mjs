@@ -14,7 +14,6 @@ const values = {
   style: read('style.css'), app: read('app.js'), repo: 'https://github.com/0xpranayyy/burnerapp',
   tick: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>',
   plus: '<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>',
-  coffee: readFileSync(`${root}README.md`, 'utf8').match(/https:\/\/img\.buymeacoffee\.com[^"]+/)[0],
 };
 for (const [from, to] of [['page.html', 'index.html'], ['privacy.html', 'privacy.html']]) {
   writeFileSync(`${root}docs/${to}`, read(from).replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]));
