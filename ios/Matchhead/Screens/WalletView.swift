@@ -92,6 +92,7 @@ struct WalletView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .contentTransition(.numericText(value: total))
+                        .frame(maxWidth: .infinity) // so a longer number grows from the middle
                         .animation(.spring(duration: 0.6), value: balance)
                 }
                 .buttonStyle(.plain)
@@ -221,7 +222,7 @@ struct WalletView: View {
 
     private var placeholder: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionTitle(title: "Tokens")
+            SectionTitle(title: "Tokens").frame(minHeight: 44, alignment: .leading)
             ForEach(0..<4, id: \.self) { index in
                 ListRow(title: "Loading token", subtitle: "Reading the network", value: "$000.00", isLast: index == 3) { Circle().fill(.quaternary) }
             }

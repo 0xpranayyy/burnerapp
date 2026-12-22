@@ -149,14 +149,20 @@ struct NetworkBadge: View {
 struct RemoteImage<Placeholder: View>: View {
     let url: URL?
     @ViewBuilder let placeholder: Placeholder
+    @State private var image: UIImage?
 
     var body: some View {
-        if let url {
-            AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
-                if let image = phase.image { image.resizable().scaledToFill() } else { placeholder }
+        ZStack {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+            } else {
+                placeholder
             }
-        } else {
-            placeholder
+        }
+        .task(id: url) {
+            image = url.flatMap(Pictures.shared.ready)
+            guard image == nil, let url, let loaded = await Pictures.shared.load(url), !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { image = loaded }
         }
     }
 }

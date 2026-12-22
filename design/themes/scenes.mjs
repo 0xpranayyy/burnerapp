@@ -28,10 +28,10 @@ export const themes = [
     particles: [{ sprites: ['pollen'], kind: 'rise', count: 12, size: [0.01, 0.022], speed: 0.03 }],
   },
   {
-    id: 'koi', name: 'Koi', sky: ['#bfe8e4', '#a5dbe0', '#c9ece0'], ink: '#0f3d4a', accent: '#e5603c', isDark: false, textY: 0.37,
+    id: 'koi', name: 'Koi', sky: ['#bfe8e4', '#a5dbe0', '#c9ece0'], ink: '#0f3d4a', accent: '#e5603c', isDark: false, textY: 0.33,
     layers: [
       layer('ripple', 0.72, 0.42, 0.44, { from: 'top', anchor: [0.5, 0.5], pulse: { period: 6, phase: 0 } }), layer('ripple', 0.24, 0.3, 0.36, { anchor: [0.5, 0.5], pulse: { period: 7, phase: 3 } }),
-      ...[['koi_pearl', 0.52, 0.42, 0.3, 0.17, 26, 3.4, 0.26, -1], ['koi_gold', 0.46, 0.3, 0.42, 0.16, 32, 0.6, 0.29, 1], ['koi_red', 0.55, 0.28, 0.3, 0.13, 24, 2.2, 0.34, -1]].map(([k, x, y, rx, ry, period, phase, w, turn]) =>
+      ...[['koi_pearl', 0.52, 0.32, 0.3, 0.1, 26, 3.4, 0.26, -1], ['koi_gold', 0.46, 0.27, 0.42, 0.12, 32, 0.6, 0.29, 1], ['koi_red', 0.55, 0.26, 0.3, 0.11, 24, 2.2, 0.34, -1]].map(([k, x, y, rx, ry, period, phase, w, turn]) =>
         layer(`${k}_body`, x, y, w, { anchor: [0.62, 0.5], orbit: { rx, ry, period, phase, turn }, tail: { sprite: `${k}_tail`, at: [0.06, 0.5], w: 0.43, anchor: [0.97, 0.5], deg: 20, period: 1.15 } })),
       layer('lilypad', 0.05, 0.1, 0.36, { anchor: [0.5, 0.5], ...sway(5, 9) }), layer('lilypad_small', 0.27, 0.0, 0.21, { anchor: [0.5, 0.5], ...sway(7, 8, 1) }),
       layer('lilypad', 0.95, 0.06, 0.38, { anchor: [0.5, 0.5], rot: 150, ...sway(5, 10, 2) }), layer('lotus', 0.92, 0.04, 0.34, sway(2, 6)),
@@ -49,7 +49,7 @@ export const themes = [
     particles: [{ sprites: ['leaf_drift'], kind: 'fall', count: 9, size: [0.024, 0.04], speed: 0.06 }],
   },
   {
-    id: 'foxglove', name: 'Foxglove', sky: ['#ffd9c2', '#fbd3dc', '#dccdf0'], ink: '#472443', accent: '#d2643a', isDark: false, textY: 0.38,
+    id: 'foxglove', name: 'Foxglove', sky: ['#ffd9c2', '#fbd3dc', '#dccdf0'], ink: '#472443', accent: '#d2643a', isDark: false, textY: 0.34,
     layers: [
       layer('fern', 0.02, 0.02, 0.52, sway(1.6, 6)), layer('fern', 0.98, 0.0, 0.52, { flip: true, ...sway(1.6, 6.6, 2) }),
       layer('foxglove', 0.87, 0.0, 0.25, sway(2, 5.4)), layer('foxglove', 0.13, -0.04, 0.23, sway(2, 5, 2)), layer('foxglove', 1.0, -0.14, 0.23, sway(2.2, 4.8, 1)),
@@ -70,23 +70,23 @@ export const themes = [
     particles: [{ sprites: ['pollen'], kind: 'rise', count: 10, size: [0.01, 0.02], speed: 0.03 }],
   },
   {
-    id: 'moonflower', name: 'Moonflower', sky: ['#4d4a86', '#7a6bb0', '#c79fc4'], ink: '#ffffff', accent: '#ffe0a8', isDark: true, textY: 0.36,
+    id: 'moonflower', name: 'Moonflower', sky: ['#4d4a86', '#7a6bb0', '#c79fc4'], ink: '#ffffff', accent: '#ffe0a8', isDark: true, textY: 0.33,
     layers: [
-      layer('moon', 0.8, 0.02, 0.42, { from: 'top', anchor: [0.5, 0], bob: { dx: 0, dy: 0.006, period: 8, phase: 0 } }),
+      layer('moon', 0.52, 0.06, 0.26, { from: 'top', anchor: [0.5, 0], bob: { dx: 0, dy: 0.006, period: 8, phase: 0 } }),
       layer('bough', 1.03, 0.36, 0.5, { anchor: [1, 0.4], ...sway(1, 7) }), layer('owl', 0.82, 0.355, 0.19, { anchor: [0.5, 0.98], breathe: { amount: 0.014, period: 3.8 } }),
-      layer('moonflower_vine', -0.03, -0.06, 0.5, { anchor: [0, 1], ...sway(1.4, 7, 1) }), layer('moonflower_vine', 1.04, -0.16, 0.42, { anchor: [0, 1], flip: true, ...sway(1.4, 6.4) }),
-      layer('moth', 0.46, 0.5, 0.1, { from: 'top', anchor: [0.5, 0.5], flutter: { dx: 0.15, dy: 0.07, period: 12, flap: 0.36, phase: 0 } }),
+      layer('moonflower_vine', -0.06, -0.14, 0.5, { anchor: [0, 1], ...sway(1.4, 7, 1) }), layer('moonflower_vine', 1.04, -0.16, 0.42, { anchor: [0, 1], flip: true, ...sway(1.4, 6.4) }),
+      layer('moth', 0.46, 0.72, 0.1, { from: 'top', anchor: [0.5, 0.5], flutter: { dx: 0.15, dy: 0.07, period: 12, flap: 0.36, phase: 0 } }),
     ],
     particles: [{ sprites: ['star'], kind: 'twinkle', count: 22, size: [0.012, 0.03], speed: 0.35 }, { sprites: ['glow'], kind: 'rise', count: 7, size: [0.03, 0.05], speed: 0.02 }],
   },
   {
-    id: 'wisteria', name: 'Wisteria', sky: ['#ece3ff', '#e4def9', '#dff0ea'], ink: '#35285e', accent: '#7f58cf', isDark: false, textY: 0.42,
+    id: 'wisteria', name: 'Wisteria', sky: ['#ece3ff', '#e4def9', '#dff0ea'], ink: '#35285e', accent: '#7f58cf', isDark: false, textY: 0.47,
     layers: [
-      layer('wisteria_mid', 0.3, 0.06, 0.17, { ...top, ...sway(2.6, 5.2, 1) }), layer('wisteria_pink', 0.72, 0.06, 0.15, { ...top, ...sway(2.8, 5, 3) }), layer('wisteria_long', 0.88, 0.05, 0.2, { ...top, ...sway(2.2, 6.2, 2) }),
-      layer('wisteria_long', 0.08, 0.05, 0.2, { ...top, ...sway(2.2, 6, 0) }), layer('wisteria_pink', 0.2, 0.08, 0.14, { ...top, ...sway(3, 4.6, 2) }), layer('wisteria_mid', 0.99, 0.05, 0.17, { ...top, ...sway(2.6, 5.4, 4) }),
+      layer('wisteria_mid', 0.3, 0.0, 0.13, { ...top, ...sway(2.6, 5.2, 1) }), layer('wisteria_pink', 0.72, 0.0, 0.13, { ...top, ...sway(2.8, 5, 3) }), layer('wisteria_long', 0.88, 0.05, 0.2, { ...top, ...sway(2.2, 6.2, 2) }),
+      layer('wisteria_long', 0.08, 0.05, 0.2, { ...top, ...sway(2.2, 6, 0) }), layer('wisteria_pink', 0.2, 0.0, 0.13, { ...top, ...sway(3, 4.6, 2) }), layer('wisteria_mid', 0.99, 0.05, 0.17, { ...top, ...sway(2.6, 5.4, 4) }),
       layer('wisteria_canopy', 0.5, -0.05, 1.06, { ...top, ...sway(0.5, 8) }),
-      layer('hummingbird_wing', 0.52, 0.4, 0.14, { anchor: [0.92, 0.97], rot: 36, buzz: { deg: 26, period: 0.17 }, bob: { dx: 0.03, dy: 0.018, period: 5, phase: 0 } }),
-      layer('hummingbird_body', 0.52, 0.4, 0.26, { anchor: [0.46, 0.4], rot: 16, bob: { dx: 0.03, dy: 0.018, period: 5, phase: 0 } }),
+      layer('hummingbird_wing', 0.48, 0.23, 0.12, { anchor: [0.92, 0.97], rot: 36, buzz: { deg: 26, period: 0.17 }, bob: { dx: 0.03, dy: 0.018, period: 5, phase: 0 } }),
+      layer('hummingbird_body', 0.48, 0.23, 0.22, { anchor: [0.46, 0.4], rot: 16, bob: { dx: 0.03, dy: 0.018, period: 5, phase: 0 } }),
       layer('daisy_pair', 0.14, -0.2, 0.28, sway(3, 5)), layer('lavender', 0.86, -0.12, 0.19, sway(3, 5.4, 1)), layer('grass_tuft', 0.5, -0.12, 1.06, sway(0.7, 6)),
     ],
     particles: [{ sprites: ['petal_lilac'], kind: 'fall', count: 13, size: [0.02, 0.038], speed: 0.07 }],

@@ -25,12 +25,11 @@ final class SignerEngine: @unchecked Sendable {
         }
         self.context = context
         let source = try String(contentsOf: url, encoding: .utf8)
-        try queue.sync {
+        // Loading takes a moment, so it happens off the main thread. Every call waits its turn behind it on the same queue.
+        // If it fails, `Signer` doesn't exist and each call reports that.
+        queue.async { [self] in
             installNative()
             context.evaluateScript(source, withSourceURL: url)
-            if let exception = context.exception {
-                throw SignerError(.unexpected, exception.toString() ?? "The signer didn't start.")
-            }
         }
     }
 

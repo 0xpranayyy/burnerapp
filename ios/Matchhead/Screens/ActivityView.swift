@@ -77,7 +77,7 @@ struct ActivityView: View {
                             }
                     }
                 } header: {
-                    Text(title(for: day.id)).font(.allo(.subheadline, .semibold)).foregroundStyle(.secondary)
+                    Text(title(for: day.id)).font(.allo(.subheadline, .semibold)).foregroundStyle(Color(uiColor: .secondaryLabel))
                 }
             }
             Section {
@@ -100,7 +100,12 @@ struct ActivityView: View {
                 title: entry.failed ? "Failed" : entry.title, subtitle: subtitle(entry),
                 value: model.settings.hidesBalance ? nil : entry.movement,
                 detail: entry.date.formatted(date: .omitted, time: .shortened), isLast: isLast
-            ) { SymbolIcon(symbol: entry.symbol, tint: entry.tint) }
+            ) {
+                SymbolIcon(symbol: entry.symbol, tint: entry.tint)
+                    .overlay(alignment: .bottomTrailing) { NetworkBadge(chainId: entry.chainId).frame(width: 18, height: 18).offset(x: 3, y: 3) }
+                    .accessibilityHidden(false)
+                    .accessibilityLabel(Network.name(entry.chainId))
+            }
         case .local(let item):
             ListRow(title: item.title, subtitle: item.statusText ?? item.origin, value: item.date.formatted(date: .omitted, time: .shortened), isLast: isLast) {
                 Artwork(scene: .init(item.kind), isAnimated: false).padding(5).background(Palette.of(item.kind).top, in: .circle)
@@ -110,9 +115,9 @@ struct ActivityView: View {
 
     private func subtitle(_ entry: ChainEntry) -> String {
         let who = entry.counterparty.flatMap(model.name(for:)) ?? entry.counterpartyName ?? entry.counterparty?.shortAddress
-        let network = Network.name(entry.chainId)
-        guard let who, entry.kind != .minted else { return network }
-        return entry.kind == .sent ? "To \(who) on \(network)" : entry.kind == .received ? "From \(who) on \(network)" : "\(who) on \(network)"
+        // The badge on the icon says which network, which leaves room for the whole address.
+        guard let who, entry.kind != .minted else { return Network.name(entry.chainId) }
+        return entry.kind == .sent ? "To \(who)" : entry.kind == .received ? "From \(who)" : who
     }
 
     private var missing: String? {

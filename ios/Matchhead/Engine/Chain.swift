@@ -15,8 +15,8 @@ enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
         switch self {
         case .ethereum: "Ethereum"
         case .base: "Base"
-        case .optimism: "OP Mainnet"
-        case .arbitrum: "Arbitrum One"
+        case .optimism: "Optimism"
+        case .arbitrum: "Arbitrum"
         case .sepolia: "Sepolia"
         case .baseSepolia: "Base Sepolia"
         case .hoodi: "Hoodi"

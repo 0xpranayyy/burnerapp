@@ -146,5 +146,12 @@ struct WalletTests {
         #expect(vault.settings == Settings())
     }
 
+    @Test func triesOtherServersForIPFSPictures() throws {
+        let slow = try #require(URL(string: "https://dweb.link/ipfs/abc/1.png"))
+        #expect(Pictures.sources(for: slow).map(\.host) == ["dweb.link", "ipfs.io", "gateway.pinata.cloud"])
+        let plain = try #require(URL(string: "https://a.example/1.png"))
+        #expect(Pictures.sources(for: plain) == [plain])
+    }
+
     @Test func everyThemeLoads() { #expect(Theme.all.count == 8) }
 }
