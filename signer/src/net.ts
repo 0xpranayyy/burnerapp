@@ -13,7 +13,7 @@ export function fetchDone(id: number, status: number, body: string | null) {
   else waiting.resolve({ status, body });
 }
 
-export function http(url: string, options: { method?: string; headers?: Record<string, string>; body?: unknown } = {}): Promise<Reply> {
+export function http(url: string, options: { method?: string; headers?: Record<string, string>; body?: unknown; seconds?: number } = {}): Promise<Reply> {
   if (!url.startsWith('https://')) return Promise.reject(new SignerError('NETWORK', 'Only secure addresses are allowed.'));
   return new Promise((resolve, reject) => {
     const id = nextId++;
@@ -23,12 +23,14 @@ export function http(url: string, options: { method?: string; headers?: Record<s
       method: options.method ?? 'GET',
       headers: { ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }), ...options.headers },
       body: options.body === undefined ? null : JSON.stringify(options.body),
+      // How long to wait in all. Swift keeps time, because nothing here can.
+      seconds: options.seconds ?? 20,
     }));
   });
 }
 
-export async function getJSON<T = any>(url: string, headers?: Record<string, string>): Promise<T> {
-  const { status, body } = await http(url, { headers });
+export async function getJSON<T = any>(url: string, headers?: Record<string, string>, seconds?: number): Promise<T> {
+  const { status, body } = await http(url, { headers, seconds });
   if (status !== 200) throw new SignerError('NETWORK', `${url.split('/')[2]} answered ${status}.`);
   try {
     return JSON.parse(body);

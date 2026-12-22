@@ -269,7 +269,7 @@ final class SignerEngine: @unchecked Sendable {
         context.setObject(native, forKeyedSubscript: "__native" as NSString)
     }
 
-    private struct WebRequest: Decodable { let url: URL; let method: String; let headers: [String: String]; let body: String? }
+    private struct WebRequest: Decodable { let url: URL; let method: String; let headers: [String: String]; let body: String?; let seconds: Double? }
 
     private static let web: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
@@ -285,9 +285,49 @@ final class SignerEngine: @unchecked Sendable {
         request.httpMethod = wanted.method
         request.allHTTPHeaderFields = wanted.headers
         request.httpBody = wanted.body.map { Data($0.utf8) }
-        let (data, response) = try await web.data(for: request)
-        guard data.count <= 16 << 20 else { throw URLError(.dataLengthExceedsMaximum) }
-        return ((response as? HTTPURLResponse)?.statusCode ?? 0, String(decoding: data, as: UTF8.self))
+        let ready = request
+        return try await withThrowingTaskGroup(of: (status: Int, body: String).self) { group in
+            group.addTask { try await send(ready) }
+            group.addTask {
+                try await Task.sleep(for: .seconds(wanted.seconds ?? 20))
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            guard let first = try await group.next() else { throw URLError(.unknown) }
+            return first
+        }
+    }
+
+    private static func send(_ request: URLRequest) async throws -> (status: Int, body: String) {
+        let isLimited = request.url?.host() == "api.blockscout.com"
+        for attempt in 0... {
+            if isLimited { try await blockscout.wait() }
+            let (data, response) = try await web.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 429, attempt < 3 {
+                try await Task.sleep(for: .seconds(1 + attempt))
+                continue
+            }
+            guard data.count <= 16 << 20 else { throw URLError(.dataLengthExceedsMaximum) }
+            return (status, String(decoding: data, as: UTF8.self))
+        }
+        throw URLError(.unknown)
+    }
+
+    /// Blockscout allows five requests a second, so ours leave one at a time with a gap between them.
+    private static let blockscout = Pace(gap: .milliseconds(240))
+
+    private actor Pace {
+        private let gap: Duration
+        private var next = ContinuousClock.now
+
+        init(gap: Duration) { self.gap = gap }
+
+        func wait() async throws {
+            let turn = max(next, .now)
+            next = turn + gap
+            try await Task.sleep(until: turn, clock: .continuous)
+        }
     }
 
     private func finishTransceive(_ id: Int, reply: String?, code: SignerError.Code?) {

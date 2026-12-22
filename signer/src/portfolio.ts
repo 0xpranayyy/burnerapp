@@ -34,7 +34,7 @@ let list: Promise<Map<number, Known[]>> | null = null;
 
 /** Uniswap's maintained token list. If it can't be reached we still know the main tokens. */
 function tokenList(): Promise<Map<number, Known[]>> {
-  return (list ??= getJSON('https://tokens.uniswap.org').then((data) => {
+  return (list ??= getJSON('https://tokens.uniswap.org', undefined, 6).then((data) => {
     const chains = new Map<number, Known[]>();
     for (const t of data.tokens ?? []) {
       if (!isAddress(t.address, { strict: false }) || !Number.isInteger(t.decimals) || t.decimals < 0 || t.decimals > 36) continue;
@@ -58,7 +58,8 @@ async function candidates(n: Network, owner: Address, added: Address[]): Promise
   }
   const [listed, indexed, custom] = await Promise.all([
     tokenList(),
-    canIndex(n) ? indexer(n, `/addresses/${owner}/tokens?type=ERC-20`).catch(() => null) : null,
+    // Only finds extra tokens, so it never holds up the balances for long.
+    canIndex(n) ? indexer(n, `/addresses/${owner}/tokens?type=ERC-20`, 5).catch(() => null) : null,
     Promise.all(added.map((a) => describe(n, a).catch(() => null))),
   ]);
   for (const t of listed.get(n.id) ?? []) {
@@ -103,8 +104,8 @@ async function pricesFor(keys: string[]): Promise<{ now: Record<string, any>; da
   const chunks: string[][] = [];
   for (let i = 0; i < unique.length; i += 60) chunks.push(unique.slice(i, i + 60));
   await Promise.all(chunks.flatMap((chunk) => [
-    getJSON(`https://coins.llama.fi/prices/current/${chunk.join(',')}`).then((r) => Object.assign(now, r.coins)).catch(() => {}),
-    getJSON(`https://coins.llama.fi/percentage/${chunk.join(',')}?period=1d`).then((r) => Object.assign(day, r.coins)).catch(() => {}),
+    getJSON(`https://coins.llama.fi/prices/current/${chunk.join(',')}`, undefined, 8).then((r) => Object.assign(now, r.coins)).catch(() => {}),
+    getJSON(`https://coins.llama.fi/percentage/${chunk.join(',')}?period=1d`, undefined, 8).then((r) => Object.assign(day, r.coins)).catch(() => {}),
   ]));
   return { now, day };
 }

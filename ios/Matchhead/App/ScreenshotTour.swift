@@ -21,9 +21,33 @@ enum ScreenshotTour {
         return store
     }
 
+    private static let start = Date.now
+    static func began() { _ = start }
+
+    /// Notes how long each part of starting took, for the build log.
+    private static func note(_ what: String) {
+        let line = "\(what): \(String(format: "%.2f", Date.now.timeIntervalSince(start))) s\n"
+        let url = URL.documentsDirectory.appending(path: "timing.txt")
+        let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try? (old + line).write(to: url, atomically: true, encoding: .utf8)
+    }
+
     static func go(_ model: AppModel) async {
+        note("screen shown")
+        Task {
+            _ = try? await model.engine.verify("{}", address: "0x", signature: "0x")
+            note("  engine ready")
+        }
+        Task {
+            while model.holdings.portfolio == nil, model.holdings.problem == nil { try? await Task.sleep(for: .milliseconds(100)) }
+            note("  balances: \(model.holdings.portfolio?.assets.count ?? 0) found, \(model.holdings.problem?.title ?? "no problems")")
+        }
+        Task {
+            while model.holdings.history == nil, model.holdings.historyProblem == nil { try? await Task.sleep(for: .milliseconds(100)) }
+            note("  history: \(model.holdings.history?.count ?? 0) found, missing \(model.holdings.missingHistory)")
+        }
         guard let sheet = environment["TOUR_SHEET"] else { return }
-        try? await Task.sleep(for: .seconds(9)) // balances first
+        while model.holdings.portfolio == nil, model.holdings.problem == nil { try? await Task.sleep(for: .milliseconds(200)) }
         switch sheet {
         case "receive": model.sheet = .receive
         case "themes": model.sheet = .themes

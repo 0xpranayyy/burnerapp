@@ -210,6 +210,11 @@ struct SendView: View {
             }
             .buttonStyle(.plain)
             if isBaseUSDC { free }
+        } else if model.holdings.portfolio == nil {
+            HStack(spacing: 12) {
+                ProgressView()
+                Text("Checking your balances").prose().foregroundStyle(.secondary)
+            }
         } else {
             Text("You don't have anything to send yet.").prose().foregroundStyle(.secondary)
         }

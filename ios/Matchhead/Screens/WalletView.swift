@@ -86,6 +86,7 @@ struct WalletView: View {
                 }
                 Button { model.set(\.hidesBalance, !model.settings.hidesBalance) } label: {
                     Text(balance)
+                        .redacted(reason: isWaiting ? .placeholder : [])
                         .font(.custom(Allo.name(.bold, display: true), size: min(balanceSize, 76)))
                         .tracking(-1.5)
                         .monospacedDigit()
@@ -97,7 +98,7 @@ struct WalletView: View {
                 }
                 .buttonStyle(.plain)
                 .sensoryFeedback(.impact(weight: .light), trigger: model.settings.hidesBalance)
-                .accessibilityLabel(model.settings.hidesBalance ? "Balance hidden" : "Balance \(Figures.money(total))")
+                .accessibilityLabel(model.settings.hidesBalance ? "Balance hidden" : isWaiting ? "Balance not loaded yet" : "Balance \(Figures.money(total))")
                 .accessibilityHint("Shows or hides your balance")
                 status
             } else {
@@ -110,9 +111,11 @@ struct WalletView: View {
         .padding(.horizontal, Metrics.stage)
     }
 
+    private var isWaiting: Bool { model.holdings.portfolio == nil && !model.settings.hidesBalance }
+
     private var balance: String {
         if model.settings.hidesBalance { return "••••••" }
-        return model.holdings.portfolio == nil ? "$–" : Figures.money(total)
+        return Figures.money(total)
     }
 
     @ViewBuilder private var status: some View {

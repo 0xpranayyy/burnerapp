@@ -68,7 +68,7 @@ struct ThemePicker: View {
                 }
             }
             .clipShape(.rect(cornerRadius: Metrics.heroRadius))
-            .aspectRatio(0.72, contentMode: .fit)
+            .aspectRatio(0.58, contentMode: .fit)
             .accessibilityElement()
             .accessibilityLabel(item.name)
             .accessibilityAddTraits(item == model.theme ? .isSelected : [])

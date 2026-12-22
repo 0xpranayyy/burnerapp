@@ -237,7 +237,7 @@ make('moon', 170, 170, (s) => s.add(dot(85, 85, 85, s.radial([[0, '#fff3d6', 0.5
 make('moonflower_vine', 210, 300, (s, r) => {
   const v = [[4, 300], [46, 252], [30, 200], [74, 158], [62, 104], [112, 70], [120, 26], [168, 8]];
   s.add(limb(v, 6, 2, '#6f93a0'), line('M74 158q34 -10 44 14q4 16 -10 16q-9 -1 -7 -9M112 70q32 4 38 26q0 12 -9 11', '#86a9b2', 2));
-  for (let i = 0; i < 13; i++) { const [x, y, a] = along(v, 0.05 + i * 0.073); s.add(at(x, y, a + (i % 2 ? 150 : 20), leaf(s, r.between(32, 48), r.between(24, 34), r.pick(['#7fa9ad', '#6d989f', '#94bdb9']), { belly: 0.24, veins: 4, curl: r.between(-6, 6) }))); }
+  for (let i = 0; i < 12; i++) { const [x, y, a] = along(v, 0.05 + i * 0.073); s.add(at(x, y, a + (i % 2 ? 150 : 20), leaf(s, r.between(32, 48), r.between(24, 34), r.pick(['#7fa9ad', '#6d989f', '#94bdb9']), { belly: 0.24, veins: 4, curl: r.between(-6, 6) }))); }
   const bloom = (q) => { let o = ''; const pts = []; for (let i = 0; i < 40; i++) pts.push(polar(i / 40 * 6.2832 - Math.PI / 2, q * (0.93 + 0.07 * Math.cos(i / 40 * 6.2832 * 5)))); o += path(spline(pts, true), s.glow([[0, '#f5f0c0'], [0.22, '#fffdf2'], [0.7, '#f6f2ff'], [1, '#d6cdf6']], q)); for (let i = 0; i < 5; i++) o += `<g transform="rotate(${i * 72})">${path(`M-2.4 0L0 ${f(-q * 0.96)}L2.4 0Z`, '#ffffff')}${line(`M-3 -6Q${f(-q * 0.2)} ${f(-q * 0.5)} ${f(-q * 0.1)} ${f(-q * 0.86)}M3 -6Q${f(q * 0.2)} ${f(-q * 0.5)} ${f(q * 0.1)} ${f(-q * 0.86)}`, '#b9aee6', 0.9, dim(0.5))}</g>`; return o + dot(0, 0, q * 0.1, '#e9dc8f') + dot(0, 0, q * 0.05, '#fffbe0'); };
   s.add(at(66, 176, 10, bloom(38), 1, 0.92), at(120, 62, -14, bloom(32), 1, 0.88), at(36, 240, 30, bloom(27), 0.94, 1), at(162, 20, 0, bloom(18)));
 });

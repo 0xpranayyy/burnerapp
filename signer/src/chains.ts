@@ -73,10 +73,11 @@ export const setIndexerKey = (key: string) => void (indexerKey = key);
 export const canIndex = (n: Network) => indexerKey !== '' || n.openIndexer !== null;
 
 /** Blockscout: history, NFTs and tokens we don't already know about. */
-export function indexer<T = any>(n: Network, path: string): Promise<T> {
-  if (indexerKey) {
-    return getJSON(`https://api.blockscout.com/${n.id}/api/v2${path}`, { Authorization: `Bearer ${indexerKey}` });
+export function indexer<T = any>(n: Network, path: string, seconds?: number): Promise<T> {
+  // Networks with an open Blockscout don't use up the key's allowance.
+  if (indexerKey && !n.openIndexer) {
+    return getJSON(`https://api.blockscout.com/${n.id}/api/v2${path}`, { Authorization: `Bearer ${indexerKey}` }, seconds);
   }
   if (!n.openIndexer) return Promise.reject(new SignerError('NETWORK', `${n.chain.name} history isn't set up.`));
-  return getJSON(`${n.openIndexer}/api/v2${path}`);
+  return getJSON(`${n.openIndexer}/api/v2${path}`, undefined, seconds);
 }

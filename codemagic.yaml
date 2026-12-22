@@ -57,9 +57,25 @@ workflows:
           snap send 22 $A TOUR_SHEET=send
           snap review 22 $A TOUR_SHEET=review
           xcrun simctl ui "$DEVICE" appearance dark
-          snap dark-wallet 14 $A TOUR_THEME=foxglove
+          snap dark-wallet 20 $A TOUR_THEME=foxglove
           snap dark-activity 12 $A TOUR_TAB=activity
           zip -qr shots.zip shots
+          cat "$(xcrun simctl get_app_container "$DEVICE" $ID data)/Documents/timing.txt" || true
+      - name: Check the live services
+        script: |
+          A=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
+          try() { # name, then curl's arguments. Prints only the status, size and time.
+            local name=$1; shift
+            echo "$name: $(curl -sS -m 30 -o /tmp/reply -w '%{http_code} %{size_download} bytes %{time_total} s' "$@" 2>&1) $(grep -oE '"(message|error)":"[^"]{0,120}' /tmp/reply | head -1)"
+          }
+          for C in 1 8453 42161; do
+            for P in tokens?type=ERC-20 transactions token-transfers nft?type=ERC-721; do
+              try "blockscout $C $P" -H "Authorization: Bearer $BLOCKSCOUT_API_KEY" "https://api.blockscout.com/$C/api/v2/addresses/$A/$P"
+              sleep 0.3
+            done
+          done
+          try "token list" https://tokens.uniswap.org
+          try "optimism" "https://explorer.optimism.io/api/v2/addresses/$A/transactions"
     artifacts:
       - xcodebuild.log
       - shots.zip

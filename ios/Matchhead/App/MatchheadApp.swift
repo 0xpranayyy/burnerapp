@@ -6,6 +6,9 @@ struct MatchheadApp: App {
     @State private var model: AppModel?
 
     init() {
+        #if DEBUG && targetEnvironment(simulator)
+        ScreenshotTour.began()
+        #endif
         let navigation = UINavigationBar.appearance()
         navigation.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle)
             .scaledFont(for: UIFont(name: Allo.name(.bold, display: true), size: 34) ?? .boldSystemFont(ofSize: 34))]
