@@ -41,6 +41,25 @@ struct AddedToken: Codable, Equatable, Hashable, Sendable {
     let address: String
 }
 
+/// The last balances we saw for a wallet, so it opens with something true instead of a spinner.
+struct Snapshot: Codable, Equatable, Sendable {
+    let portfolio: Portfolio
+    let date: Date
+
+    /// Only tokens we recognise count towards a total.
+    var total: Double {
+        portfolio.assets.filter { $0.isListed && Network(rawValue: $0.chainId)?.isTest == false }.compactMap(\.value).reduce(0, +)
+    }
+}
+
+/// A web page that may see one wallet's address.
+struct Site: Codable, Identifiable, Equatable, Hashable, Sendable {
+    var id: String { "\(host) \(address)" }
+    let host: String
+    let address: String
+    var chainId: Int
+}
+
 struct Settings: Codable, Equatable, Sendable {
     var theme = "blossom"
     var showsTestnets = false
@@ -51,18 +70,25 @@ struct Settings: Codable, Equatable, Sendable {
 /// The connected wallet, past approvals and preferences, encrypted by iOS whenever the phone is locked.
 /// Signatures can be used by whoever holds them, so this never goes into backups.
 struct Vault: Codable, Equatable {
+    /// The one on screen. Always one of `wallets`.
     var wallet: Wallet?
+    /// Every card and followed address, in the order they were added.
+    var wallets: [Wallet] = []
     var activity: [Activity] = []
     var hasOnboarded = false
     var settings = Settings()
     var contacts: [Contact] = []
     var addedTokens: [AddedToken] = []
     var hiddenAssets: Set<String> = []
-    /// The last balances we saw, so the wallet opens with something true instead of a spinner.
-    var portfolio: Portfolio?
-    var portfolioDate: Date?
+    /// Filed by `Wallet.key`.
+    var snapshots: [String: Snapshot] = [:]
+    var themes: [String: String] = [:]
+    var sites: [Site] = []
 
     init() {}
+
+    /// Where versions with a single wallet kept its balances.
+    private enum OldKeys: CodingKey { case portfolio, portfolioDate }
 
     /// Every field is optional on disk, so new versions can always read old files.
     init(from decoder: Decoder) throws {
@@ -75,8 +101,15 @@ struct Vault: Codable, Equatable {
         contacts = try box.decodeIfPresent([Contact].self, forKey: .contacts) ?? []
         addedTokens = try box.decodeIfPresent([AddedToken].self, forKey: .addedTokens) ?? []
         hiddenAssets = try box.decodeIfPresent(Set<String>.self, forKey: .hiddenAssets) ?? []
-        portfolio = try? box.decodeIfPresent(Portfolio.self, forKey: .portfolio)
-        portfolioDate = try? box.decodeIfPresent(Date.self, forKey: .portfolioDate)
+        wallets = try box.decodeIfPresent([Wallet].self, forKey: .wallets) ?? wallet.map { [$0] } ?? []
+        snapshots = (try? box.decodeIfPresent([String: Snapshot].self, forKey: .snapshots)) ?? [:]
+        themes = try box.decodeIfPresent([String: String].self, forKey: .themes) ?? [:]
+        sites = try box.decodeIfPresent([Site].self, forKey: .sites) ?? []
+        if let wallet, snapshots.isEmpty, let old = try? decoder.container(keyedBy: OldKeys.self),
+           let portfolio = try? old.decodeIfPresent(Portfolio.self, forKey: .portfolio),
+           let date = try? old.decodeIfPresent(Date.self, forKey: .portfolioDate) {
+            snapshots[wallet.key] = Snapshot(portfolio: portfolio, date: date)
+        }
     }
 }
 

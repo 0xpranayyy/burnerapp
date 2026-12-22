@@ -46,7 +46,8 @@ private final class WalletConnectLink: DappLink {
             Dapps.App(
                 id: session.topic, name: session.peer.name, host: Self.host(session.peer.url), icon: Self.icon(session.peer.icons),
                 expires: session.expiryDate,
-                chains: Set(session.accounts.compactMap { Int($0.reference) }).sorted()
+                chains: Set(session.accounts.compactMap { Int($0.reference) }).sorted(),
+                address: session.accounts.first?.address
             )
         }.sorted { $0.name < $1.name })
     }

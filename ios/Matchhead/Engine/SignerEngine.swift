@@ -186,6 +186,18 @@ final class SignerEngine: @unchecked Sendable {
         return result.status
     }
 
+    func preview(_ json: String, wallet: String) async throws -> Preview {
+        try await call("simulate", ["json": json, "wallet": wallet])
+    }
+
+    /// A web page's question for the network. The signer refuses anything that isn't just reading.
+    func read(_ method: String, params: String, chainId: Int) async throws -> String {
+        struct Args: Encodable { let chainId: Int; let method: String; let params: String }
+        struct Result: Decodable { let reply: String }
+        let result: Result = try await call("read", Args(chainId: chainId, method: method, params: params))
+        return result.reply
+    }
+
     /// WalletConnect needs these answered on the spot.
     func keccak(_ data: Data) -> Data {
         queue.sync { Data(hex: signer?.invokeMethod("keccak", withArguments: [data.hex])?.toString() ?? "") ?? Data() }

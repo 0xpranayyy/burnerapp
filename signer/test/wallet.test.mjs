@@ -293,3 +293,49 @@ test('history uses the key straight away, and the open server when that fails', 
   assert.deepEqual([...second.value.failed], [1]);
   assert.ok(b.requests.filter((r) => !r.url.includes('api.blockscout.com')).every((r) => !r.headers.Authorization), 'the key only goes to its own host');
 });
+
+test('previews what a transaction would really move, and says who vouches for each token', async () => {
+  const pad = (a) => `0x${a.slice(2).toLowerCase().padStart(64, '0')}`;
+  const word = (v) => toHex(v, { size: 32 });
+  const ETHER = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+  const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+  const APPROVAL = '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925';
+  let status = '0x1';
+  const base = chain();
+  const web = (request) => {
+    const body = JSON.parse(request.body ?? '{}');
+    if (body.method !== 'eth_simulateV1') return base(request);
+    assert.equal(body.params[0].blockStateCalls[0].calls[0].from, ME);
+    const logs = [
+      { address: ETHER, topics: [TRANSFER, pad(ME), pad(SPENDER)], data: word(10n ** 16n) },
+      { address: ETHER, topics: [TRANSFER, pad(SPENDER), pad(ME)], data: word(10n ** 15n) }, // change handed back
+      { address: USDC_BASE, topics: [TRANSFER, pad(SPENDER), pad(ME)], data: word(25_000_000n) },
+      { address: OTHER, topics: [TRANSFER, pad(SPENDER), pad(ME)], data: word(7_000_000n) }, // calls itself USDC, isn't
+      { address: OTHER, topics: [TRANSFER, pad(SPENDER), pad(ME), word(12n)], data: '0x' },
+      { address: USDC_BASE, topics: [TRANSFER, pad(SPENDER), pad(OTHER)], data: word(1n) }, // nothing to do with us
+      { address: USDC_BASE, topics: [APPROVAL, pad(ME), pad(SPENDER)], data: word(2n ** 256n - 1n) },
+      { address: OTHER, topics: [TRANSFER], data: '0x' },
+    ];
+    return { body: { result: [{ calls: [{ status, logs }] }] } };
+  };
+  const b = boot(web);
+  const { value } = await b.call('simulate', { json: tx(), wallet: ME });
+  assert.equal(value.succeeds, true);
+  assert.deepEqual(value.sent.map((c) => [c.symbol, c.amount, c.isKnown]), [['ETH', '0.009', true]]);
+  assert.deepEqual(value.received.map((c) => [c.amount, c.tokenId, c.isKnown]), [['25', null, true], ['7', null, false], ['1', '12', false]]);
+  assert.deepEqual(value.permissions.map((p) => [p.symbol, p.amount, p.spender]), [['USDC', null, SPENDER]]);
+  status = '0x0';
+  assert.equal((await b.call('simulate', { json: tx(), wallet: ME })).value.succeeds, false);
+  assert.equal((await boot().call('simulate', { json: tx(), wallet: ME })).error.code, 'NETWORK');
+});
+
+test('a web page can read the network through us, but never sign or send', async () => {
+  const b = boot(chain());
+  const read = async (method, params = []) => JSON.parse((await b.call('read', { chainId: 8453, method, params: JSON.stringify(params) })).value.reply);
+  assert.equal((await read('eth_getTransactionCount', [ME, 'latest'])).result, '0x5');
+  const before = b.requests.length;
+  for (const method of ['eth_sendRawTransaction', 'eth_sign', 'eth_sendTransaction', 'personal_sign', 'debug_traceCall', '']) {
+    assert.equal((await read(method)).error.code, 4200);
+  }
+  assert.equal(b.requests.length, before);
+});

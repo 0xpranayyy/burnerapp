@@ -8,7 +8,45 @@ struct Wallet: Codable, Equatable, Sendable {
     let name: String?
     let theme: String
 
-    var displayName: String { name ?? "My Burner" }
+    /// An address someone follows without having its card. It has no key slot, so nothing can be signed for it.
+    static func watching(_ address: String, name: String?) -> Wallet {
+        Wallet(address: address, keyNumber: 0, publicKey: "", name: name, theme: "")
+    }
+
+    var isWatched: Bool { keyNumber == 0 }
+    /// How this wallet is filed. Addresses mean the same thing in any mix of capitals.
+    var key: String { address.lowercased() }
+    var displayName: String { name ?? (isWatched ? address.shortAddress : "My Burner") }
+}
+
+/// What a dry run says a transaction would do. An estimate: the network can change before it's sent.
+struct Preview: Decodable, Equatable, Sendable {
+    struct Change: Decodable, Equatable, Hashable, Sendable {
+        let symbol: String
+        let amount: String
+        let tokenId: String?
+        let address: String?
+        /// False when only the token's own contract vouches for its name.
+        let isKnown: Bool
+
+        var text: String { tokenId.map { "\(symbol) #\($0.count > 10 ? "\($0.prefix(4))…\($0.suffix(4))" : $0)" } ?? "\(Figures.amount(amount)) \(symbol)" }
+    }
+
+    struct Permission: Decodable, Equatable, Hashable, Sendable {
+        let symbol: String
+        /// nil means all of them.
+        let amount: String?
+        let spender: String
+        let address: String
+        let isKnown: Bool
+    }
+
+    let succeeds: Bool
+    let sent: [Change]
+    let received: [Change]
+    let permissions: [Permission]
+
+    var isEmpty: Bool { sent.isEmpty && received.isEmpty && permissions.isEmpty }
 }
 
 /// What the signer understood from a request. Everything shown on the approval screen comes from here.

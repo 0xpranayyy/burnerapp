@@ -23,6 +23,10 @@ final class ApprovalModel: Identifiable {
     /// The dangers this person has said they understand. New ones need a new yes.
     private var acknowledged: Set<String> = []
 
+    enum Forecast: Equatable { case none, looking, unavailable, ready(Preview) }
+    /// What a dry run says will move. Only for transactions that aren't already plain from the title.
+    private(set) var forecast = Forecast.none
+
     private unowned let app: AppModel
 
     init(app: AppModel, request: SigningRequest, review: Review) {
@@ -31,7 +35,20 @@ final class ApprovalModel: Identifiable {
         self.review = review
     }
 
-    var wallet: Wallet? { app.wallet }
+    var wallet: Wallet? { app.card }
+    /// Worth naming once there's more than one to mix up.
+    var signer: Wallet? { app.vault.wallets.filter { !$0.isWatched }.count > 1 ? wallet : nil }
+
+    func look() async {
+        guard request.format == .transaction, request.app != nil || review.kind != .transfer, let wallet else { return }
+        if case .ready = forecast { return }
+        forecast = .looking
+        if let preview = try? await app.engine.preview(request.json, wallet: wallet.address) {
+            forecast = .ready(preview)
+        } else {
+            forecast = .unavailable
+        }
+    }
 
     var hasAcknowledged: Bool {
         get { review.dangers.isSubset(of: acknowledged) }

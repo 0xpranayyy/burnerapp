@@ -146,6 +146,61 @@ struct WalletTests {
         #expect(vault.settings == Settings())
     }
 
+    @Test func keepsASingleWalletWhenMovingToSeveral() throws {
+        let old = """
+        {"wallet":{"address":"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","keyNumber":8,"publicKey":"04","theme":"galaxy"},"hasOnboarded":true,
+        "portfolio":{"assets":[],"failed":[]},"portfolioDate":0}
+        """
+        let vault = try JSONDecoder().decode(Vault.self, from: Data(old.utf8))
+        #expect(vault.wallets == [try #require(vault.wallet)])
+        #expect(vault.snapshots["0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"]?.date == Date(timeIntervalSinceReferenceDate: 0))
+        #expect(try JSONDecoder().decode(Vault.self, from: JSONEncoder().encode(vault)) == vault)
+    }
+
+    @Test func typesAmountsExactly() {
+        var entry = AmountEntry()
+        for key in [AmountPad.Key.digit(0), .digit(1), .point, .point, .digit(2), .digit(5), .digit(9)] { entry.press(key, decimals: 2) }
+        #expect(entry.tokens(price: nil, decimals: 2) == "1.25")
+        entry.flip(price: 2000, decimals: 18)
+        #expect(entry.inDollars && entry.text == "2500")
+        #expect(entry.tokens(price: 2000, decimals: 18) == "1.25")
+        entry.text = "1"
+        #expect(entry.tokens(price: 3, decimals: 6) == "0.333333") // down, never up
+        entry.isMax = true
+        entry.press(.digit(7), decimals: 2)
+        #expect(entry.text == "7" && !entry.isMax)
+    }
+
+    @Test func onlyOpensSecurePages() {
+        #expect(Browser.destination(for: "app.uniswap.org")?.absoluteString == "https://app.uniswap.org")
+        #expect(Browser.destination(for: "http://a.example/x")?.absoluteString == "https://a.example/x")
+        #expect(Browser.destination(for: "javascript:alert(1)")?.host() == "duckduckgo.com")
+        // Everything before the @ is a disguise, so it never counts as an address.
+        #expect(Browser.destination(for: "https://uniswap.org@evil.example")?.host() == "duckduckgo.com")
+        #expect(Browser.destination(for: "what is gas")?.query()?.contains("gas") == true)
+        #expect(Browser.destination(for: " ") == nil)
+    }
+
+    @Test func combinesATokenOnlyWhenItsReallyTheSame() {
+        func asset(_ chain: Int, _ symbol: String, _ price: Double?, _ amount: String) -> Asset {
+            Asset(id: "\(chain)\(symbol)", chainId: chain, address: nil, symbol: symbol, name: symbol, decimals: 6, raw: "1", amount: amount,
+                  price: price, value: price, change: nil, icon: nil, isListed: true)
+        }
+        let groups = Holding.combine([asset(1, "USDC", 1, "0.1"), asset(10, "USDC", 1.001, "0.2"), asset(8453, "LIT", 2.3, "1"), asset(1, "LIT", 0.4, "1")])
+        #expect(groups.count == 3)
+        #expect(groups.first { $0.symbol == "USDC" }?.amount == "0.3")
+    }
+
+    @Test func findsTheWalletAnAppAskedFor() {
+        func signer(_ method: String, _ params: String) -> String? {
+            AppRequestReader.signer(AppRequest(id: "1", name: "a", host: "a", trust: .unknown, method: method, params: params, chainId: 1) { _ in })
+        }
+        #expect(signer("personal_sign", #"["0x00","0xabc"]"#) == "0xabc")
+        #expect(signer("eth_signTypedData_v4", #"["0xabc","{}"]"#) == "0xabc")
+        #expect(signer("eth_sendTransaction", #"[{"from":"0xabc"}]"#) == "0xabc")
+        #expect(signer("eth_sendTransaction", "nonsense") == nil)
+    }
+
     @Test func triesOtherServersForIPFSPictures() throws {
         let slow = try #require(URL(string: "https://dweb.link/ipfs/abc/1.png"))
         #expect(Pictures.sources(for: slow).map(\.host) == ["dweb.link", "ipfs.io", "gateway.pinata.cloud"])

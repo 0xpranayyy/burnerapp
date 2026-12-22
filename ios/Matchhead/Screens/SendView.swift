@@ -5,20 +5,21 @@ struct SendView: View {
     let draft: SendDraft
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var step = Step.who
     @State private var entry = ""
     @State private var recipient: Resolved?
     @State private var assetID: Asset.ID?
-    @State private var amount = ""
-    @State private var isMax = false
+    @State private var amount = AmountEntry()
     @State private var isFree = false
     @State private var isPreparing = false
     @State private var isResolving = false
     @State private var notice: Notice?
     @State private var isNaming = false
+    @State private var isPicking = false
     @State private var newName = ""
-    @FocusState private var focus: Field?
+    @FocusState private var isTyping: Bool
 
-    private enum Field { case to, amount }
+    private enum Step { case who, howMuch }
 
     private var assets: [Asset] {
         (model.holdings.portfolio?.assets ?? []).filter { asset in
@@ -28,45 +29,39 @@ struct SendView: View {
 
     private var asset: Asset? { assets.first { $0.id == assetID } ?? draft.asset ?? assets.first }
     private var isBaseUSDC: Bool { asset?.address?.lowercased() == "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" && asset?.chainId == Network.base.id }
-    /// People we've sent to before, most recent first.
-    private var known: [Contact] {
-        let recent = model.vault.activity.compactMap(\.relayTo).map { Contact(name: model.name(for: $0) ?? $0.shortAddress, address: $0) }
-        var seen = Set<String>()
-        return (model.vault.contacts + recent).filter { seen.insert($0.address.lowercased()).inserted }
-    }
+    private var others: [Wallet] { model.vault.wallets.filter { $0.key != model.wallet?.key } }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Metrics.section) {
-                    if let notice { Callout(notice) }
-                    to
-                    if let item = draft.item { collectible(item) } else { what }
+            Group {
+                switch step {
+                case .who: who.transition(.move(edge: .leading).combined(with: .opacity))
+                case .howMuch: howMuch.transition(.move(edge: .trailing).combined(with: .opacity))
                 }
-                .padding(.horizontal, Metrics.page)
-                .padding(.vertical, 8)
-                .animation(.spring(duration: 0.4, bounce: 0.15), value: recipient)
-                .animation(.spring(duration: 0.4, bounce: 0.15), value: notice)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(draft.item == nil ? "Send" : "Send collectible")
+            .navigationTitle(step == .who ? "Send to" : draft.item == nil ? "How much?" : "Send collectible")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
-            .safeAreaBar(edge: .bottom) {
-                Button(isPreparing ? "Checking the network" : "Review") { Task { await review() } }
-                    .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
-                    .disabled(!canReview)
-                    .padding(.horizontal, Metrics.page)
-                    .padding(.vertical, 8)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if step == .who { Button("Close", systemImage: "xmark") { dismiss() } } else {
+                        Button("Back", systemImage: "chevron.left") { go(.who) }.disabled(isPreparing)
+                    }
+                }
             }
         }
         .interactiveDismissDisabled(isPreparing)
         .task {
             assetID = draft.asset?.id
             entry = draft.to
-            if entry.isEmpty { focus = .to }
+            if entry.isEmpty { isTyping = true }
         }
         .task(id: entry) { await resolve() }
+        .sheet(isPresented: $isPicking) {
+            AssetPicker(assets: assets, selected: asset?.id) { picked in
+                assetID = picked.id
+                (amount, isFree, notice) = (AmountEntry(inDollars: amount.inDollars && picked.price != nil), false, nil)
+            }
+        }
         .alert("Name this address", isPresented: $isNaming) {
             TextField("Name", text: $newName)
             Button("Save") {
@@ -77,18 +72,68 @@ struct SendView: View {
         }
     }
 
-    // MARK: To
+    private func go(_ next: Step) {
+        isTyping = false
+        notice = nil
+        withAnimation(.spring(duration: 0.42, bounce: 0.12)) { step = next }
+    }
+
+    // MARK: Who
+
+    private var who: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Metrics.section) {
+                if let notice { Callout(notice) }
+                to
+                if entry.isEmpty {
+                    if !others.isEmpty { people("Your wallets", others.map { Contact(name: $0.displayName, address: $0.address) }, symbol: "creditcard.fill") }
+                    if !model.vault.contacts.isEmpty { people("Contacts", model.vault.contacts, symbol: "person.fill") }
+                }
+            }
+            .padding(.horizontal, Metrics.page)
+            .padding(.vertical, 8)
+            .animation(.spring(duration: 0.4, bounce: 0.15), value: recipient)
+            .animation(.spring(duration: 0.4, bounce: 0.15), value: notice)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaBar(edge: .bottom) {
+            Button("Continue") { go(.howMuch) }
+                .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
+                .disabled(recipient == nil)
+                .padding(.horizontal, Metrics.page)
+                .padding(.vertical, 8)
+        }
+    }
+
+    private func people(_ title: String, _ list: [Contact], symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionTitle(title: title)
+            ForEach(list) { person in
+                Button {
+                    entry = person.address
+                    // Someone you've named needs no second look, so go straight on.
+                    recipient = Resolved(address: person.address, name: nil)
+                    Haptics.shared.tick()
+                    go(.howMuch)
+                } label: {
+                    ListRow(title: person.name, subtitle: person.address.shortAddress, isLast: person == list.last) {
+                        SymbolIcon(symbol: symbol, tint: model.theme.tint)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
 
     private var to: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("To").font(.allo(.subheadline, .semibold)).foregroundStyle(.secondary)
             HStack(spacing: 8) {
                 TextField("Address or name.eth", text: $entry, axis: .vertical)
                     .font(.allo(.body, .medium))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.asciiCapable)
-                    .focused($focus, equals: .to)
+                    .focused($isTyping)
                     .lineLimit(1...3)
                 if isResolving { ProgressView() } else if entry.isEmpty {
                     PasteButton(payloadType: String.self) { texts in
@@ -99,7 +144,7 @@ struct SendView: View {
                 } else {
                     Button("Clear", systemImage: "xmark.circle.fill") {
                         entry = ""
-                        focus = .to
+                        isTyping = true
                     }
                     .labelStyle(.iconOnly).foregroundStyle(.tertiary).frame(width: 44, height: 44)
                 }
@@ -108,7 +153,7 @@ struct SendView: View {
             .padding(.trailing, 8)
             .frame(minHeight: Metrics.control)
             .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
-            if let recipient { resolved(recipient) } else if entry.isEmpty, !known.isEmpty { people }
+            if let recipient { resolved(recipient) }
         }
     }
 
@@ -138,97 +183,162 @@ struct SendView: View {
         .transition(.scale(scale: 0.97, anchor: .top).combined(with: .opacity))
     }
 
-    private var people: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(known.prefix(12)) { person in
-                    Button(person.name) {
-                        entry = person.address
-                        focus = .amount
-                    }
-                    .font(.allo(.subheadline, .semibold))
-                    .buttonStyle(.glass)
+    // MARK: How much
+
+    private var howMuch: some View {
+        VStack(spacing: 12) {
+            Button { go(.who) } label: {
+                HStack(spacing: 6) {
+                    Text("To").foregroundStyle(.secondary)
+                    Text(recipientName).lineLimit(1)
                 }
+                .font(.allo(.subheadline, .semibold))
+                .padding(.horizontal, 14).frame(minHeight: 36)
+                .background(Color(uiColor: .secondarySystemBackground), in: .capsule)
+                .frame(minHeight: 44)
             }
+            .buttonStyle(PressStyle())
+            .accessibilityHint("Changes who it goes to")
+            if let notice { Callout(notice) }
+            if let item = draft.item {
+                collectible(item)
+                Spacer(minLength: 0)
+            } else if let asset {
+                Spacer(minLength: 0)
+                figure(asset)
+                Spacer(minLength: 0)
+                if isBaseUSDC { free }
+                token(asset)
+                AmountPad { key in
+                    amount.press(key, decimals: amount.inDollars ? 2 : asset.decimals)
+                    notice = nil
+                }
+            } else if model.holdings.portfolio == nil {
+                Spacer()
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Checking your balances").prose().foregroundStyle(.secondary)
+                }
+                Spacer()
+            } else {
+                Spacer()
+                Text("You don't have anything to send yet.").prose().foregroundStyle(.secondary)
+                Spacer()
+            }
+            Button(isPreparing ? "Checking the network" : "Review") { Task { await review() } }
+                .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
+                .disabled(!canReview)
         }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
+        .padding(.horizontal, Metrics.page)
+        .padding(.bottom, 8)
+        .animation(.spring(duration: 0.35, bounce: 0.15), value: notice)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    // MARK: What
+    private var recipientName: String {
+        guard let recipient else { return "" }
+        return model.name(for: recipient.address) ?? recipient.name ?? recipient.address.shortAddress
+    }
 
-    @ViewBuilder private var what: some View {
-        if let asset {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Amount").font(.allo(.subheadline, .semibold)).foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        TextField("0", text: Binding(get: { amount }, set: {
-                            amount = $0
-                            isMax = false
-                        }))
-                        .font(.custom(Allo.name(.bold, display: true), size: 44, relativeTo: .largeTitle))
-                        .keyboardType(.decimalPad)
-                        .focused($focus, equals: .amount)
-                        .minimumScaleFactor(0.5)
-                        Text(asset.symbol).font(.allo(.title2, .bold)).foregroundStyle(.secondary)
-                    }
-                    HStack {
-                        Text(worth ?? " ").font(.allo(.subheadline)).foregroundStyle(.secondary).contentTransition(.numericText())
-                        Spacer()
-                        Button("Use max") {
-                            isMax = true
-                            amount = asset.amount
-                            Haptics.shared.tick()
-                        }
-                        .font(.allo(.subheadline, .semibold)).frame(minHeight: 44)
-                    }
-                }
-                .padding(.horizontal, Metrics.block)
-                .padding(.top, 12)
-                .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
+    /// The number you typed, big, and the same thing in the other currency under it.
+    private func figure(_ asset: Asset) -> some View {
+        let isOver = isTooMuch(asset)
+        return VStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if amount.inDollars { Text("$").opacity(0.45) }
+                Text(shown(asset)).contentTransition(.numericText())
+                if !amount.inDollars { Text(asset.symbol).font(.allo(.title2, .bold)).foregroundStyle(.secondary) }
             }
-            Menu {
-                Picker("Token", selection: Binding(get: { asset.id }, set: {
-                    assetID = $0
-                    (amount, isMax, isFree) = ("", false, false)
-                })) {
-                    ForEach(assets) { Text("\($0.symbol) on \($0.network)").tag($0.id) }
-                }
+            .font(.custom(Allo.name(.bold, display: true), size: 64, relativeTo: .largeTitle))
+            .tracking(-1.5)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+            .foregroundStyle(isOver ? Color(uiColor: .systemRed) : .primary)
+            .animation(.spring(duration: 0.25, bounce: 0.2), value: amount)
+            .accessibilityElement(children: .combine)
+            Button {
+                amount.flip(price: asset.price, decimals: asset.decimals)
+                Haptics.shared.tick()
             } label: {
+                HStack(spacing: 6) {
+                    Text(isOver ? "More than you have" : other(asset)).contentTransition(.numericText())
+                    if asset.price != nil { Image(systemName: "arrow.up.arrow.down").font(.system(size: 11, weight: .bold)) }
+                }
+                .font(.allo(.subheadline, .semibold))
+                .foregroundStyle(isOver ? Color(uiColor: .systemRed) : .secondary)
+                .padding(.horizontal, 12).frame(minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(PressStyle())
+            .disabled(asset.price == nil)
+            .accessibilityHint(amount.inDollars ? "Switches to \(asset.symbol)" : "Switches to dollars")
+        }
+    }
+
+    private func shown(_ asset: Asset) -> String {
+        if amount.isMax { return amount.inDollars ? (asset.value ?? 0).formatted(.number.precision(.fractionLength(2))) : Figures.amount(asset.amount) }
+        return amount.text.isEmpty ? "0" : amount.text.replacing(".", with: Locale.current.decimalSeparator ?? ".")
+    }
+
+    private func other(_ asset: Asset) -> String {
+        if amount.isMax, asset.address == nil { return "Everything, minus the network fee" }
+        guard let price = asset.price else { return asset.network }
+        let tokens = amount.isMax ? asset.amount : amount.tokens(price: price, decimals: asset.decimals)
+        return amount.inDollars ? "\(Figures.amount(tokens)) \(asset.symbol)" : Figures.money((Double(tokens) ?? 0) * price)
+    }
+
+    private func isTooMuch(_ asset: Asset) -> Bool {
+        let locale = Locale(identifier: "en_US_POSIX")
+        guard !amount.isMax, let wanted = Decimal(string: amount.tokens(price: asset.price, decimals: asset.decimals), locale: locale),
+              let held = Decimal(string: asset.amount, locale: locale) else { return false }
+        return wanted > held
+    }
+
+    private func token(_ asset: Asset) -> some View {
+        HStack(spacing: 12) {
+            Button { isPicking = true } label: {
                 HStack(spacing: 12) {
                     TokenIcon(symbol: asset.symbol, url: asset.icon, chainId: asset.chainId).frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(asset.symbol) on \(asset.network)").font(.allo(.body, .semibold)).foregroundStyle(Color.primary)
-                        Text("\(Figures.amount(asset.amount)) available").font(.allo(.subheadline)).foregroundStyle(.secondary)
+                        HStack(spacing: 5) {
+                            Text(asset.symbol).font(.allo(.body, .semibold)).foregroundStyle(Color.primary)
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary)
+                        }
+                        Text(model.settings.hidesBalance ? asset.network : "\(Figures.amount(asset.amount)) on \(asset.network)")
+                            .font(.allo(.subheadline)).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    Spacer()
-                    Image(systemName: "chevron.up.chevron.down").foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
                 }
-                .padding(Metrics.block)
-                .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            if isBaseUSDC { free }
-        } else if model.holdings.portfolio == nil {
-            HStack(spacing: 12) {
-                ProgressView()
-                Text("Checking your balances").prose().foregroundStyle(.secondary)
+            .accessibilityHint("Chooses a different token")
+            Button("Use max") {
+                amount.isMax = true
+                notice = nil
+                Haptics.shared.press()
             }
-        } else {
-            Text("You don't have anything to send yet.").prose().foregroundStyle(.secondary)
+            .font(.allo(.subheadline, .semibold))
+            .padding(.horizontal, 14).frame(minHeight: 36)
+            .background(Color(uiColor: .tertiarySystemFill), in: .capsule)
+            .frame(minHeight: 44)
+            .buttonStyle(PressStyle())
         }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
     }
 
     /// Burner's relay pays the fee, but the signature doesn't lock in who gets the money. People should know that.
     private var free: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Toggle(isOn: $isFree) { Text("Send without a network fee").font(.allo(.body, .semibold)) }
-                .tint(model.theme.accentColor)
-            Text("Burner sends it for you, so you don't need any ETH. You'd be trusting Burner to pass the money on: your approval covers the amount, not the address.")
-                .prose(.footnote).foregroundStyle(.secondary)
+        Toggle(isOn: $isFree) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("No network fee").font(.allo(.body, .semibold))
+                Text("Burner sends it for you. You'd be trusting them to pass it on: your approval covers the amount, not the address.")
+                    .font(.allo(.footnote)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding(Metrics.block)
+        .tint(model.theme.accentColor)
+        .padding(.horizontal, 12).padding(.vertical, 10)
         .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: Metrics.panelRadius))
         .sensoryFeedback(.selection, trigger: isFree)
     }
@@ -247,19 +357,16 @@ struct SendView: View {
 
     // MARK: Work
 
-    /// The keypad types a comma in many countries. The signer only reads full stops.
-    private var plainAmount: String { amount.replacing(Locale.current.decimalSeparator ?? ".", with: ".").trimmingCharacters(in: .whitespaces) }
-
-    private var worth: String? {
-        guard let price = asset?.price, let value = Double(plainAmount) else { return nil }
-        return "About \(Figures.money(value * price))"
-    }
-
     private var canReview: Bool {
-        recipient != nil && !isPreparing && (draft.item != nil || asset != nil && (Double(plainAmount) ?? 0) > 0)
+        guard recipient != nil, !isPreparing else { return false }
+        if draft.item != nil { return true }
+        guard let asset else { return false }
+        return amount.isMax || (Double(amount.tokens(price: asset.price, decimals: asset.decimals)) ?? 0) > 0 && !isTooMuch(asset)
     }
 
     private func resolve() async {
+        // Picked from the list a moment ago, so it's already known.
+        if let recipient, recipient.address == entry { return }
         recipient = nil
         notice = nil
         let text = entry.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -273,6 +380,10 @@ struct SendView: View {
             guard !Task.isCancelled else { return }
             recipient = found
             Haptics.shared.tick()
+            if let known = draft.amount, step == .who {
+                amount.text = known
+                go(.howMuch)
+            }
         } catch {
             guard !Task.isCancelled else { return }
             notice = (error as? SignerError)?.notice
@@ -280,22 +391,22 @@ struct SendView: View {
     }
 
     private func review() async {
-        guard let wallet = model.wallet, let recipient else { return }
-        focus = nil
+        guard let wallet = model.card, let recipient else { return }
         isPreparing = true
         notice = nil
         defer { isPreparing = false }
         do {
             let name = model.name(for: recipient.address) ?? recipient.name
+            let exact = asset.map { amount.isMax ? $0.amount : amount.tokens(price: $0.price, decimals: $0.decimals) } ?? ""
             if let item = draft.item {
                 let made = try await model.engine.prepareSend(from: wallet.address, to: recipient.address, item: item, amount: "1")
                 try await model.review(made, outcome: .broadcast(chainId: item.chainId), recipient: name)
             } else if let asset, isFree, isBaseUSDC {
-                let made = try await model.engine.prepareFreeUSDC(from: wallet.address, amount: isMax ? asset.amount : plainAmount)
+                let made = try await model.engine.prepareFreeUSDC(from: wallet.address, amount: exact)
                 try await model.review(made, outcome: .relay(to: recipient.address), recipient: name)
             } else if let asset {
                 let made = try await model.engine.prepareSend(
-                    from: wallet.address, to: recipient.address, asset: asset, amount: plainAmount, max: isMax
+                    from: wallet.address, to: recipient.address, asset: asset, amount: exact, max: amount.isMax
                 )
                 try await model.review(made, outcome: .broadcast(chainId: asset.chainId), recipient: name)
             }
@@ -303,5 +414,133 @@ struct SendView: View {
             notice = (error as? SignerError ?? SignerError(.unexpected, error.localizedDescription)).notice
             Haptics.shared.fail()
         }
+    }
+}
+
+/// What's been typed, in tokens or in dollars. Always kept with a full stop, whatever the keypad shows.
+struct AmountEntry: Equatable {
+    var text = ""
+    var inDollars = false
+    var isMax = false
+
+    mutating func press(_ key: AmountPad.Key, decimals: Int) {
+        if isMax { (text, isMax) = ("", false) }
+        switch key {
+        case .digit(let digit):
+            let fraction = text.split(separator: ".", omittingEmptySubsequences: false).dropFirst().first
+            guard (fraction?.count ?? 0) < decimals || fraction == nil, text.count < 24 else { return }
+            text = text == "0" ? "\(digit)" : text + "\(digit)"
+        case .point:
+            guard decimals > 0, !text.contains(".") else { return }
+            text = (text.isEmpty ? "0" : text) + "."
+        case .delete:
+            _ = text.popLast()
+        }
+    }
+
+    /// The exact number of tokens this means. Dollars round down, so it never sends more than you typed.
+    func tokens(price: Double?, decimals: Int) -> String {
+        guard inDollars else { return text.hasSuffix(".") ? String(text.dropLast()) : text.isEmpty ? "0" : text }
+        guard let price, price > 0, let dollars = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")) else { return "0" }
+        return Self.rounded(dollars / Decimal(price), min(decimals, 8))
+    }
+
+    /// Switches currency and keeps what it's worth.
+    mutating func flip(price: Double?, decimals: Int) {
+        guard let price, price > 0 else { return }
+        if !isMax, !text.isEmpty {
+            let tokens = tokens(price: price, decimals: decimals)
+            if inDollars { text = tokens } else if let count = Decimal(string: tokens, locale: Locale(identifier: "en_US_POSIX")) {
+                text = Self.rounded(count * Decimal(price), 2)
+            }
+            if text == "0" { text = "" }
+        }
+        inDollars.toggle()
+    }
+
+    private static func rounded(_ value: Decimal, _ places: Int) -> String {
+        var (value, result) = (value, Decimal())
+        NSDecimalRound(&result, &value, places, .down)
+        return "\(result)"
+    }
+}
+
+/// Number keys that stay put while everything above them changes.
+struct AmountPad: View {
+    enum Key: Hashable { case digit(Int), point, delete }
+    let press: (Key) -> Void
+
+    var body: some View {
+        Grid(horizontalSpacing: 8, verticalSpacing: 4) {
+            ForEach([[1, 2, 3], [4, 5, 6], [7, 8, 9]], id: \.self) { row in
+                GridRow { ForEach(row, id: \.self) { digit in key(.digit(digit)) { Text("\(digit)") } } }
+            }
+            GridRow {
+                key(.point) { Text(Locale.current.decimalSeparator ?? ".") }.accessibilityLabel("Decimal point")
+                key(.digit(0)) { Text("0") }
+                key(.delete) { Image(systemName: "delete.left") }.accessibilityLabel("Delete")
+            }
+        }
+    }
+
+    private func key(_ key: Key, @ViewBuilder label: () -> some View) -> some View {
+        Button {
+            press(key)
+            Haptics.shared.tick()
+        } label: {
+            label()
+                .font(.allo(.title, .medium))
+                .foregroundStyle(Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 42, maxHeight: 64)
+                .contentShape(.rect)
+        }
+        .buttonStyle(KeyStyle())
+        .buttonRepeatBehavior(key == .delete ? .enabled : .disabled)
+    }
+
+    private struct KeyStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .background(Color(uiColor: .secondarySystemBackground).opacity(configuration.isPressed ? 1 : 0), in: .rect(cornerRadius: 16))
+                .scaleEffect(configuration.isPressed ? 1.12 : 1)
+                .animation(.spring(duration: 0.22, bounce: 0.4), value: configuration.isPressed)
+        }
+    }
+}
+
+private struct AssetPicker: View {
+    let assets: [Asset]
+    let selected: Asset.ID?
+    let pick: (Asset) -> Void
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+
+    private var found: [Asset] {
+        search.isEmpty ? assets : assets.filter { $0.symbol.localizedStandardContains(search) || $0.name.localizedStandardContains(search) || $0.network.localizedStandardContains(search) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(found) { asset in
+                        Button {
+                            pick(asset)
+                            Haptics.shared.tick()
+                            dismiss()
+                        } label: { AssetRow(asset: asset, isHidden: model.settings.hidesBalance, isLast: asset.id == found.last?.id) }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(asset.id == selected ? .isSelected : [])
+                    }
+                }
+                .padding(.horizontal, Metrics.page)
+            }
+            .searchable(text: $search, prompt: "Search your tokens")
+            .navigationTitle("Choose a token")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

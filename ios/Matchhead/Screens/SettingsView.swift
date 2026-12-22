@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var isConfirmingForget = false
     @State private var lockProblem: Notice?
+    @State private var hasCleared = false
 
     var body: some View {
         NavigationStack {
@@ -17,10 +18,14 @@ struct SettingsView: View {
             }
             .font(.allo(.body))
             .navigationTitle("Settings")
-            .confirmationDialog("Forget this card?", isPresented: $isConfirmingForget, titleVisibility: .visible) {
-                Button("Forget card", role: .destructive) { Task { await model.forgetCard() } }
+            .confirmationDialog(model.wallet?.isWatched == true ? "Stop following this wallet?" : "Forget this card?", isPresented: $isConfirmingForget, titleVisibility: .visible) {
+                Button(model.wallet?.isWatched == true ? "Stop following" : "Forget card", role: .destructive) {
+                    if let wallet = model.wallet { Task { await model.forget(wallet) } }
+                }
             } message: {
-                Text("This doesn't change anything on the card, and your money stays where it is. Connected apps are disconnected.")
+                Text(model.wallet?.isWatched == true
+                    ? "You can follow it again any time."
+                    : "This doesn't change anything on the card, and your money stays where it is. Connected apps are disconnected.")
             }
         }
     }
@@ -42,12 +47,15 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, 4)
                 }
-                Button("Connect a different Burner") { Task { await model.connect() } }.disabled(model.isBusy)
-                Button("Forget this card", role: .destructive) { isConfirmingForget = true }
+                Button { model.sheet = .wallets } label: {
+                    LabeledContent { Text("\(model.vault.wallets.count)") } label: { Label("All wallets", systemImage: "rectangle.stack") }
+                }
+                .foregroundStyle(Color.primary)
+                Button(wallet.isWatched ? "Stop following" : "Forget this card", role: .destructive) { isConfirmingForget = true }
             } else {
                 Button("Connect Burner") { Task { await model.connect() } }.disabled(model.isBusy)
             }
-        } header: { header("Card") }
+        } header: { header("Wallet") }
     }
 
     private var look: some View {
@@ -66,7 +74,7 @@ struct SettingsView: View {
     private var wallet: some View {
         Section {
             NavigationLink { ConnectedAppsView() } label: {
-                LabeledContent { Text("\(model.dapps.apps.count)") } label: { Label("Connected apps", systemImage: "link") }
+                LabeledContent { Text("\(model.dapps.apps.count + model.vault.sites.count)") } label: { Label("Connected apps", systemImage: "link") }
             }
             NavigationLink { ContactsView() } label: {
                 LabeledContent { Text("\(model.vault.contacts.count)") } label: { Label("Contacts", systemImage: "person.2") }
@@ -80,7 +88,7 @@ struct SettingsView: View {
                 model.set(\.showsTestnets, $0)
                 Task { await model.refresh() }
             })) { Label("Test networks", systemImage: "flask") }
-        } header: { header("Wallet") } footer: {
+        } header: { header("Connections and tokens") } footer: {
             Text("Test networks are for developers. Nothing on them has any value.").font(.allo(.footnote))
         }
     }
@@ -93,6 +101,15 @@ struct SettingsView: View {
             Toggle(isOn: Binding(get: { model.settings.hidesBalance }, set: { model.set(\.hidesBalance, $0) })) {
                 Label("Hide balances", systemImage: "eye.slash")
             }
+            Button { Task {
+                await model.browser.clearData()
+                Haptics.shared.press()
+                hasCleared = true
+            } } label: {
+                Label(hasCleared ? "Browsing data cleared" : "Clear browsing data", systemImage: hasCleared ? "checkmark" : "globe")
+            }
+            .foregroundStyle(Color.primary)
+            .disabled(hasCleared)
         } header: { header("Privacy") } footer: {
             Text(lockProblem?.detail ?? "The lock covers what's on screen. Your card and PIN are what protect your money.").font(.allo(.footnote))
         }
@@ -148,24 +165,26 @@ struct CardHealthView: View {
                     .aspectRatio(1.586, contentMode: .fit) // a bank card's proportions
                     .clipShape(.rect(cornerRadius: Metrics.panelRadius))
                 if let notice { Callout(notice) }
-                if let health { result(health) }
-                Button(isChecking ? "Looking for your card" : health == nil ? "Check card" : "Check again") { Task { await check() } }
-                    .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
-                    .disabled(isChecking)
-                Text("Checking reads how many wrong PINs the card has seen. It doesn't need your PIN and doesn't change anything.")
-                    .prose(.footnote).foregroundStyle(.secondary)
+                if !wallet.isWatched { check }
                 FactTable([
                     ("Address", .address(wallet.address)),
-                    ("Key slot", .text("\(wallet.keyNumber)")),
-                    ("Card design", .text(wallet.theme.capitalized)),
-                ])
+                ] + (wallet.isWatched ? [] : [("Key slot", .text("\(wallet.keyNumber)")), ("Card design", .text(wallet.theme.capitalized))]))
             }
             .padding(.horizontal, Metrics.page)
             .padding(.bottom, Metrics.section)
         }
-        .navigationTitle("Your card")
+        .navigationTitle(wallet.isWatched ? "Following" : "Your card")
         .navigationBarTitleDisplayMode(.inline)
         .animation(.spring(duration: 0.4, bounce: 0.15), value: health)
+    }
+
+    @ViewBuilder private var check: some View {
+        if let health { result(health) }
+        Button(isChecking ? "Looking for your card" : health == nil ? "Check card" : "Check again") { Task { await run() } }
+            .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
+            .disabled(isChecking)
+        Text("Checking reads how many wrong PINs the card has seen. It doesn't need your PIN and doesn't change anything.")
+            .prose(.footnote).foregroundStyle(.secondary)
     }
 
     @ViewBuilder private func result(_ health: CardHealth) -> some View {
@@ -179,7 +198,7 @@ struct CardHealthView: View {
         }
     }
 
-    private func check() async {
+    private func run() async {
         isChecking = true
         defer { isChecking = false }
         notice = nil
@@ -198,12 +217,19 @@ struct ConnectedAppsView: View {
 
     var body: some View {
         Group {
-            if !model.dapps.isAvailable {
+            if !model.dapps.isAvailable, model.vault.sites.isEmpty {
                 EmptyPage(art: .unknown, title: "Not in this build", detail: "This version of Matchhead was built without a WalletConnect project, so it can't connect to apps.")
-            } else if model.dapps.apps.isEmpty {
-                EmptyPage(art: .message, title: "No apps connected", detail: "In an app, choose WalletConnect and scan its code here.", action: ("Scan code", { model.sheet = .scanner }))
+            } else if model.dapps.apps.isEmpty, model.vault.sites.isEmpty {
+                EmptyPage(art: .message, title: "No apps connected", detail: "Open an app in Explore, or choose WalletConnect in one and scan its code here.", action: ("Scan code", { model.sheet = .scanner }))
             } else {
                 List {
+                    ForEach(model.vault.sites) { site in
+                        ListRow(title: site.host, subtitle: "\(model.vault.wallets.first { $0.key == site.address.lowercased() }?.displayName ?? site.address.shortAddress), in Explore", isLast: true) {
+                            SymbolIcon(symbol: "safari.fill", tint: model.theme.tint)
+                        }
+                        .swipeActions { Button("Disconnect", role: .destructive) { model.disallow(site) } }
+                        .contextMenu { Button("Disconnect", systemImage: "xmark", role: .destructive) { model.disallow(site) } }
+                    }
                     ForEach(model.dapps.apps) { app in
                         ListRow(title: app.name, subtitle: app.host, isLast: true) {
                             RemoteImage(url: app.icon) { SymbolIcon(symbol: "app.fill", tint: .gray) }.clipShape(.rect(cornerRadius: 12))

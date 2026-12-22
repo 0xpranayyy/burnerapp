@@ -10,6 +10,7 @@ import { broadcast, nameOf, prepareFreeUSDC, prepareRequest, prepareSend, receip
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { keccak256 } from 'viem';
 import { buildReview, type Context } from './review';
+import { read, simulate } from './simulate';
 import { parseSubject, type Format } from './subject';
 import { visibleText } from './typed-data';
 
@@ -71,7 +72,7 @@ const methods: Record<string, (args: any) => unknown> = {
 
   // Reading and sending. None of these can reach the card.
   configure({ indexerKey }: { indexerKey: string }) { setIndexerKey(indexerKey); return {}; },
-  portfolio, chart, history, collectibles, resolve, nameOf, prepareSend, prepareRequest, prepareFreeUSDC, relayFreeUSDC, broadcast, receipt,
+  portfolio, chart, history, collectibles, resolve, nameOf, prepareSend, prepareRequest, prepareFreeUSDC, relayFreeUSDC, broadcast, receipt, simulate, read,
   token: ({ chainId, address }: { chainId: number; address: string }) => {
     if (!isAddress(address, { strict: false })) throw new SignerError('INVALID', "That isn't an address.");
     return describe(networkOf(chainId), getAddress(address))

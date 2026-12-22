@@ -12,7 +12,7 @@ workflows:
   ios-test:
     name: Build and test
     instance_type: mac_mini_m2
-    max_build_duration: 30
+    max_build_duration: 40
     environment:
       groups:
         - appstore_credentials
@@ -55,7 +55,12 @@ workflows:
           snap receive 20 $A TOUR_SHEET=receive TOUR_THEME=koi
           snap themes 20 $A TOUR_SHEET=themes TOUR_THEME=tulip
           snap send 22 $A TOUR_SHEET=send
+          snap amount 24 $A TOUR_SHEET=amount
           snap review 22 $A TOUR_SHEET=review
+          snap preview 30 $A TOUR_SHEET=preview
+          snap wallets 20 $A TOUR_SHEET=wallets
+          snap explore 12 $A TOUR_TAB=explore
+          snap browser 30 $A TOUR_TAB=explore TOUR_PAGE=app.uniswap.org
           xcrun simctl ui "$DEVICE" appearance dark
           snap dark-wallet 20 $A TOUR_THEME=foxglove
           snap dark-activity 12 $A TOUR_TAB=activity

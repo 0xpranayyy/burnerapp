@@ -6,7 +6,7 @@ struct ThemePicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var shown: Theme.ID?
 
-    private var theme: Theme { Theme.named(shown ?? model.settings.theme) }
+    private var theme: Theme { Theme.named(shown ?? model.theme.id) }
 
     var body: some View {
         NavigationStack {
@@ -40,7 +40,7 @@ struct ThemePicker: View {
                 .accessibilityHidden(true)
 
                 Button(theme == model.theme ? "Using \(theme.name)" : "Use \(theme.name)") {
-                    model.set(\.theme, theme.id)
+                    model.use(theme)
                     Haptics.shared.flare()
                     dismiss()
                 }

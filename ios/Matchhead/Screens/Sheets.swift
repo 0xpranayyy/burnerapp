@@ -127,7 +127,7 @@ struct ProposalView: View {
     }
 
     private func connect() async {
-        guard let wallet = model.wallet else { return }
+        guard let wallet = model.card else { return }
         isConnecting = true
         defer { isConnecting = false }
         do {

@@ -89,6 +89,9 @@ struct RootView: View {
             case .addToken: AddTokenView()
             case .send(let draft): SendView(draft: draft)
             case .proposal(let proposal): ProposalView(proposal: proposal)
+            case .wallets: WalletsView()
+            case .watch: WatchView()
+            case .site(let knock): SiteView(knock: knock)
             }
         }
         .fullScreenCover(item: Binding(get: { model.approval }, set: { if $0 == nil { model.closeApproval() } })) { ApprovalView(approval: $0) }

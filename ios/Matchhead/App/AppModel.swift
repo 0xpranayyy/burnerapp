@@ -7,6 +7,8 @@ struct SendDraft: Identifiable, Equatable {
     var to = ""
     var asset: Asset?
     var item: Collectible?
+    /// Already known, so there's nothing to type.
+    var amount: String?
 }
 
 @MainActor
@@ -14,9 +16,10 @@ struct SendDraft: Identifiable, Equatable {
 final class AppModel {
     /// Everything that slides up from the bottom goes through here, so a request can always clear the way for itself.
     enum Sheet: Identifiable, Equatable {
-        case scanner, receive, themes, addToken
+        case scanner, receive, themes, addToken, wallets, watch
         case send(SendDraft)
         case proposal(Dapps.Proposal)
+        case site(Browser.Knock)
 
         var id: String {
             switch self {
@@ -24,8 +27,11 @@ final class AppModel {
             case .receive: "receive"
             case .themes: "themes"
             case .addToken: "addToken"
+            case .wallets: "wallets"
+            case .watch: "watch"
             case .send(let draft): draft.id.uuidString
             case .proposal(let proposal): proposal.id
+            case .site(let knock): knock.id.uuidString
             }
         }
     }
@@ -43,15 +49,22 @@ final class AppModel {
     let reader: CardReader
     let holdings: Holdings
     let dapps: Dapps
+    /// Kept here so a page is still open when you come back to it.
+    @ObservationIgnored private(set) lazy var browser = Browser(app: self)
     private let store: VaultStore
     /// App requests that arrived while another was on screen.
     private var waiting: [AppRequest] = []
 
+    /// The wallet on screen: a card, or an address being followed.
     var wallet: Wallet? { vault.wallet }
+    /// The wallet on screen, if there's a card that can sign for it.
+    var card: Wallet? { wallet.flatMap { $0.isWatched ? nil : $0 } }
     var settings: Settings { vault.settings }
     /// The colour of the card in your hand.
     var palette: Palette { .of(wallet) }
-    var theme: Theme { .named(vault.settings.theme) }
+    var theme: Theme { theme(for: wallet) }
+    /// Every wallet can have a garden of its own.
+    func theme(for wallet: Wallet?) -> Theme { .named(wallet.flatMap { vault.themes[$0.key] } ?? vault.settings.theme) }
 
     var networks: [Network] { Network.main + (settings.showsTestnets ? Network.test : []) }
 
@@ -62,8 +75,7 @@ final class AppModel {
         vault = store.load()
         holdings = Holdings(engine: engine)
         dapps = Dapps(engine: engine)
-        holdings.portfolio = vault.portfolio
-        holdings.updated = vault.portfolioDate
+        restore()
         dapps.onRequest = { [weak self] in self?.receive($0) }
         dapps.onProposal = { [weak self] in self?.show($0) }
         dapps.start()
@@ -86,7 +98,7 @@ final class AppModel {
                 prompt: "Hold your Burner against the top of your iPhone.", success: "Connected"
             ) { try await engine.connect(over: $0) }
             await reader.dismissed()
-            await use(wallet)
+            use(wallet)
             Haptics.shared.ignite()
             return true
         } catch {
@@ -96,34 +108,71 @@ final class AppModel {
         }
     }
 
-    private func use(_ wallet: Wallet) async {
-        let isNew = wallet.address != self.wallet?.address
-        update {
-            $0.wallet = wallet
-            if isNew {
-                $0.portfolio = nil
-                $0.portfolioDate = nil
+    private func use(_ wallet: Wallet) {
+        update { vault in
+            if let index = vault.wallets.firstIndex(where: { $0.key == wallet.key }) {
+                vault.wallets[index] = wallet // its name may have changed, or it was only being followed until now
+            } else {
+                // Give each new wallet a look that isn't taken, so they're easy to tell apart.
+                let taken = Set(vault.wallets.map { vault.themes[$0.key] ?? vault.settings.theme })
+                if !vault.wallets.isEmpty, let free = Theme.all.first(where: { !taken.contains($0.id) }) { vault.themes[wallet.key] = free.id }
+                vault.wallets.append(wallet)
             }
         }
-        guard isNew else { return }
-        holdings.clear()
-        await dapps.disconnectAll() // they were connected to the other card
+        select(wallet)
+    }
+
+    /// Shows a different wallet. Nothing is connected or signed by looking.
+    func select(_ wallet: Wallet) {
+        let isSame = wallet.key == self.wallet?.key
+        update { $0.wallet = wallet }
+        guard !isSame else { return }
+        notice = nil
+        restore()
+        browser.walletChanged()
         Task { await refresh() }
     }
 
-    func forgetCard() async {
-        notice = nil
-        update {
-            $0.wallet = nil
-            $0.portfolio = nil
-            $0.portfolioDate = nil
-        }
+    /// Starts from the last balances we saw for this wallet.
+    private func restore() {
         holdings.clear()
-        await dapps.disconnectAll()
+        guard let saved = wallet.flatMap({ vault.snapshots[$0.key] }) else { return }
+        (holdings.portfolio, holdings.updated) = (saved.portfolio, saved.date)
+    }
+
+    func watch(_ address: String, name: String?) {
+        if let known = vault.wallets.first(where: { $0.key == address.lowercased() }) { return select(known) }
+        use(.watching(address, name: name))
+    }
+
+    func forget(_ wallet: Wallet) async {
+        notice = nil
+        let wasShown = wallet.key == self.wallet?.key
+        update {
+            $0.wallets.removeAll { $0.key == wallet.key }
+            $0.snapshots[wallet.key] = nil
+            $0.themes[wallet.key] = nil
+            $0.sites.removeAll { $0.address.lowercased() == wallet.key }
+            if wasShown { $0.wallet = $0.wallets.first }
+        }
+        if wasShown {
+            restore()
+            browser.walletChanged()
+            Task { await refresh() }
+        }
+        await dapps.disconnectAll(from: wallet.address)
+    }
+
+    func use(_ theme: Theme) {
+        update {
+            // The first choice is also the starting point for later wallets.
+            if $0.wallets.count < 2 { $0.settings.theme = theme.id }
+            if let wallet = $0.wallet { $0.themes[wallet.key] = theme.id }
+        }
     }
 
     func checkCard() async throws -> CardHealth {
-        guard let wallet else { throw SignerError(.wrongCard) }
+        guard let wallet = card else { throw SignerError(.wrongCard) }
         let engine = engine
         do {
             let health = try await reader.withCard(
@@ -144,12 +193,9 @@ final class AppModel {
         async let balances: Void = holdings.refresh(wallet.address, networks: networks.map(\.id), added: vault.addedTokens)
         async let outcomes: Void = checkPending()
         _ = await (balances, outcomes)
-        guard self.wallet?.address == wallet.address, let portfolio = holdings.portfolio, holdings.updated != vault.portfolioDate else { return }
-        let date = holdings.updated
-        update {
-            $0.portfolio = portfolio
-            $0.portfolioDate = date
-        }
+        guard self.wallet?.address == wallet.address, let portfolio = holdings.portfolio, let date = holdings.updated,
+              date != vault.snapshots[wallet.key]?.date else { return }
+        update { $0.snapshots[wallet.key] = Snapshot(portfolio: portfolio, date: date) }
     }
 
     func refreshIfStale() async {
@@ -157,7 +203,7 @@ final class AppModel {
     }
 
     /// Transactions that were still on their way last time we looked.
-    private func checkPending() async {
+    func checkPending() async {
         for item in vault.activity where item.outcome == .pending {
             guard let hash = item.hash, let chainId = item.chainId,
                   let outcome = try? await engine.outcome(of: hash, chainId: chainId), outcome != .pending else { continue }
@@ -184,7 +230,7 @@ final class AppModel {
         }
         if let recipient = Links.recipient(in: text) {
             await clearSheet()
-            guard wallet != nil else { return notice = Notice("Connect your Burner first", "Then you can send to \(recipient.shortAddress).") }
+            guard card != nil else { return notice = needsCard("Then you can send to \(recipient.shortAddress).") }
             sheet = .send(SendDraft(to: recipient))
             return
         }
@@ -210,7 +256,7 @@ final class AppModel {
     }
 
     private func present(_ request: SigningRequest) async throws {
-        let review = try await engine.review(request.json, format: request.format, context: request.context, wallet: wallet?.address)
+        let review = try await engine.review(request.json, format: request.format, context: request.context, wallet: card?.address)
         guard approval == nil else { return }
         await clearSheet()
         approval = ApprovalModel(app: self, request: request, review: review)
@@ -244,8 +290,21 @@ final class AppModel {
     // MARK: Apps
 
     private func pair(_ uri: String) async {
-        guard wallet != nil else { return notice = Notice("Connect your Burner first", "Then open the app's code again.") }
+        guard card != nil else { return notice = needsCard("Then open the app's code again.") }
         await working { try await self.dapps.pair(uri) }
+    }
+
+    private func needsCard(_ next: String) -> Notice {
+        wallet == nil
+            ? Notice("Connect your Burner first", next)
+            : Notice("You're only following this wallet", "Switch to one of your cards first. \(next)")
+    }
+
+    /// A page in the browser wants to see an address.
+    func show(_ knock: Browser.Knock) {
+        guard approval == nil, sheet == nil, card != nil else { return knock.answer(false) }
+        sheet = .site(knock)
+        Haptics.shared.tick()
     }
 
     private func show(_ proposal: Dapps.Proposal) {
@@ -257,12 +316,15 @@ final class AppModel {
         }
     }
 
-    private func receive(_ app: AppRequest) {
-        guard let wallet else {
+    func receive(_ app: AppRequest) {
+        guard approval == nil, !isOpening else { return waiting.append(app) }
+        // Apps stay connected to the wallet they met, so show that one. The review names it.
+        if let asked = AppRequestReader.signer(app)?.lowercased(), asked != card?.key,
+           let other = vault.wallets.first(where: { $0.key == asked && !$0.isWatched }) { select(other) }
+        guard let wallet = card else {
             Task { try? await app.answer(.declined) }
             return
         }
-        guard approval == nil, !isOpening else { return waiting.append(app) }
         Task {
             await working {
                 do {
@@ -329,6 +391,18 @@ final class AppModel {
 
     func set<T>(_ setting: WritableKeyPath<Settings, T>, _ value: T) { update { $0.settings[keyPath: setting] = value } }
 
+    /// The page may see this wallet's address from now on.
+    func allow(_ site: Site) {
+        update {
+            $0.sites.removeAll { $0.id == site.id }
+            $0.sites.append(site)
+        }
+    }
+    func disallow(_ site: Site) {
+        update { $0.sites.removeAll { $0.id == site.id } }
+        browser.walletChanged()
+    }
+
     func hide(_ asset: Asset) { update { $0.hiddenAssets.insert(asset.id) } }
     func unhide(_ asset: Asset) { update { $0.hiddenAssets.remove(asset.id) } }
 
@@ -349,7 +423,8 @@ final class AppModel {
 
     /// A name for an address: yours, then nothing. We never guess.
     func name(for address: String) -> String? {
-        if address.lowercased() == wallet?.address.lowercased() { return "You" }
+        if address.lowercased() == wallet?.key { return "You" }
+        if let mine = vault.wallets.first(where: { $0.key == address.lowercased() }), !mine.isWatched || mine.name != nil { return mine.displayName }
         return vault.contacts.first { $0.address.lowercased() == address.lowercased() }?.name
     }
 

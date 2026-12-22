@@ -24,9 +24,11 @@ struct AssetView: View {
                 header
                 if asset.price != nil { priceChart }
                 VStack(spacing: 12) {
-                    Button { model.sheet = .send(SendDraft(asset: current)) } label: { Label("Send", systemImage: "arrow.up") }
-                        .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
-                        .disabled(current.isEmpty)
+                    if model.card != nil {
+                        Button { model.sheet = .send(SendDraft(asset: current)) } label: { Label("Send", systemImage: "arrow.up") }
+                            .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
+                            .disabled(current.isEmpty)
+                    }
                     Button("Receive") { model.sheet = .receive }.buttonStyle(QuietButtonStyle())
                 }
                 facts

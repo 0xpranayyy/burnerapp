@@ -46,6 +46,7 @@ private struct ReviewStep: View {
             if let notice = approval.notice { Callout(notice) }
             if let trust { Callout(trust) }
             warnings(.danger)
+            ForecastPanel(forecast: approval.forecast)
             VStack(spacing: Metrics.pair) {
                 FactTable(facts)
                 if let date = review.expiryDate, date > .now, date.timeIntervalSinceNow <= ExpiryBar.window { ExpiryBar(date: date) }
@@ -54,6 +55,8 @@ private struct ReviewStep: View {
             if !review.dangers.isEmpty { acknowledgement }
         }
         .safeAreaBar(edge: .bottom) { deck }
+        .animation(.spring(duration: 0.45, bounce: 0.12), value: approval.forecast)
+        .task(id: approval.wallet?.address) { await approval.look() }
         .sheet(isPresented: $isShowingDetails) { RawDetails(review: review, json: approval.request.json) }
     }
 
@@ -106,6 +109,7 @@ private struct ReviewStep: View {
         }
         for amount in review.amounts where amount.symbol == nil { rows.append(("Token contract", .address(amount.token))) }
         if review.kind == .unknown, let contract = review.contract { rows.append(("Contract", .address(contract))) }
+        if let signer = approval.signer { rows.append(("From", .text(signer.displayName))) }
         if let chain = review.chain { rows.append(("Network", .text(chain.name ?? chain.label))) }
         if let fee = review.fee { rows.append(("Network fee, at most", .text("\(Figures.amount(fee.text)) \(fee.symbol)"))) }
         if let date = review.expiryDate, date.timeIntervalSinceNow > ExpiryBar.window {
@@ -143,6 +147,59 @@ private struct ReviewStep: View {
         .foregroundStyle(.white)
         .padding(.horizontal, Metrics.stage)
         .padding(.vertical, 8)
+    }
+}
+
+/// What a dry run says will leave and arrive.
+private struct ForecastPanel: View {
+    let forecast: ApprovalModel.Forecast
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        switch forecast {
+        case .none: EmptyView()
+        case .looking:
+            panel { HStack(spacing: 10) { ProgressView().tint(.white); Text("Trying it out first…").font(.allo(.body, .medium)) } }
+        case .unavailable:
+            panel { Text("We couldn't preview what this moves. Read the details closely.").prose(.subheadline) }
+        case .ready(let preview) where !preview.succeeds:
+            Callout(Notice("It failed when we tried it", "Nothing would move, but you'd still pay the network fee."))
+        case .ready(let preview):
+            panel {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("What should change").font(.allo(.subheadline, .semibold)).opacity(0.85)
+                    if preview.isEmpty { Text("Nothing leaves or arrives.").font(.allo(.body, .semibold)) }
+                    ForEach(preview.sent, id: \.self) { line("Leaves", $0.text, "arrow.up", Color(hex: 0xFFB59B), isKnown: $0.isKnown) }
+                    ForEach(preview.received, id: \.self) { line("Arrives", $0.text, "arrow.down", Color(hex: 0xB5FFC6), isKnown: $0.isKnown) }
+                    ForEach(preview.permissions, id: \.self) { permission in
+                        let who = model.name(for: permission.spender) ?? permission.spender.shortAddress
+                        line("\(who) can take", "\(permission.amount.map(Figures.amount) ?? "Unlimited") \(permission.symbol)", "key.fill", Color(hex: 0xFFD85C), isKnown: permission.isKnown)
+                    }
+                    Text("An estimate. Prices and balances can move before it goes through.").prose(.footnote).opacity(0.75)
+                }
+            }
+        }
+    }
+
+    private func panel(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Metrics.block)
+            .background(.white.opacity(0.14), in: .rect(cornerRadius: Metrics.panelRadius))
+    }
+
+    private func line(_ what: String, _ amount: String, _ symbol: String, _ tint: Color, isKnown: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 13, weight: .heavy)).foregroundStyle(Color.ink)
+                .frame(width: 30, height: 30).background(tint, in: .circle).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(what).font(.allo(.footnote, .medium)).opacity(0.85)
+                Text(amount).font(.allo(.title3, .bold)).monospacedDigit()
+                // Anyone can name a token USDC, and an unknown one could claim to have arrived.
+                if !isKnown { Text("Not a token we can vouch for").font(.allo(.footnote)).opacity(0.75) }
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

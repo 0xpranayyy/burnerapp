@@ -4,6 +4,9 @@ struct WalletView: View {
     @Binding var place: HomeView.Place
     @Environment(AppModel.self) private var model
     @State private var showsUnlisted = false
+    @State private var showsSmall = false
+    /// Tokens opened up to show each network.
+    @State private var opened: Set<String> = []
     @ScaledMetric(relativeTo: .largeTitle) private var balanceSize = 54.0
 
     private let sceneHeight: CGFloat = 470
@@ -21,12 +24,21 @@ struct WalletView: View {
     private var tests: [Asset] { assets.filter { $0.isListed && Network.test.map(\.id).contains($0.chainId) } }
     private var unlisted: [Asset] { assets.filter { !$0.isListed && !$0.isEmpty } }
 
+    private var holdings: [Holding] { Holding.combine(listed) }
+    /// Anything worth less than a dollar waits below, unless there's nothing else to see.
+    private var main: [Holding] {
+        let large = holdings.filter { !$0.isSmall }
+        return large.isEmpty ? holdings : large
+    }
+    private var small: [Holding] { holdings.contains { !$0.isSmall } ? holdings.filter(\.isSmall) : [] }
+
     private var total: Double { listed.compactMap(\.value).reduce(0, +) }
-    private var change: Double? {
-        let moving = listed.filter { $0.change != nil && $0.value != nil }
+    private var change: (money: Double, percent: Double)? {
+        let moving = listed.filter { ($0.change ?? -100) > -100 && $0.value != nil }
         let before = moving.reduce(0) { $0 + $1.value! / (1 + $1.change! / 100) }
         guard before > 0 else { return nil }
-        return (moving.reduce(0) { $0 + $1.value! } / before - 1) * 100
+        let now = moving.reduce(0) { $0 + $1.value! }
+        return (now - before, (now / before - 1) * 100)
     }
 
     var body: some View {
@@ -80,10 +92,19 @@ struct WalletView: View {
     @ViewBuilder private var summary: some View {
         VStack(spacing: 6) {
             if let wallet = model.wallet {
-                HStack(spacing: 8) {
-                    Text(wallet.displayName).font(.allo(.body, .semibold)).lineLimit(1)
-                    Text(wallet.address.shortAddress).font(.allo(.subheadline, .medium)).opacity(0.75)
+                Button { model.sheet = .wallets } label: {
+                    HStack(spacing: 7) {
+                        if wallet.isWatched { Image(systemName: "eye.fill").font(.system(size: 13, weight: .semibold)).accessibilityLabel("Following") }
+                        Text(wallet.displayName).font(.allo(.body, .semibold)).lineLimit(1)
+                        if wallet.name != nil { Text(wallet.address.shortAddress).font(.allo(.subheadline, .medium)).opacity(0.75) }
+                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).opacity(0.75)
+                    }
+                    .padding(.horizontal, Metrics.block)
+                    .frame(minHeight: 44)
+                    .contentShape(.capsule)
                 }
+                .buttonStyle(PressStyle())
+                .accessibilityHint("Shows all your wallets")
                 Button { model.set(\.hidesBalance, !model.settings.hidesBalance) } label: {
                     Text(balance)
                         .redacted(reason: isWaiting ? .placeholder : [])
@@ -125,7 +146,13 @@ struct WalletView: View {
             } else if model.settings.hidesBalance {
                 Text("Hidden").opacity(0.75)
             } else if let change {
-                Text("\(Figures.percent(change)) today")
+                // Colour alone would vanish against some of the scenes, so the arrow says it too.
+                Label("\(Figures.money(abs(change.money)))  \(Figures.percent(change.percent))", systemImage: change.money < 0 ? "arrow.down.right" : "arrow.up.right")
+                    .monospacedDigit()
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 30)
+                    .background(theme.inkColor.opacity(0.1), in: .capsule)
+                    .accessibilityLabel("\(change.money < 0 ? "Down" : "Up") \(Figures.money(abs(change.money))) today")
             } else {
                 Text(" ")
             }
@@ -162,8 +189,10 @@ struct WalletView: View {
         } else {
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
-                    Button { model.sheet = .send(SendDraft()) } label: { Label("Send", systemImage: "arrow.up") }
-                        .buttonStyle(PrimaryButtonStyle(palette: theme.button))
+                    if model.card != nil {
+                        Button { model.sheet = .send(SendDraft()) } label: { Label("Send", systemImage: "arrow.up") }
+                            .buttonStyle(PrimaryButtonStyle(palette: theme.button))
+                    }
                     Button { model.sheet = .receive } label: { Label("Receive", systemImage: "arrow.down") }
                         .buttonStyle(PrimaryButtonStyle(palette: Palette(
                             top: .clear, base: Color(uiColor: .label), accent: Color(uiColor: .secondarySystemBackground)
@@ -189,7 +218,19 @@ struct WalletView: View {
                     Text("Nothing here yet. Tap Receive to add your first ETH or USDC.")
                         .prose(.subheadline).foregroundStyle(.secondary).padding(.bottom, 8)
                 }
-                rows(listed)
+                grouped(main)
+            }
+            if !small.isEmpty {
+                DisclosureGroup(isExpanded: $showsSmall) { grouped(small) } label: {
+                    HStack {
+                        Text("\(small.count) under $1").font(.allo(.body, .semibold)).foregroundStyle(Color.primary)
+                        Spacer()
+                        if !model.settings.hidesBalance {
+                            Text(Figures.money(small.compactMap(\.value).reduce(0, +))).font(.allo(.subheadline)).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                    }
+                }
+                .tint(.secondary)
             }
             if !tests.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
@@ -210,13 +251,33 @@ struct WalletView: View {
         }
     }
 
-    private func rows(_ assets: [Asset]) -> some View {
+    private func grouped(_ holdings: [Holding]) -> some View {
+        LazyVStack(spacing: 0) {
+            ForEach(holdings) { holding in
+                let isLast = holding.id == holdings.last?.id
+                if holding.assets.count == 1 { rows(holding.assets, isLast: isLast) } else {
+                    let isOpen = opened.contains(holding.id)
+                    Button {
+                        withAnimation(.spring(duration: 0.35, bounce: 0.12)) { opened.formSymmetricDifference([holding.id]) }
+                    } label: { HoldingRow(holding: holding, isOpen: isOpen, isHidden: model.settings.hidesBalance, isLast: isLast && !isOpen) }
+                        .buttonStyle(.plain)
+                        .accessibilityValue(isOpen ? "Open" : "Closed")
+                        .accessibilityHint("Shows it on each network")
+                    if isOpen { rows(holding.assets, isLast: isLast).padding(.leading, 20).transition(.opacity.combined(with: .move(edge: .top))) }
+                }
+            }
+        }
+        .clipped()
+        .sensoryFeedback(.selection, trigger: opened)
+    }
+
+    private func rows(_ assets: [Asset], isLast: Bool = true) -> some View {
         LazyVStack(spacing: 0) {
             ForEach(assets) { asset in
-                NavigationLink(value: asset) { AssetRow(asset: asset, isHidden: model.settings.hidesBalance, isLast: asset.id == assets.last?.id) }
+                NavigationLink(value: asset) { AssetRow(asset: asset, isHidden: model.settings.hidesBalance, isLast: isLast && asset.id == assets.last?.id) }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        if !asset.isEmpty { Button("Send", systemImage: "arrow.up") { model.sheet = .send(SendDraft(asset: asset)) } }
+                        if !asset.isEmpty, model.card != nil { Button("Send", systemImage: "arrow.up") { model.sheet = .send(SendDraft(asset: asset)) } }
                         if asset.address != nil { Button("Hide", systemImage: "eye.slash") { model.hide(asset) } }
                     }
             }
@@ -233,6 +294,68 @@ struct WalletView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Loading balances")
+    }
+}
+
+/// One token, wherever it is. The same money on three networks reads as one line.
+struct Holding: Identifiable {
+    let assets: [Asset]
+    var id: String { assets[0].id }
+    var symbol: String { assets[0].symbol }
+    var value: Double? {
+        let values = assets.compactMap(\.value)
+        return values.isEmpty ? nil : values.reduce(0, +)
+    }
+    var isSmall: Bool { value.map { $0 < 1 } ?? false }
+
+    /// Matching names aren't enough, because different tokens share them. The price has to agree as well.
+    static func combine(_ assets: [Asset]) -> [Holding] {
+        var groups: [[Asset]] = []
+        for asset in assets {
+            let match = groups.firstIndex { group in
+                guard group[0].symbol == asset.symbol, !group.contains(where: { $0.chainId == asset.chainId }),
+                      let a = group[0].price, let b = asset.price, a > 0 else { return false }
+                return abs(b / a - 1) < 0.03
+            }
+            if let match { groups[match].append(asset) } else { groups.append([asset]) }
+        }
+        return groups.map(Holding.init).sorted { ($0.value ?? -1) > ($1.value ?? -1) }
+    }
+
+    /// Added up exactly, not from rounded figures.
+    var amount: String {
+        let sum = assets.compactMap { Decimal(string: $0.amount, locale: Locale(identifier: "en_US_POSIX")) }.reduce(0, +)
+        return "\(sum)"
+    }
+}
+
+private struct HoldingRow: View {
+    let holding: Holding
+    let isOpen: Bool
+    let isHidden: Bool
+    let isLast: Bool
+
+    var body: some View {
+        let networks = "\(holding.assets.count) networks"
+        ListRow(
+            title: holding.symbol,
+            subtitle: isHidden ? networks : "\(Figures.amount(holding.amount)) on \(networks)",
+            value: isHidden ? "••••" : holding.value.map(Figures.money),
+            detail: holding.assets[0].change.map(Figures.percent),
+            detailColor: (holding.assets[0].change ?? 0) < 0 ? Color(uiColor: .systemRed) : Color(uiColor: .systemGreen),
+            isLast: isLast
+        ) {
+            TokenIcon(symbol: holding.symbol, url: holding.assets[0].icon)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .heavy)).foregroundStyle(Color(uiColor: .systemBackground))
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .frame(width: 18, height: 18)
+                        .background(Color(uiColor: .label), in: .circle)
+                        .overlay { Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 1.5) }
+                        .offset(x: 3, y: 3)
+                }
+        }
     }
 }
 

@@ -12,6 +12,8 @@ final class Dapps {
         let icon: URL?
         let expires: Date
         let chains: [Int]
+        /// The wallet it was connected to.
+        let address: String?
     }
 
     struct Proposal: Identifiable, Equatable {
@@ -52,7 +54,9 @@ final class Dapps {
     func approve(_ proposal: Proposal, address: String) async throws { try await link?.approve(proposal.id, address: address) }
     func reject(_ proposal: Proposal) async { try? await link?.reject(proposal.id) }
     func disconnect(_ app: App) async { try? await link?.disconnect(app.id) }
-    func disconnectAll() async { for app in apps { await disconnect(app) } }
+    func disconnectAll(from address: String) async {
+        for app in apps where app.address?.lowercased() == address.lowercased() { await disconnect(app) }
+    }
 }
 
 @MainActor

@@ -15,7 +15,20 @@ enum ScreenshotTour {
         let store = VaultStore(directory: .temporaryDirectory.appending(path: UUID().uuidString))
         var vault = Vault()
         vault.hasOnboarded = environment["TOUR_ONBOARDING"] == nil
-        if !address.isEmpty { vault.wallet = Wallet(address: address, keyNumber: 8, publicKey: "", name: "Juniper", theme: "jade") }
+        if !address.isEmpty {
+            let card = Wallet(address: address, keyNumber: 8, publicKey: "", name: "Juniper", theme: "jade")
+            vault.wallet = card
+            vault.wallets = [card]
+            // Real public addresses, so every figure is a live one.
+            if environment["TOUR_SHEET"] == "wallets" {
+                let more = [
+                    Wallet(address: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", keyNumber: 8, publicKey: "", name: "Sorrel", theme: "cherry"),
+                    Wallet.watching("0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", name: nil),
+                ]
+                vault.wallets += more
+                for (wallet, theme) in zip(more, ["koi", "moonflower"]) { vault.themes[wallet.key] = theme }
+            }
+        }
         vault.settings.theme = environment["TOUR_THEME"] ?? vault.settings.theme
         try? store.save(vault)
         return store
@@ -46,10 +59,20 @@ enum ScreenshotTour {
             while model.holdings.history == nil, model.holdings.historyProblem == nil { try? await Task.sleep(for: .milliseconds(100)) }
             note("  history: \(model.holdings.history?.count ?? 0) found, missing \(model.holdings.missingHistory)")
         }
+        if let page = environment["TOUR_PAGE"] { model.browser.open(page) }
         guard let sheet = environment["TOUR_SHEET"] else { return }
         while model.holdings.portfolio == nil, model.holdings.problem == nil { try? await Task.sleep(for: .milliseconds(200)) }
         switch sheet {
         case "receive": model.sheet = .receive
+        case "wallets": model.sheet = .wallets
+        case "amount": model.sheet = .send(SendDraft(to: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", amount: "12.5"))
+        case "preview":
+            // Wrapping a little ETH, as an app would ask for it.
+            guard let wallet = model.wallet else { return }
+            let call = #"[{"from":"\#(wallet.address)","to":"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2","value":"0x38d7ea4c68000","data":"0xd0e30db0"}]"#
+            model.receive(AppRequest(
+                id: "tour", name: "app.uniswap.org", host: "app.uniswap.org", trust: .verified, method: "eth_sendTransaction", params: call, chainId: 1
+            ) { _ in })
         case "themes": model.sheet = .themes
         case "send": model.sheet = .send(SendDraft(to: "vitalik.eth"))
         case "review":

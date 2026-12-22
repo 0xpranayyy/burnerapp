@@ -1,7 +1,7 @@
 # Matchhead
 
 A native iOS wallet for [Burner](https://docs.burner.pro) cards. See balances, activity and collectibles, send and receive,
-and connect to apps through WalletConnect. The key never leaves the card: every approval is explained in plain words, then needs
+connect to apps through WalletConnect or the built-in browser, and follow wallets you don't have the card for. The key never leaves the card: every approval is explained in plain words, then needs
 your PIN and a tap.
 
 Matchhead isn't affiliated with Burner or Arx.
@@ -72,6 +72,9 @@ After changing `signer/`, run `npm test` there. It rebuilds the bundles that the
 ### Safety rules in the code
 
 - One parser produces both what you see and what gets signed. Fields that would be shown but not signed are refused.
+- Web pages are https only, see an address only after you allow it, and can read the network but not send. Anything they want signed goes
+  through the same review, PIN and tap. Only the page itself can ask, never a frame inside it.
+- "What should change" is a dry run on the network, and is labelled as an estimate. Tokens we don't recognise are marked.
 - The card is only ever asked to sign the digest you reviewed.
 - Before the PIN is used, the app checks that it's the connected card, that it isn't locked, and that it has fewer than
   5 recorded failures. A failed PIN is never retried.
