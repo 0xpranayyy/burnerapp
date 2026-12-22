@@ -204,7 +204,10 @@ final class AppModel {
         isBusy = true
         isOpening = true
         defer { (isBusy, isOpening) = (false, false) }
-        do { try await work() } catch { show(error) }
+        do { try await work() } catch {
+            show(error)
+            Task { openNext() }
+        }
     }
 
     private func present(_ request: SigningRequest) async throws {
@@ -226,7 +229,12 @@ final class AppModel {
         guard let closing = approval else { return }
         approval = nil
         if closing.result == nil, let app = closing.request.app { Task { try? await app.answer(.declined) } }
-        guard !waiting.isEmpty else { return }
+        openNext()
+    }
+
+    /// Requests that arrived while something else was open take their turn.
+    private func openNext() {
+        guard approval == nil, !waiting.isEmpty else { return }
         let next = waiting.removeFirst()
         Task {
             try? await Task.sleep(for: .milliseconds(450))

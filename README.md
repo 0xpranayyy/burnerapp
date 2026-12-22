@@ -1,25 +1,32 @@
 # Matchhead
 
-A native iOS app for approving wallet requests with a [Burner](https://docs.burner.pro) card.
-It opens an EIP-712 request, explains it in plain words, asks for your PIN and a tap, then verifies the signature.
+A native iOS wallet for [Burner](https://docs.burner.pro) cards. See balances, activity and collectibles, send and receive,
+and connect to apps through WalletConnect. The key never leaves the card: every approval is explained in plain words, then needs
+your PIN and a tap.
 
 Matchhead isn't affiliated with Burner or Arx.
 
-![Layout study for the main screens](design/preview.png)
-
-_This is a layout study made in HTML from the app's measurements, not a screenshot of the app._
-
-`design/onboarding.html` is a touchable study of the onboarding: open it in a browser and strike the match. It uses the app's art, positions and timings, but browsers can't play the haptics.
+`design/themes/preview.html` shows the animated themes in a browser, and `design/onboarding.html` is a touchable study of the onboarding.
 
 ## Status
 
-Not yet run on an iPhone or with a real Burner. Do both, with a card that holds no funds, before trusting it.
+Sending, app connections and gas-free USDC haven't been tried with real money or a real card. Start with a card that holds little.
 
 | Checked | How |
 | --- | --- |
-| Request review, signing, PIN and wrong-card handling | 22 tests of the shipped JavaScript against a **simulated** card written from libHaLo's encoder |
-| Server: one-time requests, wrong signer, altered data | 4 tests |
-| Swift code | Type-checked on Linux against hand-written stand-ins for Apple's frameworks, **not** built with Xcode |
+| Reviewing, signing, wrong PINs and cards, sending, history, spam | Tests of the shipped JavaScript against a **simulated** card and made-up network replies (`npm test` in `signer/`) |
+| Balances, prices, names, history | `npm run live` in `signer/`, read-only, against the real networks |
+| Server: one-time requests, wrong signer, altered data | `npm test` in `server/` |
+| The app | Built, tested and photographed in the Simulator by the `ios-test` workflow in `codemagic.yaml` |
+
+### Keys
+
+Set these as build settings, or in Codemagic's `appstore_credentials` group. Neither goes in the repository.
+
+| Name | What it turns on | Without it |
+| --- | --- | --- |
+| `WALLETCONNECT_PROJECT_ID` | Connecting to apps | The app says connections aren't available |
+| `BLOCKSCOUT_API_KEY` | History and collectibles on Ethereum, Base and Arbitrum | Only Optimism and the test networks have them |
 
 ## Run it
 
@@ -30,7 +37,7 @@ You need Xcode 26, and for real taps an iPhone on iOS 26 and a paid Apple Develo
 3. Run. In the Simulator, a pretend card answers instead of NFC. Its PIN is `123456`.
 4. Press ⌘U to run the Swift tests.
 
-First test with a real card: connect it, then approve the practice "sign-in message". A wrong PIN counts against the
+First test with a real card: connect it, then check it in Settings, then send a small amount on a test network. A wrong PIN counts against the
 card, and 20 in a row lock it permanently.
 
 ### Send a request from your own server

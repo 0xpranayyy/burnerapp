@@ -418,6 +418,7 @@ private struct DoneStep: View {
             case .sent: return "Usually a few seconds. You can close this: we'll keep track of it in Activity."
             case .confirmed: return approval.request.app.map { "Confirmed. You can go back to \($0.name)." } ?? "Confirmed by the network."
             case .reverted: return "The network turned it down, so nothing moved except the fee."
+            case .failed where approval.result?.delivered == true: return "The transaction was sent, but the app doesn't know yet."
             case .failed: return "It's approved but hasn't been sent. Sending again is safe: it can only happen once."
             }
         }

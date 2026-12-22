@@ -135,7 +135,8 @@ final class ApprovalModel: Identifiable {
         }
         delivery = .sending
         do {
-            try await app.deliver(result)
+            // If only the app's answer went missing, don't send the transaction again.
+            if !result.delivered { try await app.deliver(result) }
             let saved = app.vault.activity.first { $0.id == result.id } ?? result
             self.result = saved
             // The app waits for the transaction's hash, or for the signature itself.
