@@ -13,7 +13,7 @@ struct AddTokenView: View {
             Form {
                 Section {
                     Picker("Network", selection: $network) { ForEach(model.networks) { Text($0.name).tag($0) } }
-                    TextField("Token contract address", text: $address, axis: .vertical)
+                    TextField("Token contract address", text: $address, prompt: Text("Token contract address").foregroundStyle(.quiet), axis: .vertical)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.asciiCapable)
                 } footer: {
                     Text("Copy the address from the token's official site. Anyone can make a token with a familiar name.").font(.allo(.footnote))
@@ -24,7 +24,7 @@ struct AddTokenView: View {
                             TokenIcon(symbol: found.symbol, url: nil, chainId: network.id).frame(width: 40, height: 40)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(found.symbol).font(.allo(.body, .semibold))
-                                Text(found.name).font(.allo(.subheadline)).foregroundStyle(.secondary)
+                                Text(found.name).font(.allo(.subheadline)).foregroundStyle(.quiet)
                             }
                         }
                         Button("Add \(found.symbol)") {
@@ -76,7 +76,7 @@ struct ProposalView: View {
                 .padding(.top, Metrics.section)
                 VStack(spacing: Metrics.pair) {
                     Text("Connect to \(proposal.name)?").heading(.allo(.title, .bold))
-                    Text(proposal.host).font(.allo(.body, .medium)).foregroundStyle(.secondary)
+                    Text(proposal.host).font(.allo(.body, .medium)).foregroundStyle(.quiet)
                 }
                 .multilineTextAlignment(.center)
                 if let notice { Callout(notice) }
@@ -111,10 +111,10 @@ struct ProposalView: View {
             switch proposal.trust {
             case .verified:
                 Label("WalletConnect confirmed this came from \(proposal.host)", systemImage: "checkmark.seal.fill")
-                    .font(.allo(.subheadline, .semibold)).foregroundStyle(Color(uiColor: .systemGreen))
+                    .font(.allo(.subheadline, .semibold)).foregroundStyle(Color.gain)
             case .unknown:
                 Label("We couldn't confirm where this came from. Only connect if you just opened it yourself.", systemImage: "questionmark.circle.fill")
-                    .font(.allo(.subheadline, .medium)).foregroundStyle(.secondary)
+                    .font(.allo(.subheadline, .medium)).foregroundStyle(.quiet)
             case .mismatch:
                 Callout(Notice("This isn't where it says it's from", "The address doesn't match the app's name. It may be a copy made to trick you."))
             case .scam:
@@ -124,7 +124,7 @@ struct ProposalView: View {
     }
 
     private func point(_ symbol: String, _ text: String) -> some View {
-        Label { Text(text).prose() } icon: { Image(systemName: symbol).foregroundStyle(.secondary) }
+        Label { Text(text).prose() } icon: { Image(systemName: symbol).foregroundStyle(.quiet) }
     }
 
     private func connect() async {

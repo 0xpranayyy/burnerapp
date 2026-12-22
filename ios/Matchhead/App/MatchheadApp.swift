@@ -74,31 +74,37 @@ struct RootView: View {
         }
         .animation(.spring(duration: 0.35, bounce: 0.2), value: model.isOpening)
         .sheet(item: $model.sheet) { sheet in
-            switch sheet {
-            case .scanner: ScannerView { text in
-                model.sheet = nil
-                Task {
-                    // Let the camera leave before anything takes its place.
-                    try? await Task.sleep(for: .milliseconds(450))
-                    await model.open(text)
+            Group {
+                switch sheet {
+                case .scanner:
+                    ScannerView { text in
+                        model.sheet = nil
+                        Task {
+                            // Let the camera leave before anything takes its place.
+                            try? await Task.sleep(for: .milliseconds(450))
+                            await model.open(text)
+                        }
+                    }
+                case .receive: ReceiveView()
+                case .themes: ThemePicker()
+                case .addToken: AddTokenView()
+                case .send(let draft): SendView(draft: draft)
+                case .proposal(let proposal): ProposalView(proposal: proposal)
+                case .wallets: WalletsView()
+                case .watch: WatchView()
+                case .page: PagePanel()
+                case .pin: ChangePINView()
+                case .passcode(let isRemoving): PasscodeView(isRemoving: isRemoving)
+                case .site(let knock): SiteView(knock: knock)
                 }
             }
-            case .receive: ReceiveView()
-            case .themes: ThemePicker()
-            case .addToken: AddTokenView()
-            case .send(let draft): SendView(draft: draft)
-            case .proposal(let proposal): ProposalView(proposal: proposal)
-            case .wallets: WalletsView()
-            case .watch: WatchView()
-            case .page: PagePanel()
-            case .pin: ChangePINView()
-            case .passcode(let isRemoving): PasscodeView(isRemoving: isRemoving)
-            case .site(let knock): SiteView(knock: knock)
-            }
+            .presentationBackground(model.vault.hasOnboarded ? model.theme.page : model.palette.base)
         }
         .fullScreenCover(item: Binding(get: { model.approval }, set: { if $0 == nil { model.closeApproval() } })) { ApprovalView(approval: $0) }
         .tint(model.theme.tint)
         .environment(\.theme, model.theme)
+        // Every theme is white on a deep colour, by day and by night.
+        .preferredColorScheme(.dark)
         // The curtain is the real lock screen. This is what's behind it for the first moment.
         .overlay { if model.isCovered { ThemeScene(theme: model.theme, isAnimated: false).ignoresSafeArea() } }
         .onChange(of: model.isCovered, initial: true) { drawCurtain() }

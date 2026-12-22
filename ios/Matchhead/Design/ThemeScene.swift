@@ -1,20 +1,14 @@
 import SwiftUI
-import UIKit
 
-/// A look for the whole wallet: a painted scene that moves, and the colours that go with it.
+/// A look for the whole wallet: a still life in ink that moves, and one colour from bright to deep.
 /// The scenes come from design/themes, which also makes a browser preview.
 struct Theme: Decodable, Identifiable, Equatable {
     let id: String
     let name: String
-    let sky: [String]
-    let ink: String
-    let accent: String
-    let isDark: Bool
-    /// Where the balance sits, as a share of the scene's height, so words never cover the animals.
-    let textY: CGFloat
-    let colors: Wardrobe
-    fileprivate let layers: [Layer]
-    fileprivate let particles: [Particles]
+    /// What's going on in the picture, in a few words.
+    let line: String
+    fileprivate let colors: Wardrobe
+    fileprivate let parts: [Part]
 
     static func == (a: Theme, b: Theme) -> Bool { a.id == b.id }
 
@@ -24,66 +18,49 @@ struct Theme: Decodable, Identifiable, Equatable {
         return themes
     }()
 
+    /// Every picture this theme needs, for a test that none is missing.
+    var sprites: [String] { parts.map { "Theme/\($0.sprite)" } }
+
     static func named(_ id: String) -> Theme { all.first { $0.id == id } ?? all.first ?? plain }
 
     /// Only if the scenes are missing from the build.
     private static let plain = Theme(
-        id: "plain", name: "Plain", sky: ["#ffe3ea", "#fff1ec"], ink: "#4a1f33", accent: "#d64f7f", isDark: false, textY: 0.4,
-        colors: Wardrobe(page: ["#fff9fb", "#140c0e"], panel: ["#fdebef", "#271a1d"], tint: ["#be386b", "#e15988"], button: "#c84273"),
-        layers: [], particles: []
+        id: "plain", name: "Plain", line: "",
+        colors: Wardrobe(top: "#f08fae", base: "#9c3158", accent: "#ffd0de", panel: "#a43b60", lift: "#ae466a", quiet: "#ffe3eb"), parts: []
     )
 
-    var skyColors: [Color] { sky.map(Color.init(css:)) }
-    var inkColor: Color { Color(css: ink) }
-    var accentColor: Color { Color(css: accent) }
-    /// Behind plain screens, and behind the boxes on them. A breath of the theme, never a loud one.
-    var page: Color { Color(colors.page) }
-    var panel: Color { Color(colors.panel) }
-    /// For links and small controls on a plain page.
-    var tint: Color { Color(colors.tint) }
-    /// For main buttons, on the scene or on a plain page.
-    /// For buttons only. Its base is white in light themes, so white text can't go on it.
-    var button: Palette { Palette(top: skyColors[0], base: isDark ? Color(hex: 0x33305F) : .white, accent: Color(css: colors.button)) }
+    /// Bright, behind the picture. Only ink goes on it.
+    var top: Color { Color(css: colors.top) }
+    /// Deep, behind everything else. White goes on it.
+    var page: Color { Color(css: colors.base) }
+    /// Boxes on a page, then round buttons.
+    var panel: Color { Color(css: colors.panel) }
+    var lift: Color { Color(css: colors.lift) }
+    /// Links, small controls and main buttons.
+    var tint: Color { Color(css: colors.accent) }
+    /// Small print.
+    var quiet: Color { Color(css: colors.quiet) }
+    var button: Palette { Palette(top: top, base: page, accent: tint) }
 
-    /// Worked out in design/themes/colors.mjs, which won't build a theme whose words are hard to read. Pairs are light, then dark.
-    struct Wardrobe: Decodable {
-        let page: [String], panel: [String], tint: [String]
-        let button: String
-    }
+    /// Worked out in design/themes/colors.mjs, which won't build a theme whose words are hard to read.
+    fileprivate struct Wardrobe: Decodable { let top, base, accent, panel, lift, quiet: String }
 
-    fileprivate struct Wave: Decodable { let deg: Double; let period: Double; var phase: Double? }
-    fileprivate struct Bob: Decodable { let dx: Double; let dy: Double; let period: Double; let phase: Double }
-    fileprivate struct Breath: Decodable { let amount: Double; let period: Double }
-    fileprivate struct Pulse: Decodable { let period: Double; let phase: Double }
-    fileprivate struct Orbit: Decodable { let rx: Double; let ry: Double; let period: Double; let phase: Double; let turn: Double }
-    fileprivate struct Flutter: Decodable { let dx: Double; let dy: Double; let period: Double; let flap: Double; let phase: Double }
-    fileprivate struct Tail: Decodable {
-        let sprite: String; let at: [Double]; let w: Double; let anchor: [Double]; let deg: Double; let period: Double
-    }
-
-    fileprivate struct Layer: Decodable {
+    /// One picture that moves as a piece. Measured in the 400 x 360 box the art is drawn in.
+    fileprivate struct Part: Decodable {
         let sprite: String
-        let x: Double, y: Double, w: Double
-        let from: String
-        let anchor: [Double]
-        var rot: Double?
-        var flip: Bool?, up: Bool?
-        var sway: Wave?, buzz: Wave?, bob: Bob?, breathe: Breath?, pulse: Pulse?, orbit: Orbit?, flutter: Flutter?, tail: Tail?
+        let x, y, w, h: Double
+        let moves: [Move]
     }
 
-    fileprivate struct Particles: Decodable {
-        let sprites: [String]; let kind: String; let count: Int; let size: [Double]; let speed: Double
+    fileprivate struct Move: Decodable {
+        enum Kind: String, Decodable { case sway, nod, breathe, fly, hop, leap, twitch, tilt, blink, hover, flap }
+        let kind: Kind
+        let x, y, delay: Double
     }
 }
 
 extension Color {
     init(css: String) { self.init(hex: UInt32(css.dropFirst(), radix: 16) ?? 0) }
-
-    /// Light mode's colour, then dark mode's.
-    fileprivate init(_ pair: [String]) {
-        let (light, dark) = (UIColor(Color(css: pair[0])), UIColor(Color(css: pair[1])))
-        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
-    }
 }
 
 // MARK: Wearing the theme
@@ -92,139 +69,153 @@ extension EnvironmentValues {
     @Entry var theme: Theme?
 }
 
-/// `.page` and `.panel` can be used anywhere a colour can, and follow the theme by themselves.
+/// `.page`, `.panel` and `.quiet` can be used anywhere a colour can, and follow the theme by themselves.
 struct ThemeStyle: ShapeStyle {
     let color: KeyPath<Theme, Color>
-    let fallback: UIColor
-    func resolve(in environment: EnvironmentValues) -> Color { environment.theme?[keyPath: color] ?? Color(uiColor: fallback) }
+    let fallback: Color
+    func resolve(in environment: EnvironmentValues) -> Color { environment.theme?[keyPath: color] ?? fallback }
 }
 
 extension ShapeStyle where Self == ThemeStyle {
-    static var page: ThemeStyle { ThemeStyle(color: \.page, fallback: .systemBackground) }
-    static var panel: ThemeStyle { ThemeStyle(color: \.panel, fallback: .secondarySystemBackground) }
+    static var page: ThemeStyle { ThemeStyle(color: \.page, fallback: .black) }
+    static var panel: ThemeStyle { ThemeStyle(color: \.panel, fallback: .white.opacity(0.12)) }
+    static var quiet: ThemeStyle { ThemeStyle(color: \.quiet, fallback: .white.opacity(0.8)) }
 }
 
 extension View {
     /// Puts the theme's page colour behind a plain screen.
     func onPage() -> some View { scrollContentBackground(.hidden).background(.page, ignoresSafeAreaEdges: .all) }
+
+    /// The box behind a row in a grouped list.
+    func onPanel() -> some View { listRowBackground(Rectangle().fill(.panel)) }
 }
 
+// MARK: The picture
+
 struct ThemeScene: View {
+    enum Framing {
+        /// Across the top of a tall screen, fading into the page. `hero` is the shape it needs.
+        case hero
+        /// On a small card, with room for words at the bottom.
+        case card
+        /// The picture alone, for something the size of a button.
+        case badge
+    }
+
     let theme: Theme
+    var framing = Framing.hero
     var isAnimated = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+
+    /// Width over height.
+    static let hero: CGFloat = 402 / 571
 
     var body: some View {
         let isStill = !isAnimated || reduceMotion
         TimelineView(.animation(minimumInterval: 1 / 40, paused: isStill || scenePhase != .active)) { timeline in
             // A repeatable moment for still pictures, chosen so nothing is mid-blink.
-            let time = isStill ? 3 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400)
-            Canvas { context, size in Painter(theme: theme, size: size, time: time).paint(&context) }
+            let time = isStill ? 2 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400)
+            Canvas { context, size in Painter(theme: theme, framing: framing, size: size, time: time).paint(&context) }
         }
-        .background(LinearGradient(colors: theme.skyColors, startPoint: .top, endPoint: .bottom))
+        .background(theme.page)
         .accessibilityHidden(true)
     }
 }
 
-/// The same sums as design/themes/scene.js: change both together.
 private struct Painter {
     let theme: Theme
+    let framing: ThemeScene.Framing
     let size: CGSize
     let time: Double
 
-    private var width: Double { size.width }
-    private var height: Double { size.height }
-
     func paint(_ context: inout GraphicsContext) {
-        for group in theme.particles where group.kind != "twinkle" { scatter(group, &context) }
-        for layer in theme.layers { draw(layer, context) }
-        for group in theme.particles where group.kind == "twinkle" { scatter(group, &context) }
+        guard size.width > 0, size.height > 0 else { return }
+        let w = size.width, h = size.height
+        backdrop(context)
+        switch framing {
+        case .hero: draw(context, unit: w * 0.935 / 400, x: w * 0.0325, y: w * 0.2)
+        case .card:
+            let unit = min(h * 0.66 / 360, w * 0.94 / 400)
+            draw(context, unit: unit, x: (w - 400 * unit) / 2, y: h * 0.02)
+        case .badge:
+            let unit = min(w / 400, h / 360) * 0.94
+            draw(context, unit: unit, x: (w - 400 * unit) / 2, y: (h - 360 * unit) / 2)
+        }
+        guard framing != .badge else { return }
+        // Printed paper over the whole thing.
+        context.blendMode = .softLight
+        context.draw(Image("Theme/paper"), in: CGRect(x: 0, y: 0, width: w, height: max(h, w * 1.42)))
     }
 
-    private func draw(_ layer: Theme.Layer, _ base: GraphicsContext) {
-        var context = base
-        let image = context.resolve(Image("Theme/\(layer.sprite)"))
-        let w = layer.w * width
-        let h = w * image.size.height / max(image.size.width, 1)
-        var x = layer.x * width
-        var y = layer.from == "top" ? layer.y * width : height - layer.y * width
-        var turn = (layer.rot ?? 0) * .pi / 180
-        var sx = layer.flip == true ? -1.0 : 1.0
-        var sy = layer.up == true ? -1.0 : 1.0
-
-        if let m = layer.sway { turn += wave(m.period, m.phase ?? 0) * m.deg * .pi / 180 }
-        if let m = layer.buzz { turn += wave(m.period, m.phase ?? 0) * m.deg * .pi / 180 }
-        if let m = layer.bob {
-            x += wave(m.period, m.phase) * m.dx * width
-            y += sin(time / m.period * .pi * 4 + m.phase) * m.dy * width
+    /// How deep the colour is, and how far down. The same numbers are in design/themes/build.mjs.
+    private func backdrop(_ context: GraphicsContext) {
+        let area = CGRect(origin: .zero, size: size)
+        guard framing != .badge else { return context.fill(Path(area), with: .color(theme.top)) }
+        let places: [Double] = framing == .hero ? [0.8, 1, 1.12, 1.25].map { $0 * size.width / size.height } : [0.42, 0.6, 0.7, 0.8]
+        let stops = zip(places, [0, 0.6, 0.92, 1]).map { place, depth in
+            Gradient.Stop(color: theme.top.mix(with: theme.page, by: depth, in: .device), location: min(place, 1))
         }
-        if let m = layer.breathe { sy *= 1 + (0.5 + 0.5 * wave(m.period, 0)) * m.amount }
-        if let m = layer.pulse {
-            let k = fraction(time / m.period + m.phase / (.pi * 2))
-            sx *= 0.6 + k * 0.6
-            sy *= 0.6 + k * 0.6
-            context.opacity = sin(k * .pi)
-        }
-        if let m = layer.orbit {
-            let a = m.phase + m.turn * time / m.period * .pi * 2
-            x += cos(a) * m.rx * width
-            y += sin(a) * m.ry * width
-            turn += atan2(cos(a) * m.ry * m.turn, -sin(a) * m.rx * m.turn) + sin(time * 5.4) * 0.035
-        }
-        if let m = layer.flutter {
-            let a = time / m.period * .pi * 2 + m.phase
-            x += sin(a) * m.dx * width
-            y += sin(a * 2 + 1) * m.dy * width
-            turn += cos(a) * 0.35
-            sx *= 0.3 + 0.7 * abs(cos(time / m.flap * .pi))
-        }
-
-        context.translateBy(x: x, y: y)
-        context.rotate(by: .radians(turn))
-        context.scaleBy(x: sx, y: sy)
-        if let tail = layer.tail {
-            var part = context
-            let fin = part.resolve(Image("Theme/\(tail.sprite)"))
-            let tw = tail.w * w
-            let th = tw * fin.size.height / max(fin.size.width, 1)
-            part.translateBy(x: (tail.at[0] - layer.anchor[0]) * w, y: (tail.at[1] - layer.anchor[1]) * h)
-            part.rotate(by: .degrees(sin(time / tail.period * .pi * 2) * tail.deg))
-            part.draw(fin, in: CGRect(x: -tail.anchor[0] * tw, y: -tail.anchor[1] * th, width: tw, height: th))
-        }
-        context.draw(image, in: CGRect(x: -layer.anchor[0] * w, y: -layer.anchor[1] * h, width: w, height: h))
+        context.fill(Path(area), with: .linearGradient(Gradient(stops: stops), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
     }
 
-    private func scatter(_ group: Theme.Particles, _ base: inout GraphicsContext) {
-        let images = group.sprites.map { base.resolve(Image("Theme/\($0)")) }
-        for index in 0..<group.count {
-            let i = Double(index)
-            let (a, b, c) = (fraction(i * 0.618034 + 0.13), fraction(i * 0.381966 * 1.7 + 0.41), fraction(i * 0.754877 + 0.27))
-            let side = (group.size[0] + (group.size[1] - group.size[0]) * b) * width
-            var x = a * width, y = c * height, turn = 0.0, alpha = 1.0, squash = 1.0
-            if group.kind == "twinkle" {
-                alpha = 0.25 + 0.75 * (0.5 + 0.5 * sin(time * group.speed * .pi * 2 * (0.6 + b) + i * 2.1))
-                y *= 0.7
-            } else {
-                let falls = group.kind == "fall"
-                let travel = fraction(c + time * group.speed * (0.7 + b * 0.6) * width / height)
-                y = (falls ? travel * 1.15 - 0.075 : 1.05 - travel * 1.1) * height
-                x += sin(time * (0.5 + b * 0.5) + i) * width * 0.05 + (falls ? (0.08 - travel * 0.16) * width : 0)
-                alpha = min(1, sin(travel * .pi) * 2.2)
-                if falls {
-                    turn = time * (0.5 + b) + i
-                    squash = 0.45 + 0.55 * abs(cos(time * (0.9 + b) + i))
-                }
-            }
+    private func draw(_ base: GraphicsContext, unit: Double, x: Double, y: Double) {
+        for part in theme.parts {
             var context = base
-            context.opacity = max(0, alpha)
             context.translateBy(x: x, y: y)
-            context.rotate(by: .radians(turn))
-            context.scaleBy(x: squash, y: 1)
-            context.draw(images[index % images.count], in: CGRect(x: -side / 2, y: -side / 2, width: side, height: side))
+            context.scaleBy(x: unit, y: unit)
+            for move in part.moves {
+                let pose = Pose(move.kind, at: time + move.delay)
+                context.translateBy(x: move.x + pose.dx, y: move.y + pose.dy)
+                context.rotate(by: .degrees(pose.turn))
+                context.scaleBy(x: pose.sx, y: pose.sy)
+                context.translateBy(x: -move.x, y: -move.y)
+            }
+            context.draw(Image("Theme/\(part.sprite)"), in: CGRect(x: part.x, y: part.y, width: part.w, height: part.h))
+        }
+    }
+}
+
+/// Where a moving part is at one moment. The same sums as design/themes/motion.js: change both together.
+private struct Pose {
+    var dx = 0.0, dy = 0.0, turn = 0.0, sx = 1.0, sy = 1.0
+
+    init(_ kind: Theme.Move.Kind, at t: Double) {
+        switch kind {
+        case .sway: turn = -1.1 + 2.2 * Self.swing(t, 3.6)
+        case .nod: turn = -1.5 + 3.5 * Self.swing(t, 2.6)
+        case .breathe:
+            let k = Self.swing(t, 2.4)
+            (sx, sy) = (1 + 0.008 * k, 1 + 0.022 * k)
+        case .fly:
+            let k = Self.swing(t, 3)
+            (dx, dy, turn) = (-5 + 11 * k, 4 - 12 * k, -5 + 11 * k)
+        case .hop: dy = -9 * Self.swing(t, 1.8)
+        case .leap:
+            let k = Self.swing(t, 2.8)
+            (dy, turn) = (-4 * k, -1.5 + 3 * k)
+        case .twitch: turn = Self.keys(t, 4, [(0, 0), (0.86, 0), (0.9, -7), (0.94, 4), (1, 0)])
+        case .tilt: turn = Self.keys(t, 7, [(0, 0), (0.55, 0), (0.65, 9), (0.85, 9), (1, 0)])
+        case .blink: sy = Self.keys(t, 4.5, [(0, 1), (0.94, 1), (0.97, 0.08), (1, 1)])
+        case .hover:
+            let k = Self.swing(t, 1.6)
+            (dx, dy) = (-3 + 6 * k, 4 - 10 * k)
+        case .flap:
+            let k = Self.swing(t, 0.09)
+            (turn, sx) = (-16 * k, 1 - 0.14 * k)
         }
     }
 
-    private func wave(_ period: Double, _ phase: Double) -> Double { sin(time / period * .pi * 2 + phase) }
-    private func fraction(_ n: Double) -> Double { n - n.rounded(.down) }
+    /// There and back, easing at both ends.
+    private static func swing(_ t: Double, _ seconds: Double) -> Double { 0.5 - 0.5 * cos(t / seconds * .pi) }
+
+    /// Eases between moments over a loop.
+    private static func keys(_ t: Double, _ seconds: Double, _ pairs: [(at: Double, value: Double)]) -> Double {
+        let now = t.truncatingRemainder(dividingBy: seconds) / seconds
+        for (a, b) in zip(pairs, pairs.dropFirst()) where now <= b.at {
+            let k = (now - a.at) / (b.at - a.at)
+            return a.value + (b.value - a.value) * k * k * (3 - 2 * k)
+        }
+        return pairs.last?.value ?? 0
+    }
 }

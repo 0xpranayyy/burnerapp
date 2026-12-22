@@ -79,7 +79,7 @@ struct CollectiblesView: View {
             .padding(.horizontal, Metrics.page)
             .sensoryFeedback(.selection, trigger: closed)
             if items.isEmpty { ContentUnavailableView.search(text: search).padding(.top, 60) }
-            if let missing { Text(missing).prose(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(Metrics.section) }
+            if let missing { Text(missing).prose(.footnote).foregroundStyle(.quiet).multilineTextAlignment(.center).padding(Metrics.section) }
         }
         .refreshable { await load() }
     }
@@ -92,11 +92,11 @@ struct CollectiblesView: View {
             HStack(spacing: 10) {
                 Text(collection.name).font(.allo(.title3, .bold)).lineLimit(1)
                 Text("\(collection.items.count)")
-                    .font(.allo(.footnote, .semibold)).monospacedDigit().foregroundStyle(.secondary)
+                    .font(.allo(.footnote, .semibold)).monospacedDigit().foregroundStyle(.quiet)
                     .padding(.horizontal, 8).frame(minHeight: 22)
                     .background(.panel, in: .capsule)
                 Spacer()
-                Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(.secondary)
+                Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(.quiet)
                     .rotationEffect(.degrees(isClosed ? -90 : 0))
             }
             .foregroundStyle(Color.primary)
@@ -120,7 +120,7 @@ struct CollectiblesView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(inSet ? item.shortName : item.name).font(.allo(.subheadline, .semibold)).lineLimit(1).truncationMode(.middle)
                 // In a set, the heading already says this.
-                Text(inSet ? Network.name(item.chainId) : item.collection).font(.allo(.footnote)).foregroundStyle(.secondary).lineLimit(1)
+                Text(inSet ? Network.name(item.chainId) : item.collection).font(.allo(.footnote)).foregroundStyle(.quiet).lineLimit(1)
             }
         }
         .contentShape(.rect)
@@ -166,7 +166,7 @@ struct CollectibleView: View {
                     .overlay { RemoteImage(url: item.isSpam ? nil : item.image) { CollectiblePlaceholder(name: item.collection) } }
                     .clipShape(.rect(cornerRadius: Metrics.heroRadius))
                 VStack(alignment: .leading, spacing: Metrics.pair) {
-                    Text(item.collection).font(.allo(.subheadline, .medium)).foregroundStyle(.secondary)
+                    Text(item.collection).font(.allo(.subheadline, .medium)).foregroundStyle(.quiet)
                     Text(item.name).heading(.allo(.largeTitle, .bold))
                 }
                 if item.isSpam {

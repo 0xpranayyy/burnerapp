@@ -4,16 +4,16 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { sprites } from '../themes/sprites.mjs';
+import { sprites } from '../old-themes/sprites.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [shots, out, only] = process.argv.slice(2);
 if (!shots || !out) throw new Error('Usage: node design/launch/build.mjs <screenshots> <output> [store|social|film|film-tall]');
 const root = new URL('../../', import.meta.url).pathname;
 const data = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
-const themes = Object.fromEntries(JSON.parse(readFileSync(`${root}ios/Matchhead/Resources/themes.json`, 'utf8')).map((t) => [t.id, t]));
+const themes = Object.fromEntries(JSON.parse(readFileSync(`${root}design/old-themes/themes.json`, 'utf8')).map((t) => [t.id, t]));
 const art = Object.fromEntries(Object.keys(sprites).map((name) => [name, `data:image/svg+xml;base64,${Buffer.from(sprites[name].toString()).toString('base64')}`]));
-const scene = readFileSync(`${root}design/themes/scene.js`, 'utf8').replace('export function', 'function');
+const scene = readFileSync(`${root}design/old-themes/scene.js`, 'utf8').replace('export function', 'function');
 const html = readFileSync(new URL('stage.html', import.meta.url), 'utf8').replace('FONT', data(`${root}docs/allo.woff2`, 'font/woff2'));
 const icon = data(`${root}docs/icon.png`, 'image/png');
 const cache = {};

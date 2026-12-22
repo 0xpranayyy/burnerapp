@@ -9,7 +9,7 @@ struct ReceiveView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                ThemeScene(theme: model.theme).ignoresSafeArea()
+                World(palette: model.theme.button, fade: 0.1...0.62).ignoresSafeArea()
                 if let wallet = model.wallet { content(wallet) }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
@@ -31,21 +31,19 @@ struct ReceiveView: View {
             .foregroundStyle(Color.ink)
             .padding(Metrics.section)
             .background(.white, in: .rect(cornerRadius: Metrics.heroRadius))
-            .shadow(color: model.theme.inkColor.opacity(0.18), radius: 30, y: 14)
+            .shadow(color: Color.black.opacity(0.2), radius: 30, y: 14)
             Text("Works on \(model.networks.filter { !$0.isTest }.map(\.name).formatted(.list(type: .and))). Anything sent on another network could be lost.")
                 .prose(.subheadline)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(model.theme.isDark ? .white : Color.ink)
-                .padding(Metrics.block)
-                .glassEffect(.regular, in: .rect(cornerRadius: Metrics.panelRadius))
+                .foregroundStyle(.white)
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
                     CopyButton(title: "Copy", value: wallet.address).buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
                     ShareLink(item: wallet.address) { Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
                         .font(.allo(.title3, .semibold))
-                        .foregroundStyle(model.theme.inkColor)
+                        .foregroundStyle(.white)
                         .frame(width: Metrics.control, height: Metrics.control)
-                        .glassEffect(.regular.interactive(), in: .circle)
+                        .glassEffect(.regular.tint(model.theme.lift).interactive(), in: .circle)
                 }
             }
         }

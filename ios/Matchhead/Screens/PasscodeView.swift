@@ -14,7 +14,8 @@ struct PasscodeView: View {
     @State private var refusals = 0
 
     /// The card's colours, not the theme's button: a button's base is white, and so is the text here.
-    private var palette: Palette { model.palette }
+    /// The card's colour while setting up, the theme's from then on.
+    private var palette: Palette { model.vault.hasOnboarded ? model.theme.button : model.palette }
 
     var body: some View {
         VStack(spacing: Metrics.block) {
@@ -112,7 +113,8 @@ struct LockScreen: View {
     @State private var isConfirmingErase = false
 
     /// The card's colours, not the theme's button: a button's base is white, and so is the text here.
-    private var palette: Palette { model.palette }
+    /// The card's colour while setting up, the theme's from then on.
+    private var palette: Palette { model.vault.hasOnboarded ? model.theme.button : model.palette }
 
     var body: some View {
         VStack(spacing: Metrics.block) {

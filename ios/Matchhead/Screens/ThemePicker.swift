@@ -32,7 +32,7 @@ struct ThemePicker: View {
                 HStack(spacing: 7) {
                     ForEach(Theme.all) { item in
                         Capsule()
-                            .fill(item == theme ? AnyShapeStyle(item.accentColor) : AnyShapeStyle(.quaternary))
+                            .fill(item == theme ? AnyShapeStyle(item.tint) : AnyShapeStyle(.quaternary))
                             .frame(width: item == theme ? 22 : 7, height: 7)
                     }
                 }
@@ -49,7 +49,8 @@ struct ThemePicker: View {
                 .padding(.horizontal, Metrics.stage)
             }
             .padding(.vertical, 8)
-            .onPage()
+            .background { theme.page.ignoresSafeArea() }
+            .animation(.easeInOut(duration: 0.35), value: theme)
             .navigationTitle("Themes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
@@ -60,18 +61,19 @@ struct ThemePicker: View {
     private func preview(_ item: Theme) -> some View {
         // Only the one being looked at moves, which keeps swiping smooth.
         ThemeScene(theme: item, isAnimated: item == theme)
-            .overlay(alignment: .top) {
-                GeometryReader { proxy in
-                    Text(item.name)
-                        .font(.custom(Allo.name(.bold, display: true), size: 34, relativeTo: .largeTitle)).tracking(-0.8)
-                        .foregroundStyle(item.inkColor)
-                        .position(x: proxy.size.width / 2, y: proxy.size.height * item.textY)
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.name).font(.custom(Allo.name(.bold, display: true), size: 34, relativeTo: .largeTitle)).tracking(-0.8)
+                    Text(item.line).prose(.subheadline).foregroundStyle(item.quiet).lineLimit(2)
                 }
+                .foregroundStyle(.white)
+                .padding(20)
             }
+            .overlay { RoundedRectangle(cornerRadius: Metrics.heroRadius).strokeBorder(.white.opacity(0.16)) }
             .clipShape(.rect(cornerRadius: Metrics.heroRadius))
             .aspectRatio(0.58, contentMode: .fit)
             .accessibilityElement()
-            .accessibilityLabel(item.name)
+            .accessibilityLabel("\(item.name). \(item.line)")
             .accessibilityAddTraits(item == model.theme ? .isSelected : [])
     }
 }

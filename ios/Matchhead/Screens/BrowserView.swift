@@ -27,9 +27,7 @@ struct BrowserView: View {
 
     var body: some View {
         ZStack {
-            ThemeScene(theme: model.theme, isAnimated: browser.isDeck).ignoresSafeArea()
-            // The garden steps back behind a full page and comes forward for the deck.
-            Color(uiColor: .systemBackground).opacity(browser.isDeck ? 0.12 : 0.35 * (1 - lift)).ignoresSafeArea()
+            model.theme.page.ignoresSafeArea()
             VStack(spacing: 0) {
                 if !browser.isDeck { handle.opacity(1 - drop - lift) }
                 GeometryReader { proxy in
@@ -106,7 +104,7 @@ struct BrowserView: View {
         Button { putAway() } label: {
             Image(systemName: "chevron.compact.down")
                 .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(model.theme.inkColor.opacity(0.7))
+                .foregroundStyle(.white.opacity(0.7))
                 .frame(maxWidth: .infinity, minHeight: 36)
                 .contentShape(.rect)
         }
@@ -138,9 +136,9 @@ struct BrowserView: View {
     private var bar: some View {
         VStack(spacing: 6) {
             if isEditing { field } else {
-                Capsule().fill(model.theme.inkColor.opacity(0.35)).frame(width: 36, height: 4).accessibilityHidden(true)
+                Capsule().fill(.white.opacity(0.35)).frame(width: 36, height: 4).accessibilityHidden(true)
                 if !knowsSwipes, browser.pages.count > 1 {
-                    Text("Swipe up for your pages, or sideways to switch").font(.allo(.footnote, .semibold)).foregroundStyle(model.theme.inkColor)
+                    Text("Swipe up for your pages, or sideways to switch").font(.allo(.footnote, .semibold)).foregroundStyle(.white)
                 }
                 GlassEffectContainer(spacing: 10) {
                     HStack(spacing: 10) {
@@ -177,12 +175,12 @@ struct BrowserView: View {
         let concern = Browser.concern(browser.host)
         return HStack(spacing: 0) {
             Button { model.sheet = .page } label: {
-                ThemeScene(theme: model.theme, isAnimated: false)
+                ThemeScene(theme: model.theme, framing: .badge, isAnimated: false)
                     .frame(width: 34, height: 34)
                     .clipShape(.circle)
                     .overlay(alignment: .bottomTrailing) {
                         if browser.site != nil {
-                            Circle().fill(Color(uiColor: .systemGreen)).frame(width: 11, height: 11)
+                            Circle().fill(Color.gain).frame(width: 11, height: 11)
                                 .overlay { Circle().stroke(.page, lineWidth: 2) }
                         }
                     }
@@ -194,7 +192,7 @@ struct BrowserView: View {
                 (isEditing, isTyping) = (true, true)
             } label: {
                 HStack(spacing: 5) {
-                    if concern != nil { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(uiColor: .systemOrange)) }
+                    if concern != nil { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.loss) }
                     // The end of an address is the part that can't be faked, so that's what stays when space runs out.
                     Text(browser.current?.name ?? "").font(.allo(.body, .semibold)).lineLimit(1).truncationMode(.head)
                 }
@@ -268,8 +266,8 @@ struct BrowserView: View {
     private var field: some View {
         HStack(spacing: 10) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search or enter an address", text: $text)
+                Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
+                TextField("Search or enter an address", text: $text, prompt: Text("Search or enter an address").foregroundStyle(.quiet))
                     .font(.allo(.body, .medium))
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.webSearch).submitLabel(.go)
                     .focused($isTyping)
@@ -294,7 +292,7 @@ struct BrowserView: View {
                 if let here = browser.current?.url {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("You're on").font(.allo(.footnote, .medium)).foregroundStyle(.secondary)
+                            Text("You're on").font(.allo(.footnote, .medium)).foregroundStyle(.quiet)
                             Text(here.absoluteString).font(.allo(.subheadline)).lineLimit(3)
                         }
                         Spacer()
@@ -419,12 +417,12 @@ private struct DeckCard: View {
             HStack(spacing: 8) {
                 SiteMark(host: page.host).frame(width: 26, height: 26)
                 Text(page.name).font(.allo(.subheadline, .bold)).lineLimit(1).truncationMode(.head)
-                if isConnected { Circle().fill(Color(uiColor: .systemGreen)).frame(width: 8, height: 8) }
+                if isConnected { Circle().fill(Color.gain).frame(width: 8, height: 8) }
                 Spacer(minLength: 0)
                 Button("Close", systemImage: "xmark", action: leave)
                     .labelStyle(.iconOnly).font(.system(size: 13, weight: .bold)).frame(width: 44, height: 44).contentShape(.rect)
             }
-            .foregroundStyle(model.theme.inkColor)
+            .foregroundStyle(.white)
             .padding(.leading, 6)
             .offset(y: -46)
             .opacity(1 + Double(height) / 120)
@@ -556,7 +554,7 @@ struct PagePanel: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(browser.current?.name ?? "").heading(.allo(.title3, .bold))
                         Text(browser.site == nil ? "Can't see your wallet" : "Can see your address and what it holds")
-                            .font(.allo(.subheadline)).foregroundStyle(.secondary)
+                            .font(.allo(.subheadline)).foregroundStyle(.quiet)
                     }
                 }
                 if let concern = Browser.concern(browser.host) { Callout(concern) }
@@ -576,7 +574,7 @@ struct PagePanel: View {
             if let wallet = model.wallet {
                 Button { model.sheet = .wallets } label: {
                     ListRow(title: wallet.displayName, subtitle: "Switch wallet", isLast: false) {
-                        ThemeScene(theme: model.theme, isAnimated: false).clipShape(.circle)
+                        ThemeScene(theme: model.theme, framing: .badge, isAnimated: false).clipShape(.circle)
                     }
                 }
                 .buttonStyle(.plain)

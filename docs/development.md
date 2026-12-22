@@ -38,8 +38,9 @@ A wrong PIN counts against the card, and 20 in a row lock it for good.
 | `node design/site/build.mjs` | The public website, `docs/index.html`. Build the themes first |
 | `node design/onboarding.mjs` | `design/onboarding.html`, a touchable study of the onboarding |
 
-`design/themes/scene.js` and `ThemeScene.swift` do the same sums, so change both together. `colors.mjs` works out each
-theme's page, panel, link and button colours, and the build stops if any words would be hard to read.
+Each theme is one ink still life and one colour. `design/themes/scenes.mjs` draws them, and the build cuts out the parts that move and
+saves them as pictures. `motion.js` and `ThemeScene.swift` do the same sums, so change both together. `colors.mjs` works out each theme's
+page, box, button and small-print colours, and the build stops if any words would be hard to read.
 
 ## Ask for a signature from your own server
 
@@ -66,6 +67,7 @@ what it needs. Put `[skip ci]` in a commit message to push without a build.
 
 ## The website
 
-`node design/site/build.mjs` writes it into `docs/`, from the same art and colours as the app. The themes run on `design/themes/scene.js`,
+`node design/site/build.mjs` writes it into `docs/`, from the same art and colours as the app. It still shows the first set of themes,
+kept in `design/old-themes`, until the new ones are released. They run on `design/old-themes/scene.js`,
 so preview the folder through a local server, not by opening the file. [matchhead.vercel.app](https://matchhead.vercel.app)
 serves that folder, with the settings in `vercel.json`.

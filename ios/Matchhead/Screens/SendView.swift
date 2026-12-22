@@ -129,7 +129,7 @@ struct SendView: View {
     private var to: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                TextField("Address or name.eth", text: $entry, axis: .vertical)
+                TextField("Address or name.eth", text: $entry, prompt: Text("Address or name.eth").foregroundStyle(.quiet), axis: .vertical)
                     .font(.allo(.body, .medium))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -141,7 +141,7 @@ struct SendView: View {
                         guard let text = texts.first else { return }
                         Task { @MainActor in entry = Links.recipient(in: text.trimmingCharacters(in: .whitespacesAndNewlines)) ?? text }
                     }
-                    .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.gray)
+                    .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(model.theme.lift)
                 } else {
                     Button("Clear", systemImage: "xmark.circle.fill") {
                         entry = ""
@@ -175,7 +175,7 @@ struct SendView: View {
             }
             AddressText(address: recipient.address)
             if name == nil {
-                Text("Check every group against where you got it. Sending can't be undone.").prose(.footnote).foregroundStyle(.secondary)
+                Text("Check every group against where you got it. Sending can't be undone.").prose(.footnote).foregroundStyle(.quiet)
             }
         }
         .padding(Metrics.block)
@@ -190,7 +190,7 @@ struct SendView: View {
         VStack(spacing: 12) {
             Button { go(.who) } label: {
                 HStack(spacing: 6) {
-                    Text("To").foregroundStyle(.secondary)
+                    Text("To").foregroundStyle(.quiet)
                     Text(recipientName).lineLimit(1)
                 }
                 .font(.allo(.subheadline, .semibold))
@@ -218,12 +218,12 @@ struct SendView: View {
                 Spacer()
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text("Checking your balances").prose().foregroundStyle(.secondary)
+                    Text("Checking your balances").prose().foregroundStyle(.quiet)
                 }
                 Spacer()
             } else {
                 Spacer()
-                Text("You don't have anything to send yet.").prose().foregroundStyle(.secondary)
+                Text("You don't have anything to send yet.").prose().foregroundStyle(.quiet)
                 Spacer()
             }
             Button(isPreparing ? "Checking the network" : "Review") { Task { await review() } }
@@ -248,14 +248,14 @@ struct SendView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if amount.inDollars { Text("$").opacity(0.45) }
                 Text(shown(asset)).contentTransition(.numericText())
-                if !amount.inDollars { Text(asset.symbol).font(.allo(.title2, .bold)).foregroundStyle(.secondary) }
+                if !amount.inDollars { Text(asset.symbol).font(.allo(.title2, .bold)).foregroundStyle(.quiet) }
             }
             .font(.custom(Allo.name(.bold, display: true), size: 64, relativeTo: .largeTitle))
             .tracking(-1.5)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.4)
-            .foregroundStyle(isOver ? Color(uiColor: .systemRed) : .primary)
+            .foregroundStyle(isOver ? Color.alarm : .white)
             .animation(.spring(duration: 0.25, bounce: 0.2), value: amount)
             .accessibilityElement(children: .combine)
             Button {
@@ -267,7 +267,7 @@ struct SendView: View {
                     if asset.price != nil { Image(systemName: "arrow.up.arrow.down").font(.system(size: 11, weight: .bold)) }
                 }
                 .font(.allo(.subheadline, .semibold))
-                .foregroundStyle(isOver ? Color(uiColor: .systemRed) : .secondary)
+                .foregroundStyle(isOver ? Color.alarm : model.theme.quiet)
                 .padding(.horizontal, 12).frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(PressStyle())
@@ -303,10 +303,10 @@ struct SendView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 5) {
                             Text(asset.symbol).font(.allo(.body, .semibold)).foregroundStyle(Color.primary)
-                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary)
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(.quiet)
                         }
                         Text(model.settings.hidesBalance ? asset.network : "\(Figures.amount(asset.amount)) on \(asset.network)")
-                            .font(.allo(.subheadline)).foregroundStyle(.secondary).lineLimit(1)
+                            .font(.allo(.subheadline)).foregroundStyle(.quiet).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
@@ -321,7 +321,7 @@ struct SendView: View {
             }
             .font(.allo(.subheadline, .semibold))
             .padding(.horizontal, 14).frame(minHeight: 36)
-            .background(Color(uiColor: .tertiarySystemFill), in: .capsule)
+            .background(model.theme.lift, in: .capsule)
             .frame(minHeight: 44)
             .buttonStyle(PressStyle())
         }
@@ -335,10 +335,10 @@ struct SendView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("No network fee").font(.allo(.body, .semibold))
                 Text("Burner sends it for you. You'd be trusting them to pass it on: your approval covers the amount, not the address.")
-                    .font(.allo(.footnote)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.allo(.footnote)).foregroundStyle(.quiet).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .tint(model.theme.accentColor)
+        .tint(model.theme.top)
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(.panel, in: .rect(cornerRadius: Metrics.panelRadius))
         .sensoryFeedback(.selection, trigger: isFree)
@@ -350,7 +350,7 @@ struct SendView: View {
                 .frame(width: 72, height: 72).clipShape(.rect(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).font(.allo(.body, .semibold))
-                Text("\(item.collection) on \(Network.name(item.chainId))").font(.allo(.subheadline)).foregroundStyle(.secondary)
+                Text("\(item.collection) on \(Network.name(item.chainId))").font(.allo(.subheadline)).foregroundStyle(.quiet)
             }
         }
         .accessibilityElement(children: .combine)

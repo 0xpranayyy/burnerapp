@@ -6,7 +6,7 @@ struct ListRow<Icon: View>: View {
     var subtitle: String?
     var value: String?
     var detail: String?
-    var detailColor: Color = .secondary
+    var detailColor: Color?
     var valueColor: Color = .primary
     var isLast = false
     @ViewBuilder let icon: Icon
@@ -29,17 +29,17 @@ struct ListRow<Icon: View>: View {
         let isLarge = typeSize.isAccessibilitySize
         let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         return layout {
-            column(title, subtitle, subtitleColor: .secondary, titleColor: .primary, alignment: .leading)
+            column(title, subtitle, subtitleColor: nil, titleColor: .primary, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let value { column(value, detail, subtitleColor: detailColor, titleColor: valueColor, alignment: isLarge ? .leading : .trailing).monospacedDigit() }
         }
         .padding(.vertical, 10)
     }
 
-    private func column(_ top: String, _ bottom: String?, subtitleColor: Color, titleColor: Color, alignment: HorizontalAlignment) -> some View {
+    private func column(_ top: String, _ bottom: String?, subtitleColor: Color?, titleColor: Color, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
             Text(top).font(.allo(.body, .semibold)).foregroundStyle(titleColor).lineLimit(isLargeLimit)
-            if let bottom { Text(bottom).font(.allo(.subheadline)).foregroundStyle(subtitleColor).lineLimit(isLargeLimit) }
+            if let bottom { Text(bottom).font(.allo(.subheadline)).foregroundStyle(subtitleColor.map(AnyShapeStyle.init) ?? AnyShapeStyle(.quiet)).lineLimit(isLargeLimit) }
         }
     }
 

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Matchhead
 
 /// The real signer bundle, in real JavaScriptCore, against the simulated card.
@@ -231,5 +232,9 @@ struct WalletTests {
         #expect(Pictures.sources(for: plain) == [plain])
     }
 
-    @Test func everyThemeLoads() { #expect(Theme.all.count == 8) }
+    @Test func everyThemeLoads() {
+        #expect(Theme.all.count == 8)
+        for name in ["Theme/paper"] + Theme.all.flatMap(\.sprites) { #expect(UIImage(named: name) != nil, "\(name) is missing") }
+        #expect(Theme.all.allSatisfy { !$0.sprites.isEmpty })
+    }
 }

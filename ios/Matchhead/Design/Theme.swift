@@ -41,6 +41,10 @@ struct Palette: Equatable {
 
 extension Color {
     static let ink = Color(hex: 0x141414)
+    /// Mean the same thing on every theme, and readable on all of them. design/themes/colors.mjs checks.
+    static let alarm = Color(hex: 0xFFD85C)
+    static let gain = Color(hex: 0xB5FFC6)
+    static let loss = Color(hex: 0xFFD2C2)
 
     init(hex: UInt32) {
         self.init(

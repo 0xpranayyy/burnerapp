@@ -1,9 +1,9 @@
 // node design/site/build.mjs — writes the public website into docs/, from the same art and colours as the app.
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
-import { sprites } from '../themes/sprites.mjs';
+import { sprites } from '../old-themes/sprites.mjs';
 
 const root = new URL('../../', import.meta.url).pathname, app = `${root}ios/Matchhead/`;
-const themes = JSON.parse(readFileSync(`${app}Resources/themes.json`, 'utf8'));
+const themes = JSON.parse(readFileSync(`${root}design/old-themes/themes.json`, 'utf8'));
 const uri = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 const read = (name) => readFileSync(`${root}design/site/${name}`, 'utf8');
 // The page carries its own garden. The themes' art is bigger, so it waits in docs/scenes.js until someone scrolls near it.
@@ -20,6 +20,6 @@ const values = {
 for (const [from, to] of [['page.html', 'index.html'], ['privacy.html', 'privacy.html']]) {
   writeFileSync(`${root}docs/${to}`, read(from).replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]));
 }
-writeFileSync(`${root}docs/scenes.js`, `// Written by design/site/build.mjs\nexport const themes = ${JSON.stringify(themes)};\nexport const art = ${pack(used)};\n${readFileSync(`${root}design/themes/scene.js`, 'utf8')}`);
+writeFileSync(`${root}docs/scenes.js`, `// Written by design/site/build.mjs\nexport const themes = ${JSON.stringify(themes)};\nexport const art = ${pack(used)};\n${readFileSync(`${root}design/old-themes/scene.js`, 'utf8')}`);
 copyFileSync(`${app}Assets.xcassets/AppIcon.appiconset/icon.png`, `${root}docs/icon.png`);
 writeFileSync(`${root}docs/.nojekyll`, '');

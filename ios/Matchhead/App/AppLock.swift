@@ -81,6 +81,7 @@ final class Curtain {
         scene.windows.forEach { $0.endEditing(true) }
         let window = UIWindow(windowScene: scene)
         window.windowLevel = .alert + 1
+        window.overrideUserInterfaceStyle = .dark
         window.rootViewController = UIHostingController(rootView: LockScreen().environment(model))
         window.makeKeyAndVisible()
         self.window = window

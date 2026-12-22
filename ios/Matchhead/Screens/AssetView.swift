@@ -60,7 +60,7 @@ struct AssetView: View {
                 Text(model.settings.hidesBalance ? "••••" : "\(Figures.amount(current.amount)) \(asset.symbol)")
                     .heading(.allo(.largeTitle, .bold)).lineLimit(1).minimumScaleFactor(0.6)
                 Text(model.settings.hidesBalance ? asset.network : [current.value.map(Figures.money), asset.network].compactMap { $0 }.joined(separator: " on "))
-                    .font(.allo(.body)).foregroundStyle(.secondary)
+                    .font(.allo(.body)).foregroundStyle(.quiet)
             }
             Spacer(minLength: 0)
             TokenIcon(symbol: asset.symbol, url: asset.icon, chainId: asset.chainId).frame(width: 60, height: 60)
@@ -76,12 +76,12 @@ struct AssetView: View {
                 Text(Figures.price(touched?.price ?? asset.price ?? 0))
                     .font(.allo(.title2, .bold)).monospacedDigit().contentTransition(.numericText())
                 Text(touched.map { $0.date.formatted(date: .abbreviated, time: range == .year ? .omitted : .shortened) } ?? trend)
-                    .font(.allo(.subheadline)).foregroundStyle(.secondary)
+                    .font(.allo(.subheadline)).foregroundStyle(.quiet)
             }
             .accessibilityElement(children: .combine)
             Group {
                 if let points, points.count > 1 { plot(points) } else if points != nil {
-                    Text("No price history for this one.").prose(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Text("No price history for this one.").prose(.subheadline).foregroundStyle(.quiet).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }

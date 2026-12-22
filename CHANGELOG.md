@@ -2,6 +2,8 @@
 
 ## 1.0, not released yet
 
+- Eight themes redrawn from scratch: one ink still life and one colour each, worn by every screen.
+- Home: the balance sits under the picture, with Receive and Scan beside Send.
 - Browser: drag a page down, or tap the arrow, to put it away. It waits above the tab bar until you want it back.
 - Fixed: a freshly opened site had no way back to Explore.
 - Fixed: the passcode and lock screens were white text on a white page.

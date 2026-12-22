@@ -134,7 +134,7 @@ struct ActivityView: View {
                 } header: { header("On its way") }
             }
             if days.isEmpty, pending.isEmpty {
-                Text("Nothing like that yet.").prose().foregroundStyle(.secondary).listRowSeparator(.hidden).listRowBackground(Color.clear)
+                Text("Nothing like that yet.").prose().foregroundStyle(.quiet).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
             ForEach(days) { day in
                 Section {
@@ -155,7 +155,7 @@ struct ActivityView: View {
                 }
             }
             Section {
-                if let missing { Text(missing).prose(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden).listRowBackground(Color.clear) }
+                if let missing { Text(missing).prose(.footnote).foregroundStyle(.quiet).listRowSeparator(.hidden).listRowBackground(Color.clear) }
                 if model.holdings.hasMoreHistory {
                     Button(model.holdings.isLoadingHistory ? "Loading" : "Load earlier") { Task { await load(more: true) } }
                         .font(.allo(.body, .semibold)).frame(maxWidth: .infinity, minHeight: 44).listRowSeparator(.hidden).listRowBackground(Color.clear)
@@ -168,7 +168,7 @@ struct ActivityView: View {
     }
 
     private func header(_ text: String) -> some View {
-        Text(text).font(.allo(.subheadline, .semibold)).foregroundStyle(Color(uiColor: .secondaryLabel))
+        Text(text).font(.allo(.subheadline, .semibold)).foregroundStyle(.quiet)
     }
 
     @ViewBuilder private func row(_ item: Item, isLast: Bool) -> some View {
@@ -181,7 +181,7 @@ struct ActivityView: View {
                 value: isPrivate ? entry.date.formatted(date: .omitted, time: .shortened) : entry.gain ?? entry.date.formatted(date: .omitted, time: .shortened),
                 // The network sits here, where it always fits, instead of being cut off after an address.
                 detail: isPrivate || entry.gain == nil ? Network.name(entry.chainId) : entry.kind == .swapped ? entry.loss : "\(Network.name(entry.chainId)), \(entry.date.formatted(date: .omitted, time: .shortened))",
-                valueColor: entry.isGain && !isPrivate ? Color(uiColor: .systemGreen) : .primary, isLast: isLast
+                valueColor: entry.isGain && !isPrivate ? Color.gain : .primary, isLast: isLast
             ) {
                 picture(entry)
                     .overlay(alignment: .bottomTrailing) {
@@ -329,10 +329,10 @@ extension ChainEntry {
     }
 
     var tint: Color {
-        if failed { return Color(uiColor: .systemRed) }
+        if failed { return Color.alarm }
         return switch kind {
-        case .received, .minted: Color(uiColor: .systemGreen)
-        case .sent: Color(uiColor: .systemOrange)
+        case .received, .minted: Color.gain
+        case .sent: Color.loss
         case .swapped: Color(uiColor: .systemPurple)
         default: Color(uiColor: .systemBlue)
         }

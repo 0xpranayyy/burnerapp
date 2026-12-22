@@ -46,7 +46,7 @@ private struct ExploreStart: View {
                         }
                     }
                     Text("We don't run or check these apps. Each one has to ask before it sees your address, and nothing is signed without your PIN and card.")
-                        .prose(.footnote).foregroundStyle(.secondary)
+                        .prose(.footnote).foregroundStyle(.quiet)
                 }
                 .padding(.horizontal, Metrics.page)
                 .padding(.bottom, Metrics.section)
@@ -60,8 +60,8 @@ private struct ExploreStart: View {
 
     private var field: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Search or enter an address", text: $text)
+            Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
+            TextField("Search or enter an address", text: $text, prompt: Text("Search or enter an address").foregroundStyle(.quiet))
                 .font(.allo(.body, .medium))
                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.webSearch).submitLabel(.go)
                 .focused($isTyping)
@@ -103,9 +103,9 @@ private struct ExploreStart: View {
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(model.theme.inkColor)
+            .foregroundStyle(.white)
             .padding(12)
-            .background { LinearGradient(colors: model.theme.skyColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
+            .background(.panel)
             .clipShape(.rect(cornerRadius: Metrics.panelRadius))
         }
         .buttonStyle(PressStyle())
@@ -216,7 +216,7 @@ struct SiteView: View {
         VStack(spacing: Metrics.section) {
             VStack(spacing: 8) {
                 Text(knock.host).heading(.allo(.title, .bold)).minimumScaleFactor(0.6)
-                Text("wants to connect to").font(.allo(.body, .medium)).foregroundStyle(.secondary)
+                Text("wants to connect to").font(.allo(.body, .medium)).foregroundStyle(.quiet)
             }
             .multilineTextAlignment(.center)
             if let concern = Browser.concern(knock.host) { Callout(concern) }
@@ -225,11 +225,11 @@ struct SiteView: View {
                 Label("It will see this address and what it holds", systemImage: "eye")
                 Label("Your PIN and card are still needed for everything", systemImage: "lock.fill")
             }
-            .font(.allo(.subheadline)).foregroundStyle(.secondary)
+            .font(.allo(.subheadline)).foregroundStyle(.quiet)
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 12) {
                 Button("Not now") { dismiss() }
-                    .buttonStyle(PrimaryButtonStyle(palette: Palette(top: .clear, base: Color(uiColor: .label), accent: model.theme.panel)))
+                    .buttonStyle(PrimaryButtonStyle(palette: Palette(top: .clear, base: .white, accent: model.theme.lift)))
                 Button("Connect") {
                     knock.answer(true)
                     Haptics.shared.press()

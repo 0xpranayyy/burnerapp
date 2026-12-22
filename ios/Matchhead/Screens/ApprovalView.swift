@@ -240,16 +240,20 @@ struct RawDetails: View {
     var body: some View {
         NavigationStack {
             List {
-                section("Request: \(review.primaryType)", review.messageRows)
-                section("Domain", review.domainRows)
-                Section {
-                    ExactText(value: review.digest)
-                } header: {
-                    Text("Digest").font(.allo(.footnote, .semibold))
-                } footer: {
-                    Text("Your Burner signs this fingerprint of everything above.").font(.allo(.footnote))
+                Group {
+                    section("Request: \(review.primaryType)", review.messageRows)
+                    section("Domain", review.domainRows)
+                    Section {
+                        ExactText(value: review.digest)
+                    } header: {
+                        Text("Digest").font(.allo(.footnote, .semibold)).foregroundStyle(.quiet)
+                    } footer: {
+                        Text("Your Burner signs this fingerprint of everything above.").font(.allo(.footnote)).foregroundStyle(.quiet)
+                    }
                 }
+                .onPanel()
             }
+            .onPage()
             .navigationTitle("Full request")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -270,7 +274,7 @@ struct RawDetails: View {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(row.label).font(.allo(.subheadline, .semibold))
                         Spacer(minLength: 0)
-                        Text(row.type).font(.allo(.footnote)).foregroundStyle(.secondary)
+                        Text(row.type).font(.allo(.footnote)).foregroundStyle(.quiet)
                     }
                     if let value = row.value { ExactText(value: value, weight: .regular) }
                 }
@@ -278,7 +282,7 @@ struct RawDetails: View {
                 .accessibilityElement(children: .combine)
             }
         } header: {
-            Text(title).font(.allo(.footnote, .semibold))
+            Text(title).font(.allo(.footnote, .semibold)).foregroundStyle(.quiet)
         }
     }
 }

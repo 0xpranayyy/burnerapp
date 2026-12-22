@@ -80,7 +80,7 @@ struct Callout: View {
         }
         .foregroundStyle(level == .danger ? Color.ink : .white)
         .padding(Metrics.block)
-        .background(level == .danger ? Color(hex: 0xFFD85C) : .white.opacity(0.14), in: .rect(cornerRadius: Metrics.panelRadius))
+        .background(level == .danger ? Color.alarm : .white.opacity(0.14), in: .rect(cornerRadius: Metrics.panelRadius))
         .accessibilityElement(children: .combine)
     }
 }
@@ -112,7 +112,7 @@ struct SectionTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.pair) {
             Text(title).font(.allo(.title3, .bold)).accessibilityAddTraits(.isHeader)
-            if let detail { Text(detail).prose(.subheadline).foregroundStyle(.secondary) }
+            if let detail { Text(detail).prose(.subheadline).foregroundStyle(.quiet) }
         }
     }
 }

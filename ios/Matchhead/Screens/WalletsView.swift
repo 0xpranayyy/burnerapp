@@ -79,7 +79,7 @@ struct WalletsView: View {
                 Image(systemName: symbol).font(.system(size: 22, weight: .semibold))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 Text(title).font(.allo(.body, .semibold))
-                Text(detail).font(.allo(.footnote)).foregroundStyle(.secondary)
+                Text(detail).font(.allo(.footnote)).foregroundStyle(.quiet)
             }
             .foregroundStyle(Color.primary)
             .padding(14)
@@ -103,14 +103,7 @@ struct WalletTile: View {
     var body: some View {
         let theme = model.theme(for: wallet)
         let snapshot = model.vault.snapshots[wallet.key]
-        ThemeScene(theme: theme, isAnimated: false)
-            .overlay {
-                // Keeps the words readable whatever is painted behind them.
-                LinearGradient(
-                    stops: [.init(color: theme.skyColors.last!.opacity(0), location: 0.25), .init(color: theme.skyColors.last!.opacity(0.94), location: 0.72)],
-                    startPoint: .top, endPoint: .bottom
-                )
-            }
+        ThemeScene(theme: theme, framing: .card, isAnimated: false)
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 5) {
@@ -120,11 +113,13 @@ struct WalletTile: View {
                     Text(model.settings.hidesBalance ? "••••" : snapshot.map { Figures.money($0.total) } ?? (wallet.displayName == wallet.address.shortAddress ? "Not opened yet" : wallet.address.shortAddress))
                         .font(.allo(.subheadline, .medium)).monospacedDigit().opacity(0.85).lineLimit(1)
                 }
-                .foregroundStyle(theme.inkColor)
+                .foregroundStyle(.white)
                 .padding(14)
             }
-            .aspectRatio(1.36, contentMode: .fit)
+            .aspectRatio(1.1, contentMode: .fit)
             .clipShape(.rect(cornerRadius: Metrics.panelRadius))
+            // On a page of the same colour, the edge still shows.
+            .overlay { RoundedRectangle(cornerRadius: Metrics.panelRadius).strokeBorder(.white.opacity(0.16)) }
             .accessibilityElement(children: .combine)
     }
 }
@@ -144,9 +139,9 @@ struct WatchView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Metrics.block) {
-                    Text("See what any wallet holds and does. You won't be able to send from it.").prose().foregroundStyle(.secondary)
+                    Text("See what any wallet holds and does. You won't be able to send from it.").prose().foregroundStyle(.quiet)
                     box {
-                        TextField("Address or name.eth", text: $entry, axis: .vertical)
+                        TextField("Address or name.eth", text: $entry, prompt: Text("Address or name.eth").foregroundStyle(.quiet), axis: .vertical)
                             .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.asciiCapable).lineLimit(1...3)
                             .focused($isTyping)
                         if isLooking { ProgressView() } else if entry.isEmpty {
@@ -154,13 +149,13 @@ struct WatchView: View {
                                 guard let text = texts.first else { return }
                                 Task { @MainActor in entry = Links.recipient(in: text.trimmingCharacters(in: .whitespacesAndNewlines)) ?? text }
                             }
-                            .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.gray)
+                            .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(model.theme.lift)
                         }
                     }
                     if let notice { Callout(notice) }
                     if let found {
                         AddressText(address: found.address).padding(.horizontal, 4)
-                        box { TextField("Give it a name (optional)", text: $name) }
+                        box { TextField("Give it a name (optional)", text: $name, prompt: Text("Give it a name (optional)").foregroundStyle(.quiet)) }
                     }
                 }
                 .padding(.horizontal, Metrics.page)
