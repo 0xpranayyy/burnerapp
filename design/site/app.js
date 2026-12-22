@@ -16,30 +16,6 @@ const links = new Map($$('nav a[href^="#"]').map((l) => [l.hash.slice(1), l]));
 const here = new IntersectionObserver((all) => all.forEach((e) => { const l = links.get(e.target.id); if (l) e.isIntersecting ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'); }), { rootMargin: '-45% 0px -54% 0px' });
 $$('section[id]').forEach((s) => here.observe(s));
 
-// The flowerbed: [sprite, x, width, how far below the edge]. Phones get the ones marked 1.
-const beds = {
-  end: [['tulip_lilac', 8, 74, -10, 1], ['daisy_pair', 24, 104, -14, 1], ['tulip_pink', 72, 78, -10, 1], ['lavender', 86, 58, -8, 1], ['poppy_small', 97, 92, -10, 1]],
-};
-const stems = [];
-for (const bed of $$('.bed')) {
-  const small = innerWidth < 720, plot = beds[bed.dataset.bed].filter((s) => !small || s[4]), k = small ? 0.74 : Math.min(1.12, Math.max(0.8, innerWidth / 1280));
-  const put = (name, x, w, b, cls, more = '') => { const i = make('img', { src: art[name], alt: '', className: cls }); i.style.cssText = `--x:${x}%;--w:${w * k}px;--b:${b}px;${more}`; bed.append(i); return i; };
-  plot.forEach(([name, x, w, b], n) => stems.push({ el: put(name, x, w, b, 'grow', `--d:${0.15 + Math.abs(n - (plot.length - 1) / 2) * 0.07}s`), lean: 0, speed: 0, phase: n * 1.7 }));
-    put('fox', 48, 210, 0, 'grow', '--d:.2s'); put('butterfly_gold', 80, 44, 190 * k, 'fly');
-}
-// A breeze, plus a push from the pointer as it passes.
-let wind = 0, last = null, pointer = 0;
-addEventListener('pointermove', (e) => { if (last !== null) wind = Math.max(-40, Math.min(40, wind + (e.clientX - last) * 0.25)); last = e.clientX; pointer = e.clientX; }, { passive: true });
-function sway(t) {
-  wind *= 0.92;
-  for (const s of stems) {
-    const near = s.el.offsetParent ? Math.max(0, 1 - Math.abs(s.el.offsetLeft + s.el.offsetParent.offsetLeft + 40 - pointer) / 320) : 0;
-    s.speed = (s.speed + (Math.sin(t * 0.9 + s.phase) * 1.6 + wind * near * 0.5 - s.lean) * 0.03) * 0.92; s.lean += s.speed; s.el.style.setProperty('--lean', `${s.lean.toFixed(2)}deg`);
-  }
-}
-
-(function frame(ms) { if (!calm.matches && scrollY > document.body.scrollHeight - innerHeight * 2.2) sway(ms / 1000); requestAnimationFrame(frame); })(performance.now());
-
 // Your card's colour follows you down the page.
 const pick = (name) => { root.dataset.burner = name; $$('[data-face]').forEach((i) => { i.src = `img/card-${name}.webp`; }); $$('[data-card]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.card === name)); };
 $$('[data-card]').forEach((b) => { b.onclick = () => pick(b.dataset.card); }); pick('acid');
@@ -65,29 +41,46 @@ function visit(next) {
 }
 tabs.forEach((t) => { t.onclick = () => { visit(t); centre(t); }; }); arrows(tabs); visit(tab); addEventListener('resize', slide); document.fonts.ready.then(slide);
 
-// The themes: the same art and the same sums as the app, loaded when you get near.
-const world = $('#world'), canvas = $('canvas', world), sky = (t, at = '180deg') => `linear-gradient(${at}, ${t.sky.join(', ')})`;
-let theme = themes[0], scenes = null, images = {}, isNear = false;
-function paintWorld(ms) {
-  const w = canvas.clientWidth, h = canvas.clientHeight, k = Math.min(devicePixelRatio || 1, 2);
-  if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
-  const ctx = canvas.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); scenes.drawScene(ctx, scenes.themes.find((t) => t.id === theme.id), images, w, h, ms / 1000);
+// The themes: the same art and the same sums as the app. Each one's pictures load when it's first needed.
+const images = {}, loads = {};
+const load = (t) => loads[t.id] ??= Promise.all([...t.parts.map((p) => p.sprite), 'paper'].map(async (name) => { if (images[name]) return; const i = new Image(); i.src = `art/${name}.webp`; await i.decode(); images[name] = i; }));
+/** Keeps a canvas painted while it's on screen, or paints it once for people who'd rather nothing moved. */
+function stage(canvas, paint) {
+  let isNear = false;
+  const draw = (ms) => {
+    const w = canvas.clientWidth, h = canvas.clientHeight, k = Math.min(devicePixelRatio || 1, 2), ctx = canvas.getContext('2d');
+    if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, w, h); paint(ctx, w, h, ms / 1000);
+  };
+  const loop = (ms) => { if (!isNear || calm.matches) return; draw(ms); requestAnimationFrame(loop); }, still = () => calm.matches && isNear && draw(2000);
+  new IntersectionObserver(([e]) => { const was = isNear; isNear = e.isIntersecting; if (isNear && !was) calm.matches ? still() : requestAnimationFrame(loop); }, { rootMargin: '200px' }).observe(canvas);
+  addEventListener('resize', still); return still;
 }
-const still = () => scenes && paintWorld(3000);
-function loop(ms) { if (!isNear || calm.matches) return; paintWorld(ms); requestAnimationFrame(loop); }
-new IntersectionObserver(async ([e]) => {
-  isNear = e.isIntersecting; if (!isNear) return;
-  if (!scenes) { const s = await import('./scenes.js'); await Promise.all(Object.entries(s.art).map(([name, src]) => new Promise((done) => { const i = new Image(); i.onload = i.onerror = done; i.src = src; images[name] = i; }))); scenes = s; canvas.classList.add('ready'); }
-  calm.matches ? still() : requestAnimationFrame(loop);
-}, { rootMargin: '300px' }).observe(world);
-addEventListener('resize', () => calm.matches && still());
-function wear(next) {
-  if (scenes && next !== theme && !calm.matches) { const old = make('canvas', { width: canvas.width, height: canvas.height, className: 'ready' }); old.getContext('2d').drawImage(canvas, 0, 0); canvas.after(old); old.animate({ opacity: [1, 0] }, { duration: 600, easing: 'ease-out' }).onfinish = () => old.remove(); }
-  theme = next; world.style.background = sky(theme); $$('#swatches button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === theme.id)); if (calm.matches) still();
-  show($('#themescreen'), `wallet-${theme.id}`, `Matchhead's wallet screen in the ${theme.name} theme`);
+const world = $('#world'), canvas = $('canvas', world), sky = (t, at = '180deg') => `linear-gradient(${at}, ${t.colors.top} 58%, ${t.colors.base})`;
+let theme = themes[0], shown = null;
+const paintWorld = stage(canvas, (ctx, w, h, t) => {
+  if (!shown) return;
+  const hasPhone = $('.phone', world).offsetWidth > 0, unit = hasPhone ? Math.min((h * 0.78) / 360, (w * 0.76 - 128) / 486) : (w * 0.935) / 400;
+  const wash = ctx.createLinearGradient(0, 0, 0, h); wash.addColorStop(0.58, shown.colors.top); wash.addColorStop(1, shown.colors.base); ctx.fillStyle = wash; ctx.fillRect(0, 0, w, h);
+  drawParts(ctx, shown, images, unit, hasPhone ? 42 * unit : w * 0.0325, hasPhone ? 34 : 44, t);
+  ctx.globalCompositeOperation = 'soft-light'; ctx.drawImage(images.paper, 0, 0, w, h * 1.15); ctx.globalCompositeOperation = 'source-over';
+});
+async function wear(next) {
+  theme = next; $$('#swatches button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === theme.id));
+  await load(next); if (theme !== next) return; // someone picked another while this one loaded
+  if (shown && !calm.matches) { const old = make('canvas', { width: canvas.width, height: canvas.height, className: 'old' }); old.getContext('2d').drawImage(canvas, 0, 0); canvas.after(old); old.animate({ opacity: [1, 0] }, { duration: 500, easing: 'ease-out' }).onfinish = () => old.remove(); }
+  shown = next; world.style.background = sky(next); $('#worldname').textContent = next.name; $('#worldline').textContent = `${next.line}.`; paintWorld();
+  show($('#themescreen'), `home-${next.id}`, `Matchhead's wallet screen in the ${next.name} theme`);
 }
-themes.forEach((t) => { const dot = make('i'); dot.style.background = sky(t, '160deg'); const b = make('button', { onclick: () => { wear(t); centre(b); } }, dot, t.name); b.dataset.id = t.id; $('#swatches').append(b); }); arrows($$('#swatches button'));
-wear(theme);
+world.style.background = sky(theme);
+themes.forEach((t) => { const dot = make('i'); dot.style.background = sky(t, '160deg'); const b = make('button', { onclick: () => { wear(t); centre(b); }, onpointerenter: () => load(t) }, dot, t.name); b.dataset.id = t.id; $('#swatches').append(b); }); arrows($$('#swatches button'));
+const once = (el, act) => new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); act(); } }, { rootMargin: '600px' }).observe(el);
+once(world, () => wear(theme));
+
+// The fox at the end.
+const den = $('#den'), fox = themes.find((t) => t.id === 'foxglove'); let isHome = false;
+const paintDen = stage(den, (ctx, w, h, t) => { if (!isHome) return; const unit = Math.min(w / 400, h / 372); drawParts(ctx, fox, images, unit, (w - 400 * unit) / 2, h - 372 * unit, t); });
+once(den, () => load(fox).then(() => { isHome = true; paintDen(); }));
 
 // The approval: read, PIN, tap.
 const card = $('#tapcard'), hint = $('#hint'), won = $('.won'), dots = $('#dots'), order = ['read', 'pin', 'tap', 'done'];

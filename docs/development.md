@@ -67,7 +67,7 @@ what it needs. Put `[skip ci]` in a commit message to push without a build.
 
 ## The website
 
-`node design/site/build.mjs` writes it into `docs/`, from the same art and colours as the app. It still shows the first set of themes,
-kept in `design/old-themes`, until the new ones are released. They run on `design/old-themes/scene.js`,
-so preview the folder through a local server, not by opening the file. [matchhead.vercel.app](https://matchhead.vercel.app)
+`node design/site/build.mjs` writes it into `docs/`, from the same art and colours as the app. Run `design/site/art.py`
+first if the themes changed. Preview the folder through a local server, not by opening the file.
+`design/old-themes` is only for the launch pictures, until they're made again. [matchhead.vercel.app](https://matchhead.vercel.app)
 serves that folder, with the settings in `vercel.json`.

@@ -24,7 +24,7 @@
       ]
     },
     {
-      "source": "/(allo.woff2|img/.*)",
+      "source": "/(allo.woff2|(?:img|art)/.*)",
       "headers": [
         {
           "key": "Cache-Control",
