@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Someone or something to send to, before the details are filled in.
 struct SendDraft: Identifiable, Equatable {
@@ -21,6 +22,7 @@ final class AppModel {
         case proposal(Dapps.Proposal)
         case site(Browser.Knock)
         case page, pin
+        case passcode(removing: Bool)
 
         var id: String {
             switch self {
@@ -34,6 +36,7 @@ final class AppModel {
             case .proposal(let proposal): proposal.id
             case .page: "page"
             case .pin: "pin"
+            case .passcode: "passcode"
             case .site(let knock): knock.id.uuidString
             }
         }
@@ -44,6 +47,11 @@ final class AppModel {
     private(set) var approval: ApprovalModel?
     var sheet: Sheet?
     var notice: Notice?
+    /// Until the app goes to the background.
+    var isUnlocked = false
+    @ObservationIgnored private var isAskingPhone = false
+    /// Asked by itself once each time you come back. Cancelling mustn't bring it straight up again.
+    @ObservationIgnored private var hasAskedPhone = false
     private(set) var isBusy = false
     /// A request is being fetched and explained.
     private(set) var isOpening = false
@@ -86,7 +94,62 @@ final class AppModel {
 
     // MARK: Card
 
-    func finishOnboarding() { update { $0.hasOnboarded = true } }
+    func finishOnboarding() {
+        isUnlocked = true // they've just set the lock, so don't ask for it straight away
+        update { $0.hasOnboarded = true }
+    }
+
+    // MARK: Lock
+
+    var isCovered: Bool { settings.needsUnlocking && vault.hasOnboarded && !isUnlocked }
+
+    func unlockWithPhone(byItself: Bool = false) async {
+        guard isCovered, settings.isLocked, !isAskingPhone, !(byItself && hasAskedPhone) else { return }
+        hasAskedPhone = true
+        isAskingPhone = true
+        if await PhoneLock.ask("See your wallet", facesOnly: settings.passcode != nil) { isUnlocked = true }
+        isAskingPhone = false
+    }
+
+    /// Turning it on or off needs the same proof, or it wouldn't be much of a lock.
+    func setPhoneLock(_ wanted: Bool) async -> Bool {
+        guard await PhoneLock.ask(wanted ? "Lock Matchhead" : "Turn off the lock") else { return false }
+        isUnlocked = true
+        set(\.isLocked, wanted)
+        Haptics.shared.press()
+        return true
+    }
+
+    /// Wrong tries are saved, so closing the app doesn't reset the count.
+    func passcodeAccepts(_ code: String) -> Bool {
+        guard var passcode = settings.passcode else { return false }
+        let isRight = passcode.accepts(code)
+        set(\.passcode, passcode)
+        return isRight
+    }
+
+    /// For a forgotten passcode. The keys are on the card, so nothing of value is lost.
+    func eraseEverything() async {
+        sheet = nil
+        waiting = []
+        closeApproval()
+        for wallet in vault.wallets { await forget(wallet) }
+        await browser.clearData()
+        update { $0 = Vault() }
+    }
+
+    /// Returns whether iOS allows it.
+    func setNotifications(_ wanted: Bool) async -> Bool {
+        let isAllowed = wanted ? await Alerts.ask() : true
+        set(\.notifies, wanted && isAllowed)
+        return isAllowed
+    }
+
+    func leftForBackground() {
+        isUnlocked = false
+        hasAskedPhone = false
+        if settings.notifies == true { Alerts.watch(vault.activity, engine: engine, isPrivate: settings.hidesBalance) }
+    }
 
     /// Returns true once a card is connected.
     @discardableResult
@@ -390,6 +453,8 @@ final class AppModel {
             guard let item = vault.activity.first(where: { $0.id == id }), let hash = item.hash, let chainId = item.chainId else { break }
             if let outcome = item.outcome, outcome != .pending { return outcome }
             try? await Task.sleep(for: .seconds(attempt < 10 ? 1 : 3))
+            // Nothing can be saved while the phone is locked, so wait until we're back.
+            if UIApplication.shared.applicationState == .background { continue }
             guard let outcome = try? await engine.outcome(of: hash, chainId: chainId), outcome != .pending else { continue }
             change(id) { $0.outcome = outcome }
             Task { await refresh() }

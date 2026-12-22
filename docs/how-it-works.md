@@ -44,7 +44,9 @@ flowchart LR
 
 ## Limits
 
-- History and collectibles on Base need a paid Blockscout plan.
+- History and collectibles on Base and Polygon need a paid Blockscout plan. Blockscout doesn't cover BNB Chain, Avalanche or Linea.
+- Notifications have no server behind them. They cover the half minute or so iOS gives an app after you leave it.
+- The app lock (Face ID or a four-digit passcode) hides what's on screen. It isn't the card's PIN and doesn't protect the money.
 - Swapping and buying aren't built in. Use an app in Explore.
 - Setting up a new card, renaming it and backing it up are done in BurnerOS.
 - Changing the PIN has been tested against a simulated card and against libHaLo's own output, not yet on a real card.

@@ -9,6 +9,9 @@ enum ScreenshotTour {
 
     static var place: HomeView.Place? { environment["TOUR_TAB"].flatMap(HomeView.Place.init) }
 
+    /// Opens onboarding at "lock" or "alerts".
+    static var step: String? { environment["TOUR_STEP"] }
+
     nonisolated static var store: VaultStore? {
         let environment = ProcessInfo.processInfo.environment
         guard let address = environment["TOUR_ADDRESS"] else { return nil }
@@ -30,6 +33,7 @@ enum ScreenshotTour {
             }
         }
         vault.settings.theme = environment["TOUR_THEME"] ?? vault.settings.theme
+        if environment["TOUR_LOCK"] != nil { vault.settings.passcode = try? Passcode("2580") }
         try? store.save(vault)
         return store
     }
@@ -75,6 +79,7 @@ enum ScreenshotTour {
         case "receive": model.sheet = .receive
         case "page": model.sheet = .page
         case "pin": model.sheet = .pin
+        case "passcode": model.sheet = .passcode(removing: false)
         case "wallets": model.sheet = .wallets
         case "amount": model.sheet = .send(SendDraft(to: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", amount: "12.5"))
         case "preview":

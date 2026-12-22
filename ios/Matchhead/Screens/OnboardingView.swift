@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Strike a match, read a request, bring your card. Each step is something you do, and each one is how the app works.
+/// Strike a match, read a request, bring your card, then choose a lock and notifications.
+/// Each step is something you do, and each one is how the app works.
 struct OnboardingView: View {
-    private enum Step: Int { case strike, read, connect }
+    private enum Step: Int { case strike, read, connect, lock, alerts }
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -12,14 +13,22 @@ struct OnboardingView: View {
     @State private var isStriking = false
     /// How far along the strip the match is, from 0 to 1.
     @State private var strike = 0.0
+    @State private var isAsking = false
+    /// They've answered iOS about notifications, either way.
+    @State private var hasAnswered = false
 
     private var isConnected: Bool { step == .connect && model.wallet != nil }
+
+    /// From the moment a card connects, everything takes its colour.
+    private var wearsCard: Bool { step.rawValue >= Step.connect.rawValue && model.wallet != nil }
+    private var isLocked: Bool { model.settings.needsUnlocking }
+    private var notifies: Bool { model.settings.notifies == true }
 
     private var palette: Palette {
         switch step {
         case .strike: isLit ? .cherry : .night
         case .read: .mandarin
-        case .connect: isConnected ? model.palette : .sapphire
+        case .connect, .lock, .alerts: wearsCard ? model.palette : .sapphire
         }
     }
 
@@ -28,6 +37,7 @@ struct OnboardingView: View {
             topBar
             scene.frame(maxWidth: 420, maxHeight: .infinity)
             words
+            if step == .lock { locks.transition(.opacity) }
             controls
         }
         .padding(.horizontal, Metrics.stage)
@@ -41,6 +51,9 @@ struct OnboardingView: View {
         .onAppear {
             // Someone who connected a card but never pressed Start picks up where they were.
             if model.wallet != nil { (step, isLit) = (.connect, true) }
+            #if DEBUG && targetEnvironment(simulator)
+            if let named = ScreenshotTour.step { (step, isLit) = (named == "lock" ? .lock : .alerts, true) }
+            #endif
         }
     }
 
@@ -52,23 +65,33 @@ struct OnboardingView: View {
             World(palette: step == .strike ? .cherry : step == .read ? .mandarin : .sapphire, fade: 0.2...0.46)
                 .modifier(Flood(isOpen: isLit, origin: UnitPoint(x: 0.68, y: 0.26)))
             World(palette: model.palette, fade: 0.2...0.46)
-                .modifier(Flood(isOpen: isConnected, origin: UnitPoint(x: 0.5, y: 0.32)))
+                .modifier(Flood(isOpen: wearsCard, origin: UnitPoint(x: 0.5, y: 0.32)))
         }
     }
 
     private var topBar: some View {
         HStack {
-            RoundButton(label: "Back", symbol: "chevron.left", size: 44) { go(to: step == .connect ? .read : .strike) }
+            RoundButton(label: "Back", symbol: "chevron.left", size: 44) { go(to: Step(rawValue: step.rawValue - 1) ?? .strike) }
                 .opacity(step == .strike || isConnected ? 0 : 1)
                 .disabled(step == .strike || isConnected || model.isBusy)
                 .accessibilityHidden(step == .strike || isConnected)
             Spacer()
-            Fuse(burnt: isConnected ? 1 : (Double(step.rawValue) + (isLit ? 1 : 0)) / 4)
+            Fuse(burnt: burnt)
                 .frame(width: 112)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Step \(step.rawValue + 1) of 3")
+                .accessibilityLabel("Step \(step.rawValue + 1) of 5")
         }
         .frame(height: 52)
+    }
+
+    private var burnt: Double {
+        switch step {
+        case .strike: isLit ? 0.15 : 0
+        case .read: 0.3
+        case .connect: isConnected ? 0.6 : 0.45
+        case .lock: isLocked ? 0.8 : 0.7
+        case .alerts: hasAnswered || notifies ? 1 : 0.88
+        }
     }
 
     @ViewBuilder private var scene: some View {
@@ -81,6 +104,10 @@ struct OnboardingView: View {
         case .connect:
             TapGuide(color: isConnected ? model.palette.accent : Color(hex: 0xFFD85C), isConnected: isConnected)
                 .transition(sceneTransition)
+        case .lock:
+            Padlock(isClosed: isLocked).transition(sceneTransition)
+        case .alerts:
+            Bell(isOn: notifies).padding(Metrics.stage).transition(sceneTransition)
         }
     }
 
@@ -102,7 +129,7 @@ struct OnboardingView: View {
             .id(copy.title)
             .transition(.words(forward: isForward))
         }
-        .frame(maxWidth: .infinity, minHeight: 172, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: step == .lock ? 0 : 172, alignment: .topLeading)
         .padding(.bottom, Metrics.block)
     }
 
@@ -120,7 +147,24 @@ struct OnboardingView: View {
             } else {
                 ("Bring your Burner", "Hold it flat against the top of your iPhone. We'll read its name, colour and public address.")
             }
+        case .lock:
+            ("Lock the app", "Choose either, or both. This hides your wallet on this iPhone. Your card keeps its own PIN for signing.")
+        case .alerts where notifies:
+            ("We'll let you know", "That's everything. You can change any of this in Settings.")
+        case .alerts:
+            ("Know how it ended", "If you leave before a payment is done, we can tell you whether it went through. No news, no adverts.")
         }
+    }
+
+    private var locks: some View {
+        VStack(spacing: 10) {
+            LockChoice(symbol: PhoneLock.kind.symbol, title: PhoneLock.kind.name, detail: "The same way you unlock this iPhone", isOn: model.settings.isLocked) { togglePhone() }
+            LockChoice(symbol: "circle.grid.3x3.fill", title: "Matchhead passcode", detail: "Four digits, just for this app", isOn: model.settings.passcode != nil) {
+                model.sheet = .passcode(removing: model.settings.passcode != nil)
+            }
+        }
+        .disabled(isAsking)
+        .padding(.bottom, Metrics.block)
     }
 
     private var controls: some View {
@@ -131,22 +175,27 @@ struct OnboardingView: View {
             // One button that changes its words, so your thumb never has to look for it.
             Button { advance() } label: { Text(primaryLabel).contentTransition(.numericText()) }
                 .buttonStyle(PrimaryButtonStyle(palette: palette))
-                .disabled(model.isBusy || isStriking)
+                .disabled(model.isBusy || isStriking || isAsking)
             Button { skip() } label: {
-                Text(step == .connect ? "Look around first" : "Skip").contentTransition(.numericText())
+                Text(step == .connect ? "Connect later" : step == .lock || step == .alerts ? "Not now" : "Skip").contentTransition(.numericText())
             }
             .buttonStyle(QuietButtonStyle())
-            .opacity(isConnected ? 0 : 1)
-            .disabled(isConnected || model.isBusy || isStriking)
-            .accessibilityHidden(isConnected)
+            .opacity(isSettled ? 0 : 1)
+            .disabled(isSettled || model.isBusy || isStriking || isAsking)
+            .accessibilityHidden(isSettled)
         }
     }
+
+    /// Nothing left to skip.
+    private var isSettled: Bool { isConnected || (step == .lock && isLocked) || (step == .alerts && (hasAnswered || notifies)) }
 
     private var primaryLabel: String {
         switch step {
         case .strike: isLit ? "Continue" : "Strike it for me"
         case .read: "Continue"
-        case .connect: isConnected ? "Start" : model.isBusy ? "Looking for your card" : "Connect Burner"
+        case .connect: isConnected ? "Continue" : model.isBusy ? "Looking for your card" : "Connect Burner"
+        case .lock: isLocked ? "Continue" : "Use \(PhoneLock.kind.name)"
+        case .alerts: hasAnswered || notifies ? "Start" : "Turn on notifications"
         }
     }
 
@@ -156,12 +205,44 @@ struct OnboardingView: View {
         switch step {
         case .strike: if isLit { go(to: .read) } else { strikeForMe() }
         case .read: go(to: .connect)
-        case .connect: if isConnected { model.finishOnboarding() } else { Task { await model.connect() } }
+        case .connect: if isConnected { go(to: .lock) } else { Task { await model.connect() } }
+        case .lock: if isLocked { go(to: .alerts) } else { togglePhone() }
+        case .alerts: if hasAnswered || notifies { model.finishOnboarding() } else { askToNotify() }
         }
     }
 
     private func skip() {
-        if step == .connect { model.finishOnboarding() } else { go(to: .connect) }
+        switch step {
+        case .strike, .read: go(to: .connect)
+        case .connect: go(to: .lock)
+        case .lock: go(to: .alerts)
+        case .alerts: model.finishOnboarding()
+        }
+    }
+
+    private func togglePhone() {
+        guard !isAsking else { return }
+        isAsking = true
+        model.notice = nil
+        Task {
+            if !(await model.setPhoneLock(!model.settings.isLocked)) {
+                model.notice = Notice("That didn't work", "Try again, or set a Matchhead passcode instead.")
+            }
+            isAsking = false
+        }
+    }
+
+    private func askToNotify() {
+        isAsking = true
+        Task {
+            if await model.setNotifications(true) {
+                Haptics.shared.press()
+            } else {
+                model.notice = Notice("Notifications stay off", "You can allow them later in iPhone Settings.")
+            }
+            hasAnswered = true
+            isAsking = false
+        }
     }
 
     private func go(to next: Step) {
@@ -193,6 +274,37 @@ struct OnboardingView: View {
         guard !isLit else { return }
         if byHand { Haptics.shared.flare() }
         withAnimation(.spring(duration: 0.6, bounce: 0.4)) { isLit = true }
+    }
+}
+
+// MARK: Lock
+
+private struct LockChoice: View {
+    let symbol: String
+    let title: String
+    let detail: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).frame(width: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.allo(.body, .semibold))
+                    Text(detail).font(.allo(.subheadline)).opacity(0.85)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).contentTransition(.symbolEffect(.replace))
+            }
+            .padding(.horizontal, Metrics.block)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .contentShape(.rect(cornerRadius: Metrics.panelRadius))
+            .background(.white.opacity(isOn ? 0.26 : 0.14), in: .rect(cornerRadius: Metrics.panelRadius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

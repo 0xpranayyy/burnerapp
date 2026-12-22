@@ -71,7 +71,13 @@ struct Settings: Codable, Equatable, Sendable {
     var theme = "blossom"
     var showsTestnets = false
     var hidesBalance = false
+    /// Face ID, or whatever unlocks the iPhone.
     var isLocked = false
+    // Added later. Optional, or an older file's settings wouldn't open.
+    var passcode: Passcode?
+    var notifies: Bool?
+
+    var needsUnlocking: Bool { isLocked || passcode != nil }
 }
 
 /// The connected wallet, past approvals and preferences, encrypted by iOS whenever the phone is locked.

@@ -50,8 +50,7 @@ struct MatchheadApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
-    @State private var isUnlocked = false
-    @State private var isAsking = false
+    @State private var curtain = Curtain()
 
     var body: some View {
         @Bindable var model = model
@@ -93,40 +92,29 @@ struct RootView: View {
             case .watch: WatchView()
             case .page: PagePanel()
             case .pin: ChangePINView()
+            case .passcode(let isRemoving): PasscodeView(isRemoving: isRemoving)
             case .site(let knock): SiteView(knock: knock)
             }
         }
         .fullScreenCover(item: Binding(get: { model.approval }, set: { if $0 == nil { model.closeApproval() } })) { ApprovalView(approval: $0) }
         .tint(model.theme.tint)
         .environment(\.theme, model.theme)
-        .overlay { if isCovered { cover } }
-        .animation(.easeInOut(duration: 0.25), value: isCovered)
+        // The curtain is the real lock screen. This is what's behind it for the first moment.
+        .overlay { if model.isCovered { ThemeScene(theme: model.theme, isAnimated: false).ignoresSafeArea() } }
+        .onChange(of: model.isCovered, initial: true) { drawCurtain() }
         .onChange(of: phase, initial: true) { _, phase in
-            if phase == .background { isUnlocked = false }
+            if phase == .background {
+                model.leftForBackground()
+                drawCurtain() // now, before iOS takes its picture for the app switcher
+            }
             guard phase == .active else { return }
-            Task { await unlock() }
+            drawCurtain()
+            Task { await model.unlockWithPhone(byItself: true) }
             Task { await model.refreshIfStale() }
         }
     }
 
-    // MARK: Lock
-
-    private var isCovered: Bool { model.settings.isLocked && model.vault.hasOnboarded && !isUnlocked }
-
-    private var cover: some View {
-        ThemeScene(theme: model.theme)
-            .overlay {
-                Button("Unlock") { Task { await unlock() } }
-                    .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
-                    .frame(width: 200)
-            }
-            .ignoresSafeArea()
-    }
-
-    private func unlock() async {
-        guard isCovered, !isAsking else { return }
-        isAsking = true
-        isUnlocked = await AppLock.unlock("See your wallet")
-        isAsking = false
+    private func drawCurtain() {
+        if model.isCovered { curtain.close(over: model) } else { curtain.open() }
     }
 }

@@ -1,10 +1,12 @@
-import LocalAuthentication
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var isConfirmingForget = false
-    @State private var lockProblem: Notice?
+    @State private var lockProblem: String?
+    @State private var isRefused = false
+    @Environment(\.openURL) private var openURL
     @State private var hasCleared = false
 
     var body: some View {
@@ -14,6 +16,7 @@ struct SettingsView: View {
                 look
                 wallet
                 privacy
+                notifications
                 feedback
                 about
             }
@@ -98,7 +101,14 @@ struct SettingsView: View {
     private var privacy: some View {
         Section {
             Toggle(isOn: Binding(get: { model.settings.isLocked }, set: { wanted in Task { await setLock(wanted) } })) {
-                Label("Lock with Face ID", systemImage: "faceid")
+                Label("Unlock with \(PhoneLock.kind.name)", systemImage: PhoneLock.kind.symbol)
+            }
+            Button { model.sheet = .passcode(removing: false) } label: {
+                LabeledContent { Text(model.settings.passcode == nil ? "Off" : "Change") } label: { Label("Matchhead passcode", systemImage: "circle.grid.3x3") }
+            }
+            .foregroundStyle(Color.primary)
+            if model.settings.passcode != nil {
+                Button("Turn off passcode", role: .destructive) { model.sheet = .passcode(removing: true) }
             }
             Toggle(isOn: Binding(get: { model.settings.hidesBalance }, set: { model.set(\.hidesBalance, $0) })) {
                 Label("Hide balances", systemImage: "eye.slash")
@@ -113,7 +123,20 @@ struct SettingsView: View {
             .foregroundStyle(Color.primary)
             .disabled(hasCleared)
         } header: { header("Privacy") } footer: {
-            Text(lockProblem?.detail ?? "The lock covers what's on screen. Your card and PIN are what protect your money.").font(.allo(.footnote))
+            Text(lockProblem ?? "These hide what's on screen. Your card and its own PIN are what protect your money.").font(.allo(.footnote))
+        }
+    }
+
+    private var notifications: some View {
+        Section {
+            Toggle(isOn: Binding(get: { model.settings.notifies == true }, set: { wanted in Task { isRefused = !(await model.setNotifications(wanted)) } })) {
+                Label("When a send finishes", systemImage: "bell")
+            }
+            if isRefused, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                Button("Allow in iPhone Settings") { openURL(url) }
+            }
+        } header: { header("Notifications") } footer: {
+            Text("If you leave before a transaction is done, we can tell you how it ended for about half a minute. After that, look in Activity.").font(.allo(.footnote))
         }
     }
 
@@ -144,20 +167,7 @@ struct SettingsView: View {
     private func info(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "–" }
 
     private func setLock(_ wanted: Bool) async {
-        // Turning it off needs a face too, or it wouldn't be much of a lock.
-        guard await AppLock.unlock(wanted ? "Lock Matchhead with Face ID" : "Turn off the lock") else {
-            lockProblem = Notice("Lock", "That didn't work. Check that Face ID or a passcode is set up in iPhone Settings.")
-            return
-        }
-        lockProblem = nil
-        model.set(\.isLocked, wanted)
-        Haptics.shared.press()
-    }
-}
-
-enum AppLock {
-    static func unlock(_ reason: String) async -> Bool {
-        (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
+        lockProblem = await model.setPhoneLock(wanted) ? nil : "That didn't work. Check that Face ID or a passcode is set up in iPhone Settings."
     }
 }
 

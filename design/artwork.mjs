@@ -70,6 +70,14 @@ export const layers = {
     `<rect x="106" y="25" width="28" height="9" rx="4.5" fill="${INK}"/>` + p('M90 62 h60 v44 h-60 Z', '#FFD3E4') + line('M92 122 h56 M92 138 h38', 5, '#C9B79C') +
     p('M90 174 q0 -13 13 -13 h34 q13 0 13 13 t-13 13 h-34 q-13 0 -13 -13 Z', '#F2503B') + line('M112 174 l6 6 l11 -12', 4, '#FFFFFF'),
   waves: line('M18 92 q-14 28 0 56 M36 102 q-9 18 0 36', 6) + line('M222 92 q14 28 0 56 M204 102 q9 18 0 36', 6),
+  // Setting up the lock. The shackle sits behind the body, so the app can lift it.
+  shackle: line('M84 122 V84 a36 36 0 0 1 72 0 V122', 27) + line('M84 122 V84 a36 36 0 0 1 72 0 V122', 19, '#C9D2DC') + line('M81 88 q0 -28 24 -36', 4, '#FFFFFF'),
+  padlock: p('M60 108 h120 q12 0 12 12 v76 q0 14 -14 14 h-116 q-14 0 -14 -14 v-76 q0 -12 12 -12 Z', '#FFD85C') + p('M48 178 h144 v18 q0 14 -14 14 h-116 q-14 0 -14 -14 Z', '#E8A92E') +
+    `<g transform="translate(120 146) scale(.6)">${flat(FLAME, INK)}</g>` + line('M62 122 h34', 5, '#FFF3C9'),
+  bell: ell(120, 40, 11, 11, '#E8A92E') + p('M120 48 C 162 48 172 82 172 114 C 172 140 182 150 194 162 q4 12 -8 12 H54 q-12 0 -8 -12 C 58 150 68 140 68 114 C 68 82 78 48 120 48 Z', '#FFD85C') +
+    p('M52 156 h136 l6 6 q4 12 -8 12 H54 q-12 0 -8 -12 Z', '#E8A92E') + line('M86 112 q0 -30 18 -42', 6, '#FFF3C9'),
+  clapper: p('M98 170 h44 a22 24 0 0 1 -44 0 Z', '#F2503B'),
+  rings: line('M38 74 q-14 22 -8 48 M18 66 q-18 32 -10 66', 6, '#FFFFFF') + line('M202 74 q14 22 8 48 M222 66 q18 32 10 66', 6, '#FFFFFF'),
   // The glass is empty: the app draws what you see through it. Its centre is the centre of the box.
   lens: `<g transform="translate(120 120)">${p('M40 52 l12 -12 l50 52 q6 8 -1 13 t-13 0 Z', '#F2503B')}<circle r="60" fill="none" stroke="${INK}" stroke-width="16"/><circle r="60" fill="none" stroke="#C9D2DC" stroke-width="9"/>${line('M-48 -16 a51 51 0 0 1 14 -22', 4, '#FFFFFF')}</g>`,
 };

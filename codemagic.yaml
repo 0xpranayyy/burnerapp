@@ -46,6 +46,10 @@ workflows:
           }
           A=TOUR_ADDRESS=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
           snap onboarding 14 TOUR_ADDRESS= TOUR_ONBOARDING=1
+          snap onboarding-lock 10 TOUR_ADDRESS= TOUR_ONBOARDING=1 TOUR_STEP=lock
+          snap onboarding-alerts 10 TOUR_ADDRESS= TOUR_ONBOARDING=1 TOUR_STEP=alerts
+          snap locked 10 $A TOUR_LOCK=1
+          snap passcode 14 $A TOUR_SHEET=passcode
           snap empty 12 TOUR_ADDRESS=
           snap wallet-blossom 16 $A
           for T in meadow koi grove foxglove tulip moonflower wisteria; do snap wallet-$T 13 $A TOUR_THEME=$T; done

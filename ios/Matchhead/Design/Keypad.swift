@@ -5,12 +5,13 @@ struct PINDots: View {
     let count: Int
     let color: Color
     let refusals: Int
+    var length = PIN.length
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 14) {
             // Burner PINs are usually six digits, but the card doesn't promise it, so neither do we.
-            ForEach(0..<max(PIN.length, count), id: \.self) { index in
+            ForEach(0..<max(length, count), id: \.self) { index in
                 Circle()
                     .fill(index < count ? color : .white.opacity(0.3))
                     .frame(width: 16, height: 16)
