@@ -1,0 +1,114 @@
+import Foundation
+import Observation
+
+/// One request, from reading it to a verified signature.
+@MainActor
+@Observable
+final class ApprovalModel: Identifiable {
+    enum Step: Equatable { case review, pin, tapping, done }
+    enum Delivery: Equatable { case notNeeded, sending, sent, failed(Notice) }
+
+    let request: SigningRequest
+    private(set) var review: Review
+    private(set) var step: Step = .review
+    private(set) var result: Activity?
+    private(set) var delivery: Delivery = .notNeeded
+    var notice: Notice?
+    /// The dangers this person has said they understand. New ones need a new yes.
+    private var acknowledged: Set<String> = []
+
+    private unowned let app: AppModel
+
+    init(app: AppModel, request: SigningRequest, review: Review) {
+        self.app = app
+        self.request = request
+        self.review = review
+    }
+
+    var wallet: Wallet? { app.wallet }
+
+    var hasAcknowledged: Bool {
+        get { review.dangers.isSubset(of: acknowledged) }
+        set { acknowledged = newValue ? review.dangers : [] }
+    }
+
+    var canApprove: Bool { wallet != nil && hasAcknowledged }
+
+    func approve() async {
+        guard step == .review, canApprove, await refresh() else { return }
+        notice = nil
+        step = .pin
+    }
+
+    func backToReview() {
+        guard step == .pin else { return }
+        notice = nil
+        step = .review
+    }
+
+    /// Time may have passed or the card may have changed, so explain the request again before going on.
+    private func refresh() async -> Bool {
+        do {
+            review = try await app.engine.review(request.json, wallet: wallet?.address)
+            return canApprove
+        } catch {
+            fail(error)
+            return false
+        }
+    }
+
+    func sign(pin: String) async {
+        guard step == .pin, let wallet, !pin.isEmpty else { return }
+        step = .tapping
+        notice = nil
+        do {
+            guard await refresh() else {
+                step = .review
+                return
+            }
+            let (engine, json, review) = (app.engine, request.json, review)
+            let pinDigest = try await Task.detached { try PIN.digest(pin) }.value
+            let signature = try await app.reader.withCard(
+                prompt: "\(review.title). Hold your Burner against the top of your iPhone.", success: "Approved"
+            ) { try await engine.sign(json, review: review, wallet: wallet, pinDigest: pinDigest, over: $0) }
+            finish(signature, wallet: wallet)
+        } catch {
+            fail(error)
+            let code = (error as? SignerError)?.code
+            step = [.wrongPIN, .tagLost, .timedOut, .cancelled].contains(code) ? .pin : .review
+        }
+    }
+
+    private func finish(_ signature: String, wallet: Wallet) {
+        let item = Activity(
+            id: UUID(), date: .now, kind: review.kind, title: review.title, origin: request.origin,
+            address: wallet.address, digest: review.digest, signature: signature, json: request.json,
+            delivered: false, isPractice: request.source == .sample
+        )
+        // Keep it before sending it, so a dropped connection never loses a signature.
+        app.record(item)
+        result = item
+        step = .done
+        Haptics.shared.ignite()
+        Task { await deliver() }
+    }
+
+    func deliver() async {
+        guard let result, case .server(let url) = request.source, delivery != .sending, delivery != .sent else { return }
+        delivery = .sending
+        do {
+            try await RequestInbox.deliver(result.signature, address: result.address, to: url)
+            delivery = .sent
+            app.markDelivered(result.id)
+        } catch {
+            delivery = .failed((error as? SignerError ?? SignerError(.unexpected, error.localizedDescription)).notice)
+        }
+    }
+
+    private func fail(_ error: Error) {
+        let failure = error as? SignerError ?? SignerError(.unexpected, error.localizedDescription)
+        guard failure.code != .cancelled else { return }
+        notice = failure.notice
+        Haptics.shared.fail()
+    }
+}

@@ -138,3 +138,12 @@ test('makes hidden characters visible', async () => {
   assert.equal(r.value.messageRows[0].value, 'zero\\u{200b}width');
   assert.ok(ids(r).includes('text'));
 });
+
+test('unwraps a server reply without hiding a rounded number', async () => {
+  const body = JSON.stringify({ label: 'Shop', status: 'pending', typedData: permit() });
+  const opened = (await call('open', { body })).value;
+  assert.deepEqual([opened.label, opened.status], ['Shop', 'pending']);
+  assert.equal((await review(opened.json)).value.digest, hashTypedData(permit()));
+  const rounded = (await call('open', { body: body.replace('"25000000"', '9007199254740993') })).value;
+  await refused(rounded.json, /Send it as a string/);
+});

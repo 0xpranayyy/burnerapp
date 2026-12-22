@@ -1,0 +1,203 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		E67199876FEECC675B226B39 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ember.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		281441D4A00CCAEA03F8A27C = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EmberTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0418700D9E47B7505779B8A1 = { isa = PBXFileSystemSynchronizedRootGroup; path = Ember; sourceTree = "<group>"; };
+		71FCF8418A0B56556E275048 = { isa = PBXFileSystemSynchronizedRootGroup; path = EmberTests; sourceTree = "<group>"; };
+		CAF9B6B99962BF5C22648242 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		645EC79F22BEC5EFE970061D = { isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Ember.entitlements; sourceTree = "<group>"; };
+		2245023265AE4CF87D02C8B6 = { isa = PBXGroup; children = (CAF9B6B99962BF5C22648242, 645EC79F22BEC5EFE970061D); path = Config; sourceTree = "<group>"; };
+		86024CAD1E83101D97359D73 = { isa = PBXGroup; children = (E67199876FEECC675B226B39, 281441D4A00CCAEA03F8A27C); name = Products; sourceTree = "<group>"; };
+		63A9F0EA7BB98050796B649E = { isa = PBXGroup; children = (0418700D9E47B7505779B8A1, 71FCF8418A0B56556E275048, 2245023265AE4CF87D02C8B6, 86024CAD1E83101D97359D73); sourceTree = "<group>"; };
+		0CB0920BF4985ED48C2827CA = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		37975051C895D50F7E346AA2 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		D5BF7B4DB8B79E322FCB223C = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		7037957C06C5CE91B866C392 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		4034DA6F39EA38D9D5323300 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		38A8FF69BEE5DA153DB60A94 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		431387EB7262E1CFC79B125E = { isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595; proxyType = 1; remoteGlobalIDString = FCB94B14624BCDF327D65D19; remoteInfo = Ember; };
+		2254342BECCEAFBD04538E0A = { isa = PBXTargetDependency; target = FCB94B14624BCDF327D65D19; targetProxy = 431387EB7262E1CFC79B125E; };
+		FCB94B14624BCDF327D65D19 /* Ember */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A6C43E2C02CD3F5434FA0742;
+			buildPhases = (0CB0920BF4985ED48C2827CA, 37975051C895D50F7E346AA2, D5BF7B4DB8B79E322FCB223C);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (0418700D9E47B7505779B8A1);
+			name = Ember;
+			productName = Ember;
+			productReference = E67199876FEECC675B226B39;
+			productType = "com.apple.product-type.application";
+		};
+		48F715146638BDB52D2852AF /* EmberTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 86CA77874B1812B358EF07A8;
+			buildPhases = (7037957C06C5CE91B866C392, 4034DA6F39EA38D9D5323300, 38A8FF69BEE5DA153DB60A94);
+			buildRules = ();
+			dependencies = (2254342BECCEAFBD04538E0A);
+			fileSystemSynchronizedGroups = (71FCF8418A0B56556E275048);
+			name = EmberTests;
+			productName = EmberTests;
+			productReference = 281441D4A00CCAEA03F8A27C;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		46F86FAA6BBF9AC94A7E4595 = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2600; };
+			buildConfigurationList = 6E62AB34086239FFEB2D0044;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = 63A9F0EA7BB98050796B649E;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 86024CAD1E83101D97359D73;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (FCB94B14624BCDF327D65D19, 48F715146638BDB52D2852AF);
+		};
+		59233E4D684FB5A1A72525B8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		8D5ED1041709BB7FC1DE2B10 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		9C8392B4FD90A9929F1EB94C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Ember.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ember;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.0xpranayyy.ember";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		08288D41EE9FA7BDF4C6890F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Ember.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				EXCLUDED_SOURCE_FILE_NAMES = simcard.js;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ember;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.0xpranayyy.ember";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		83BCBEA643852892D49E0C90 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.0xpranayyy.ember.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ember.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Ember";
+			};
+			name = Debug;
+		};
+		B1B8CC55CD7DFB7A595947D7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.0xpranayyy.ember.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ember.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Ember";
+			};
+			name = Release;
+		};
+		6E62AB34086239FFEB2D0044 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				59233E4D684FB5A1A72525B8,
+				8D5ED1041709BB7FC1DE2B10,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A6C43E2C02CD3F5434FA0742 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9C8392B4FD90A9929F1EB94C,
+				08288D41EE9FA7BDF4C6890F,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		86CA77874B1812B358EF07A8 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				83BCBEA643852892D49E0C90,
+				B1B8CC55CD7DFB7A595947D7,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595;
+}

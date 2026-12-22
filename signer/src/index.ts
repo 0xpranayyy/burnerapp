@@ -3,7 +3,7 @@ import { getAddress, isAddress, type Hex } from 'viem';
 import { readWallet, signWithCard, verify, type Transceive, type Wallet } from './card';
 import { SignerError, toFailure } from './errors';
 import { buildReview } from './review';
-import { parseTypedData } from './typed-data';
+import { parseTypedData, visibleText } from './typed-data';
 
 const hexToBytes = (hex: string) => (hex.match(/../g) ?? []).map((b) => parseInt(b, 16));
 const bytesToHex = (bytes: ArrayLike<number>) =>
@@ -21,6 +21,22 @@ const transceive: Transceive = (bytes) =>
   });
 
 const methods: Record<string, (args: any) => unknown> = {
+  /** Unwrap pasted text or a server reply. Done here so one JSON parser sees every request. */
+  open({ body }: { body: string }) {
+    let raw: any;
+    try {
+      raw = JSON.parse(body);
+    } catch {
+      throw new SignerError('BAD_REQUEST', "That isn't valid JSON.");
+    }
+    const wrapped = typeof raw?.typedData === 'object' && raw.typedData !== null;
+    return {
+      label: wrapped && typeof raw.label === 'string' ? visibleText(raw.label).slice(0, 80) : null,
+      status: wrapped && typeof raw.status === 'string' ? raw.status : null,
+      json: JSON.stringify(wrapped ? raw.typedData : raw),
+    };
+  },
+
   /** Parse and explain a request. Never touches the card. */
   review: ({ json, wallet, now }: { json: string; wallet: string | null; now: number }) =>
     buildReview(parseTypedData(json), wallet ? getAddress(wallet) : null, BigInt(Math.floor(now))),

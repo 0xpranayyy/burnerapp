@@ -28,14 +28,12 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci && npm test
         working-directory: server
-  probe:
+  ios:
     runs-on: macos-26
     steps:
-      - run: |
-          xcodebuild -version
-          xcrun simctl list runtimes
-          xcrun simctl list devices available | grep -i iphone | head
-          echo "::notice title=probe::$(xcodebuild -version | tr '\n' ' ') $(xcrun simctl list devices available | grep -i iphone | head -4 | tr '\n' ';')"
-          echo hello > hello.txt
-      - uses: actions/upload-artifact@v4
-        with: { name: probe, path: hello.txt }
+      - uses: actions/checkout@v4
+      - name: Build and test in the iOS Simulator, with the simulated card
+        working-directory: ios
+        run: |
+          xcodebuild test -project Ember.xcodeproj -scheme Ember \
+            -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
