@@ -1,11 +1,25 @@
 import Foundation
 
-/// Something to sign, and where the signature should go.
+/// Something to sign, and what happens once it's signed.
 struct SigningRequest: Identifiable, Sendable {
-    enum Source: Sendable, Equatable {
+    enum Format: String, Codable, Sendable { case typedData, message, transaction }
+
+    enum Source: Sendable {
+        /// A signing link. The signature goes back to the same address.
         case server(URL)
         case pasted
-        case sample
+        /// Started here, by the person holding the phone.
+        case wallet
+        case app(AppRequest)
+    }
+
+    enum Outcome: Sendable, Equatable {
+        /// Only the signature is wanted.
+        case signature
+        /// Sent to this network.
+        case broadcast(chainId: Int)
+        /// Burner sends the USDC and pays the fee.
+        case relay(to: String)
     }
 
     let id = UUID()
@@ -13,9 +27,22 @@ struct SigningRequest: Identifiable, Sendable {
     /// What the sender calls itself. Never treated as proof of anything.
     let label: String?
     let json: String
+    var format = Format.typedData
+    var context = RequestContext()
+    var outcome = Outcome.signature
+    /// The person this goes to, when it's someone you know by name.
+    var recipient: String?
 
     var returnURL: URL? {
         if case .server(let url) = source { url } else { nil }
+    }
+
+    var app: AppRequest? {
+        if case .app(let app) = source { app } else { nil }
+    }
+
+    var isFromWallet: Bool {
+        if case .wallet = source { true } else { false }
     }
 
     /// Who we can actually say this came from.
@@ -23,15 +50,33 @@ struct SigningRequest: Identifiable, Sendable {
         switch source {
         case .server(let url): url.host() ?? "a web page"
         case .pasted: "Pasted request"
-        case .sample: "Practice request"
+        case .wallet: "From you"
+        case .app(let app): app.trust == .verified ? app.host : "An app we couldn't verify"
         }
     }
+}
+
+/// Something a connected app is waiting on.
+struct AppRequest: Sendable {
+    /// WalletConnect checks which site a request really came from.
+    enum Trust: Sendable, Equatable { case verified, unknown, mismatch, scam }
+    enum Answer: Sendable { case approved(String), declined, unsupported, failed(String) }
+
+    let id: String
+    let name: String
+    let host: String
+    let trust: Trust
+    let method: String
+    /// The request's parameters, exactly as they arrived.
+    let params: String
+    let chainId: Int?
+    let answer: @Sendable (Answer) async throws -> Void
 }
 
 enum RequestInbox {
     private static let maxBytes = 128 * 1024
 
-    /// Accepts an `matchhead://sign?request=` link, a request URL, or typed data JSON.
+    /// Accepts a `matchhead://sign?request=` link, a request URL, or typed data JSON.
     static func open(_ text: String, using engine: SignerEngine) async throws -> SigningRequest {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let url = try requestURL(in: text) {
@@ -119,5 +164,48 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
     ) {
         completionHandler(nil)
+    }
+}
+
+/// Turns what an app sent into something that can be reviewed.
+enum AppRequestReader {
+    static let methods = ["personal_sign", "eth_signTypedData", "eth_signTypedData_v4", "eth_sendTransaction"]
+
+    static func read(_ app: AppRequest, wallet: Wallet, engine: SignerEngine) async throws -> SigningRequest {
+        guard let params = try JSONSerialization.jsonObject(with: Data(app.params.utf8)) as? [Any] else { throw malformed }
+        let context = RequestContext(origin: app.trust == .verified ? app.host : nil)
+
+        switch app.method {
+        case "personal_sign":
+            guard params.count >= 2, let text = params[0] as? String, isWallet(params[1], wallet) else { throw malformed }
+            let bytes = text.hasPrefix("0x") ? Data(hex: String(text.dropFirst(2))) ?? Data(text.utf8) : Data(text.utf8)
+            return SigningRequest(source: .app(app), label: app.name, json: "\"0x\(bytes.hex)\"", format: .message, context: context)
+
+        case "eth_signTypedData", "eth_signTypedData_v4":
+            guard params.count >= 2, isWallet(params[0], wallet) else { throw malformed }
+            let json = try params[1] as? String ?? string(params[1])
+            return SigningRequest(source: .app(app), label: app.name, json: json, context: context)
+
+        case "eth_sendTransaction":
+            guard let transaction = params.first, let chainId = app.chainId else { throw malformed }
+            let made = try await engine.prepareRequest(chainId: chainId, wallet: wallet.address, transaction: string(transaction))
+            return SigningRequest(
+                source: .app(app), label: app.name, json: made.json, format: .transaction,
+                context: made.context, outcome: .broadcast(chainId: chainId)
+            )
+
+        default:
+            throw SignerError(.badRequest, "Matchhead doesn't support what it asked for (\(app.method)).")
+        }
+    }
+
+    private static var malformed: SignerError { SignerError(.badRequest, "The app sent it in a form we can't read, or asked a different wallet.") }
+
+    private static func isWallet(_ value: Any, _ wallet: Wallet) -> Bool {
+        (value as? String)?.lowercased() == wallet.address.lowercased()
+    }
+
+    private static func string(_ value: Any) throws -> String {
+        String(decoding: try JSONSerialization.data(withJSONObject: value), as: UTF8.self)
     }
 }

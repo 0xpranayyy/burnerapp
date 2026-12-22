@@ -46,9 +46,13 @@ final class SignerEngine: @unchecked Sendable {
         try await call("open", ["body": body])
     }
 
-    func review(_ json: String, wallet: String?, now: Date = .now) async throws -> Review {
-        struct Args: Encodable { let json: String; let wallet: String?; let now: Double }
-        return try await call("review", Args(json: json, wallet: wallet, now: now.timeIntervalSince1970))
+    func review(
+        _ json: String, format: SigningRequest.Format = .typedData, context: RequestContext = .init(), wallet: String?, now: Date = .now
+    ) async throws -> Review {
+        struct Args: Encodable {
+            let json: String; let format: SigningRequest.Format; let context: RequestContext; let wallet: String?; let now: Double
+        }
+        return try await call("review", Args(json: json, format: format, context: context, wallet: wallet, now: now.timeIntervalSince1970))
     }
 
     func connect(over link: CardLink) async throws -> Wallet {
@@ -56,19 +60,150 @@ final class SignerEngine: @unchecked Sendable {
     }
 
     /// Signs exactly the request behind `review`. The signer refuses if the digest differs.
-    func sign(_ json: String, review: Review, wallet: Wallet, pinDigest: String, over link: CardLink) async throws -> String {
-        struct Args: Encodable { let json: String; let digest: String; let wallet: Wallet; let pinDigest: String }
+    /// For a transaction, the result is the whole signed transaction, ready to send.
+    func sign(
+        _ json: String, format: SigningRequest.Format = .typedData, review: Review, wallet: Wallet, pinDigest: String, over link: CardLink
+    ) async throws -> String {
+        struct Args: Encodable { let json: String; let format: SigningRequest.Format; let digest: String; let wallet: Wallet; let pinDigest: String }
         struct Result: Decodable { let signature: String }
-        let args = Args(json: json, digest: review.digest, wallet: wallet, pinDigest: pinDigest)
+        let args = Args(json: json, format: format, digest: review.digest, wallet: wallet, pinDigest: pinDigest)
         let result: Result = try await call("sign", args, over: link)
         return result.signature
     }
 
-    func verify(_ json: String, address: String, signature: String) async throws -> Bool {
+    func verify(_ json: String, format: SigningRequest.Format = .typedData, address: String, signature: String) async throws -> Bool {
         struct Result: Decodable { let valid: Bool }
-        let result: Result = try await call("verify", ["json": json, "address": address, "signature": signature])
+        let result: Result = try await call("verify", ["json": json, "format": format.rawValue, "address": address, "signature": signature])
         return result.valid
     }
+
+    /// How many wrong PINs the card has seen. Needs a tap, but no PIN.
+    func health(_ wallet: Wallet, over link: CardLink) async throws -> CardHealth {
+        try await call("health", ["wallet": wallet], over: link)
+    }
+
+    // MARK: Reading and sending. None of this can reach the card.
+
+    func configure(indexerKey: String) async throws {
+        let _: Empty = try await call("configure", ["indexerKey": indexerKey])
+    }
+
+    func portfolio(_ address: String, chains: [Int], added: [AddedToken]) async throws -> Portfolio {
+        struct Args: Encodable { let address: String; let chains: [Int]; let added: [AddedToken] }
+        return try await call("portfolio", Args(address: address, chains: chains, added: added))
+    }
+
+    func history(_ address: String, chains: [Int], more: Bool) async throws -> HistoryPage {
+        struct Args: Encodable { let address: String; let chains: [Int]; let more: Bool }
+        return try await call("history", Args(address: address, chains: chains, more: more))
+    }
+
+    func collectibles(_ address: String, chains: [Int]) async throws -> CollectiblePage {
+        struct Args: Encodable { let address: String; let chains: [Int] }
+        return try await call("collectibles", Args(address: address, chains: chains))
+    }
+
+    func chart(_ asset: Asset, range: String) async throws -> [PricePoint] {
+        struct Args: Encodable {
+            let chainId: Int; let address: String?; let range: String
+            enum Key: CodingKey { case chainId, address, range }
+            // `address` has to arrive as null, not go missing.
+            func encode(to encoder: Encoder) throws {
+                var box = encoder.container(keyedBy: Key.self)
+                try box.encode(chainId, forKey: .chainId)
+                try box.encode(address, forKey: .address)
+                try box.encode(range, forKey: .range)
+            }
+        }
+        struct Result: Decodable { let points: [PricePoint] }
+        let result: Result = try await call("chart", Args(chainId: asset.chainId, address: asset.address, range: range))
+        return result.points
+    }
+
+    func resolve(_ text: String) async throws -> Resolved { try await call("resolve", ["text": text]) }
+
+    func name(of address: String) async throws -> String? {
+        struct Result: Decodable { let name: String? }
+        let result: Result = try await call("nameOf", ["address": address])
+        return result.name
+    }
+
+    func token(_ address: String, chainId: Int) async throws -> TokenInfo {
+        struct Args: Encodable { let chainId: Int; let address: String }
+        return try await call("token", Args(chainId: chainId, address: address))
+    }
+
+    func prepareSend(from: String, to: String, asset: Asset, amount: String, max: Bool) async throws -> Prepared {
+        try await call("prepareSend", SendArgs(from: from, to: to, chainId: asset.chainId, token: asset.address, amount: amount, max: max, nft: nil))
+    }
+
+    func prepareSend(from: String, to: String, item: Collectible, amount: String) async throws -> Prepared {
+        try await call("prepareSend", SendArgs(
+            from: from, to: to, chainId: item.chainId, token: item.contract, amount: amount, max: false,
+            nft: .init(tokenId: item.tokenId, standard: item.standard)
+        ))
+    }
+
+    private struct SendArgs: Encodable {
+        struct NFT: Encodable { let tokenId: String; let standard: String }
+        let from: String, to: String, chainId: Int, token: String?, amount: String, max: Bool, nft: NFT?
+        enum Key: CodingKey { case from, to, chainId, token, amount, max, nft }
+        func encode(to encoder: Encoder) throws {
+            var box = encoder.container(keyedBy: Key.self)
+            try box.encode(from, forKey: .from)
+            try box.encode(to, forKey: .to)
+            try box.encode(chainId, forKey: .chainId)
+            try box.encode(token, forKey: .token) // null means the network's own coin
+            try box.encode(amount, forKey: .amount)
+            try box.encode(max, forKey: .max)
+            try box.encodeIfPresent(nft, forKey: .nft)
+        }
+    }
+
+    /// `transaction` is the app's own JSON, passed through untouched for the signer to check.
+    func prepareRequest(chainId: Int, wallet: String, transaction: String) async throws -> Prepared {
+        struct Args: Encodable { let chainId: Int; let wallet: String; let txJSON: String }
+        return try await call("prepareRequest", Args(chainId: chainId, wallet: wallet, txJSON: transaction))
+    }
+
+    func prepareFreeUSDC(from: String, amount: String) async throws -> Prepared {
+        try await call("prepareFreeUSDC", ["from": from, "amount": amount])
+    }
+
+    func relayFreeUSDC(_ json: String, signature: String, to: String) async throws -> String {
+        let sent: Sent = try await call("relayFreeUSDC", ["json": json, "signature": signature, "to": to])
+        return sent.hash
+    }
+
+    func broadcast(_ raw: String, chainId: Int) async throws -> String {
+        struct Args: Encodable { let chainId: Int; let raw: String }
+        let sent: Sent = try await call("broadcast", Args(chainId: chainId, raw: raw))
+        return sent.hash
+    }
+
+    func outcome(of hash: String, chainId: Int) async throws -> Activity.Outcome {
+        struct Args: Encodable { let chainId: Int; let hash: String }
+        struct Result: Decodable { let status: Activity.Outcome }
+        let result: Result = try await call("receipt", Args(chainId: chainId, hash: hash))
+        return result.status
+    }
+
+    /// WalletConnect needs these answered on the spot.
+    func keccak(_ data: Data) -> Data {
+        queue.sync { Data(hex: signer?.invokeMethod("keccak", withArguments: [data.hex])?.toString() ?? "") ?? Data() }
+    }
+
+    func recoverPublicKey(message: Data, r: Data, s: Data, v: Int) throws -> Data {
+        try queue.sync {
+            context.exception = nil
+            let key = signer?.invokeMethod("recoverPublicKey", withArguments: [message.hex, r.hex, s.hex, v])?.toString()
+            guard context.exception == nil, let key, let data = Data(hex: key), data.count == 64 else { throw SignerError(.badSignature) }
+            return data
+        }
+    }
+
+    private struct Empty: Decodable {}
+    private struct Sent: Decodable { let hash: String }
 
     // MARK: Bridge
 
@@ -120,10 +255,40 @@ final class SignerEngine: @unchecked Sendable {
                 }
             }
         }
+        let fetch: @convention(block) (Int, String) -> Void = { [unowned self] id, json in
+            Task { [weak self] in
+                let reply = try? await Self.fetch(json)
+                self?.queue.async { [weak self] in
+                    self?.signer?.invokeMethod("fetchDone", withArguments: [id, reply?.status ?? 0, reply?.body as Any? ?? NSNull()])
+                }
+            }
+        }
+        native.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
         native.setObject(complete, forKeyedSubscript: "complete" as NSString)
         native.setObject(random, forKeyedSubscript: "random" as NSString)
         native.setObject(transceive, forKeyedSubscript: "transceive" as NSString)
         context.setObject(native, forKeyedSubscript: "__native" as NSString)
+    }
+
+    private struct WebRequest: Decodable { let url: URL; let method: String; let headers: [String: String]; let body: String? }
+
+    private static let web: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 20
+        configuration.httpMaximumConnectionsPerHost = 6
+        return URLSession(configuration: configuration)
+    }()
+
+    private static func fetch(_ json: String) async throws -> (status: Int, body: String) {
+        let wanted = try JSONDecoder().decode(WebRequest.self, from: Data(json.utf8))
+        guard wanted.url.scheme == "https" else { throw URLError(.unsupportedURL) }
+        var request = URLRequest(url: wanted.url)
+        request.httpMethod = wanted.method
+        request.allHTTPHeaderFields = wanted.headers
+        request.httpBody = wanted.body.map { Data($0.utf8) }
+        let (data, response) = try await web.data(for: request)
+        guard data.count <= 16 << 20 else { throw URLError(.dataLengthExceedsMaximum) }
+        return ((response as? HTTPURLResponse)?.statusCode ?? 0, String(decoding: data, as: UTF8.self))
     }
 
     private func finishTransceive(_ id: Int, reply: String?, code: SignerError.Code?) {

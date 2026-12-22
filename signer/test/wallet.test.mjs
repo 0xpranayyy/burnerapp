@@ -196,7 +196,7 @@ test("won't prepare a send that can't work", async () => {
 
 test('only prepares app requests for this wallet, and sets its own fees', async () => {
   const b = boot(chain({ estimate: 50_000n }));
-  const ask = (t) => b.call('prepareRequest', { chainId: 8453, wallet: ME, tx: t });
+  const ask = (t) => b.call('prepareRequest', { chainId: 8453, wallet: ME, txJSON: JSON.stringify(t) });
   assert.equal((await ask({ from: OTHER, to: SPENDER })).error.code, 'INVALID');
   assert.equal((await ask({ from: ME, data: '0x60' })).error.code, 'INVALID');
   assert.equal((await ask({ from: ME, to: SPENDER, data: '0x01', input: '0x02' })).error.code, 'INVALID');

@@ -1,0 +1,261 @@
+import LocalAuthentication
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var isConfirmingForget = false
+    @State private var lockProblem: Notice?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                card
+                look
+                wallet
+                privacy
+                about
+            }
+            .font(.allo(.body))
+            .navigationTitle("Settings")
+            .confirmationDialog("Forget this card?", isPresented: $isConfirmingForget, titleVisibility: .visible) {
+                Button("Forget card", role: .destructive) { Task { await model.forgetCard() } }
+            } message: {
+                Text("This doesn't change anything on the card, and your money stays where it is. Connected apps are disconnected.")
+            }
+        }
+    }
+
+    // MARK: Card
+
+    @ViewBuilder private var card: some View {
+        if let notice = model.notice { Section { Callout(notice).listRowInsets(EdgeInsets()).listRowBackground(Color.clear) } }
+        Section {
+            if let wallet = model.wallet {
+                NavigationLink { CardHealthView(wallet: wallet) } label: {
+                    HStack(spacing: 14) {
+                        ThemeScene(theme: model.theme, isAnimated: false)
+                            .frame(width: 64, height: 44).clipShape(.rect(cornerRadius: 10))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(wallet.displayName).font(.allo(.body, .semibold))
+                            Text(wallet.address.shortAddress).font(.allo(.subheadline)).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                Button("Connect a different Burner") { Task { await model.connect() } }.disabled(model.isBusy)
+                Button("Forget this card", role: .destructive) { isConfirmingForget = true }
+            } else {
+                Button("Connect Burner") { Task { await model.connect() } }.disabled(model.isBusy)
+            }
+        } header: { header("Card") }
+    }
+
+    private var look: some View {
+        Section {
+            Button { model.sheet = .themes } label: {
+                HStack {
+                    Label("Theme", systemImage: "paintpalette")
+                    Spacer()
+                    Text(model.theme.name).foregroundStyle(.secondary)
+                }
+            }
+            .foregroundStyle(Color.primary)
+        } header: { header("Look") }
+    }
+
+    private var wallet: some View {
+        Section {
+            NavigationLink { ConnectedAppsView() } label: {
+                LabeledContent { Text("\(model.dapps.apps.count)") } label: { Label("Connected apps", systemImage: "link") }
+            }
+            NavigationLink { ContactsView() } label: {
+                LabeledContent { Text("\(model.vault.contacts.count)") } label: { Label("Contacts", systemImage: "person.2") }
+            }
+            if !model.vault.hiddenAssets.isEmpty {
+                NavigationLink { HiddenTokensView() } label: {
+                    LabeledContent { Text("\(model.vault.hiddenAssets.count)") } label: { Label("Hidden tokens", systemImage: "eye.slash") }
+                }
+            }
+            Toggle(isOn: Binding(get: { model.settings.showsTestnets }, set: {
+                model.set(\.showsTestnets, $0)
+                Task { await model.refresh() }
+            })) { Label("Test networks", systemImage: "flask") }
+        } header: { header("Wallet") } footer: {
+            Text("Test networks are for developers. Nothing on them has any value.").font(.allo(.footnote))
+        }
+    }
+
+    private var privacy: some View {
+        Section {
+            Toggle(isOn: Binding(get: { model.settings.isLocked }, set: { wanted in Task { await setLock(wanted) } })) {
+                Label("Lock with Face ID", systemImage: "faceid")
+            }
+            Toggle(isOn: Binding(get: { model.settings.hidesBalance }, set: { model.set(\.hidesBalance, $0) })) {
+                Label("Hide balances", systemImage: "eye.slash")
+            }
+        } header: { header("Privacy") } footer: {
+            Text(lockProblem?.detail ?? "The lock covers what's on screen. Your card and PIN are what protect your money.").font(.allo(.footnote))
+        }
+    }
+
+    private var about: some View {
+        Section {
+            if let url = URL(string: "https://os.burner.pro") {
+                Link(destination: url) { Label("Change your PIN or name in BurnerOS", systemImage: "arrow.up.right") }
+            }
+            LabeledContent("Version", value: "\(info("CFBundleShortVersionString")) (\(info("CFBundleVersion")))")
+        } header: { header("About") } footer: {
+            Text("Balances come straight from each network. Prices are from DefiLlama, and activity and collectibles from Blockscout. They can see your address when we ask, like any wallet.\n\nMatchhead isn't made by Burner.")
+                .font(.allo(.footnote))
+        }
+    }
+
+    private func header(_ title: String) -> some View { Text(title).font(.allo(.subheadline, .semibold)) }
+    private func info(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "–" }
+
+    private func setLock(_ wanted: Bool) async {
+        // Turning it off needs a face too, or it wouldn't be much of a lock.
+        guard await AppLock.unlock(wanted ? "Lock Matchhead with Face ID" : "Turn off the lock") else {
+            lockProblem = Notice("Lock", "That didn't work. Check that Face ID or a passcode is set up in iPhone Settings.")
+            return
+        }
+        lockProblem = nil
+        model.set(\.isLocked, wanted)
+        Haptics.shared.press()
+    }
+}
+
+enum AppLock {
+    static func unlock(_ reason: String) async -> Bool {
+        (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
+    }
+}
+
+struct CardHealthView: View {
+    let wallet: Wallet
+    @Environment(AppModel.self) private var model
+    @State private var health: CardHealth?
+    @State private var notice: Notice?
+    @State private var isChecking = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Metrics.section) {
+                ThemeScene(theme: model.theme)
+                    .overlay(alignment: .topLeading) {
+                        Text(wallet.displayName).heading(.allo(.title2, .bold)).foregroundStyle(model.theme.inkColor).padding(Metrics.block)
+                    }
+                    .aspectRatio(1.586, contentMode: .fit) // a bank card's proportions
+                    .clipShape(.rect(cornerRadius: Metrics.panelRadius))
+                if let notice { Callout(notice) }
+                if let health { result(health) }
+                Button(isChecking ? "Looking for your card" : health == nil ? "Check card" : "Check again") { Task { await check() } }
+                    .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
+                    .disabled(isChecking)
+                Text("Checking reads how many wrong PINs the card has seen. It doesn't need your PIN and doesn't change anything.")
+                    .prose(.footnote).foregroundStyle(.secondary)
+                FactTable([
+                    ("Address", .address(wallet.address)),
+                    ("Key slot", .text("\(wallet.keyNumber)")),
+                    ("Card design", .text(wallet.theme.capitalized)),
+                ])
+            }
+            .padding(.horizontal, Metrics.page)
+            .padding(.bottom, Metrics.section)
+        }
+        .navigationTitle("Your card")
+        .navigationBarTitleDisplayMode(.inline)
+        .animation(.spring(duration: 0.4, bounce: 0.15), value: health)
+    }
+
+    @ViewBuilder private func result(_ health: CardHealth) -> some View {
+        if health.isLocked {
+            Callout(Notice("This card is locked for now", "It has seen \(health.failures) wrong PINs. Open BurnerOS to unlock it. At 20 it locks for good."))
+        } else if health.failures > 0 {
+            Callout(Notice("\(health.failures) wrong \(health.failures == 1 ? "PIN" : "PINs") so far", "The right PIN resets this. At 20 in a row the card locks for good."))
+        } else {
+            Label("No wrong PINs. Your card is ready.", systemImage: "checkmark.seal.fill")
+                .font(.allo(.body, .semibold)).foregroundStyle(Color(uiColor: .systemGreen))
+        }
+    }
+
+    private func check() async {
+        isChecking = true
+        defer { isChecking = false }
+        notice = nil
+        do {
+            health = try await model.checkCard()
+            Haptics.shared.press()
+        } catch {
+            let failure = error as? SignerError ?? SignerError(.unexpected, error.localizedDescription)
+            if failure.code != .cancelled { notice = failure.notice }
+        }
+    }
+}
+
+struct ConnectedAppsView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Group {
+            if !model.dapps.isAvailable {
+                EmptyPage(art: .unknown, title: "Not in this build", detail: "This version of Matchhead was built without a WalletConnect project, so it can't connect to apps.")
+            } else if model.dapps.apps.isEmpty {
+                EmptyPage(art: .message, title: "No apps connected", detail: "In an app, choose WalletConnect and scan its code here.", action: ("Scan code", { model.sheet = .scanner }))
+            } else {
+                List {
+                    ForEach(model.dapps.apps) { app in
+                        ListRow(title: app.name, subtitle: app.host, isLast: true) {
+                            RemoteImage(url: app.icon) { SymbolIcon(symbol: "app.fill", tint: .gray) }.clipShape(.rect(cornerRadius: 12))
+                        }
+                        .swipeActions { Button("Disconnect", role: .destructive) { Task { await model.dapps.disconnect(app) } } }
+                        .contextMenu { Button("Disconnect", systemImage: "xmark", role: .destructive) { Task { await model.dapps.disconnect(app) } } }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Connected apps")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { if model.dapps.isAvailable { Button("Scan code", systemImage: "qrcode.viewfinder") { model.sheet = .scanner } } }
+    }
+}
+
+struct ContactsView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Group {
+            if model.vault.contacts.isEmpty {
+                EmptyPage(art: .message, title: "No contacts yet", detail: "When you send to someone, tap Save name to keep them here.")
+            } else {
+                List {
+                    ForEach(model.vault.contacts) { contact in
+                        Button { model.sheet = .send(SendDraft(to: contact.address)) } label: {
+                            ListRow(title: contact.name, subtitle: contact.address.shortAddress, isLast: true) { SymbolIcon(symbol: "person.fill", tint: model.theme.accentColor) }
+                        }
+                        .buttonStyle(.plain)
+                        .swipeActions { Button("Remove", systemImage: "trash", role: .destructive) { model.remove(contact) } }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Contacts")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct HiddenTokensView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        List {
+            ForEach((model.holdings.portfolio?.assets ?? []).filter { model.vault.hiddenAssets.contains($0.id) }) { asset in
+                AssetRow(asset: asset, isHidden: model.settings.hidesBalance, isLast: true)
+                    .swipeActions { Button("Show again", systemImage: "eye") { model.unhide(asset) } }
+                    .contextMenu { Button("Show again", systemImage: "eye") { model.unhide(asset) } }
+            }
+        }
+        .navigationTitle("Hidden tokens")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

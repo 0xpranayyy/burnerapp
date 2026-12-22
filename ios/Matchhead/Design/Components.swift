@@ -105,49 +105,6 @@ struct DottedDivider: View {
 
 // MARK: Lists
 
-/// The one list row in the app. Its divider starts where the text starts, and the last row has none.
-struct MediaRow: View {
-    let kind: Review.Kind
-    let title: String
-    let subtitle: String
-    var trailing: String?
-    var isLast = false
-    @ScaledMetric(relativeTo: .body) private var badge = 48.0
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Artwork(scene: .init(kind), isAnimated: false)
-                .padding(5)
-                .frame(width: min(badge, 72), height: min(badge, 72))
-                .background(Palette.of(kind).top, in: .rect(cornerRadius: 14))
-            words
-                .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-                .overlay(alignment: .bottom) { if !isLast { DottedDivider() } }
-        }
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// The trailing column drops below the title when the text is too large to share a line.
-    @ViewBuilder private var words: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
-        layout {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.allo(.body, .semibold)).foregroundStyle(Color.primary)
-                Text(subtitle).font(.allo(.subheadline)).foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let trailing {
-                Text(trailing).font(.allo(.subheadline)).monospacedDigit().foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 10)
-    }
-}
-
 struct SectionTitle: View {
     let title: String
     var detail: String?
@@ -180,7 +137,7 @@ struct FactTable: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(facts) { fact in
-                if fact.id > 0 { Rectangle().fill(.white.opacity(0.22)).frame(height: 1).accessibilityHidden(true) }
+                if fact.id > 0 { Rectangle().fill(.quaternary).frame(height: 1).accessibilityHidden(true) }
                 row(fact)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 12)

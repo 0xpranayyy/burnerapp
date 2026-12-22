@@ -13,9 +13,9 @@ struct SignerEngineTests {
         card = try SimulatedCard()
     }
 
-    private func prepared(_ sample: Sample = .allowance) async throws -> (wallet: Wallet, json: String, review: Review) {
+    private func prepared(_ sample: Fixture = .allowance) async throws -> (wallet: Wallet, json: String, review: Review) {
         let wallet = try await engine.connect(over: card)
-        let json = sample.request(for: wallet).json
+        let json = sample.json(wallet.address)
         return (wallet, json, try await engine.review(json, wallet: wallet.address))
     }
 
@@ -80,4 +80,71 @@ struct VaultTests {
         try store.save(vault)
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path()).count == 2)
     }
+}
+
+/// Requests used only by the tests.
+enum Fixture {
+    case allowance, unlimited
+
+    func json(_ owner: String) -> String {
+        let max = "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+        let (value, until) = self == .unlimited ? (max, max) : ("25000000", "\(Int(Date.now.timeIntervalSince1970) + 3540)")
+        return """
+        {"domain":{"name":"USDC","version":"2","chainId":84532,"verifyingContract":"0x036CbD53842c5426634e7929541eC2318f3dCF7e"},\
+        "primaryType":"Permit","types":{"Permit":[{"name":"owner","type":"address"},{"name":"spender","type":"address"},\
+        {"name":"value","type":"uint256"},{"name":"nonce","type":"uint256"},{"name":"deadline","type":"uint256"}]},\
+        "message":{"owner":"\(owner)","spender":"0x000000000000000000000000000000000000dEaD","value":"\(value)","nonce":"0","deadline":"\(until)"}}
+        """
+    }
+}
+
+@Suite(.serialized)
+struct WalletTests {
+    @Test func signsATransactionAndAMessage() async throws {
+        let (engine, card) = (try SignerEngine(), try SimulatedCard())
+        let wallet = try await engine.connect(over: card)
+        let transaction = """
+        {"chainId":"8453","nonce":"7","to":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","value":"10000000000000000","data":"0x",\
+        "gas":"21000","maxFeePerGas":"2000000000","maxPriorityFeePerGas":"1000000"}
+        """
+        for (format, json, title) in [(SigningRequest.Format.transaction, transaction, "Send 0.01 ETH"), (.message, "\"0x68656c6c6f\"", "Sign a message")] {
+            let review = try await engine.review(json, format: format, wallet: wallet.address)
+            #expect(review.title == title)
+            #expect((review.fee != nil) == (format == .transaction))
+            let signature = try await engine.sign(json, format: format, review: review, wallet: wallet, pinDigest: PIN.digest("123456"), over: card)
+            #expect(try await engine.verify(json, format: format, address: wallet.address, signature: signature))
+        }
+        #expect(try await engine.health(wallet, over: card) == CardHealth(failures: 0, isLocked: false))
+    }
+
+    @Test func answersWalletConnectOnTheSpot() throws {
+        let engine = try SignerEngine()
+        #expect(engine.keccak(Data()).hex == "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
+    }
+
+    @Test func tellsAddressesNamesAndCodesApart() {
+        let address = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+        #expect(Links.recipient(in: address) == address)
+        #expect(Links.recipient(in: "ethereum:\(address)@8453?value=1") == address)
+        // The first address in a token payment is the token, never the person.
+        #expect(Links.recipient(in: "ethereum:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913@8453/transfer?address=\(address)&uint256=1") == address)
+        #expect(Links.recipient(in: "vitalik.eth") == "vitalik.eth")
+        for other in ["https://shop.example/r", "{\"a\":1.5}", "hello", "wc:abc@2?relay-protocol=irn"] { #expect(Links.recipient(in: other) == nil) }
+        #expect(Links.pairing(in: "matchhead://wc?uri=wc%3Aabc%402%3FsymKey%3D1") == "wc:abc@2?symKey=1")
+        #expect(Links.pairing(in: "matchhead://sign?request=https://a.example") == nil)
+    }
+
+    @Test func readsTheFirstVersionsSavedFile() throws {
+        let old = """
+        {"wallet":{"address":"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","keyNumber":8,"publicKey":"04","theme":"galaxy"},"hasOnboarded":true,"activity":[
+        {"id":"\(UUID())","date":0,"kind":"message","title":"A","origin":"b","address":"0x","digest":"0x","signature":"0x","json":"{}","delivered":false,"isPractice":true},
+        {"id":"\(UUID())","date":0,"kind":"message","title":"Kept","origin":"b","address":"0x","digest":"0x","signature":"0x","json":"{}","delivered":true,"isPractice":false}]}
+        """
+        let vault = try JSONDecoder().decode(Vault.self, from: Data(old.utf8))
+        #expect(vault.wallet?.theme == "galaxy" && vault.hasOnboarded)
+        #expect(vault.activity.map(\.title) == ["Kept"])
+        #expect(vault.settings == Settings())
+    }
+
+    @Test func everyThemeLoads() { #expect(Theme.all.count == 8) }
 }

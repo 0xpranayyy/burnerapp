@@ -3,8 +3,6 @@ import SwiftUI
 /// One request on its own screen. Nothing else competes with the decision.
 struct ApprovalView: View {
     @Bindable var approval: ApprovalModel
-    @Environment(\.dismiss) private var dismiss
-
     private var palette: Palette { .of(approval.review.kind) }
 
     var body: some View {
@@ -12,13 +10,13 @@ struct ApprovalView: View {
             palette.base.ignoresSafeArea()
             switch approval.step {
             case .review:
-                ReviewStep(approval: approval, palette: palette) { dismiss() }
+                ReviewStep(approval: approval, palette: palette) { approval.close() }
                     .transition(.move(edge: .leading).combined(with: .opacity))
             case .pin, .tapping:
                 PINStep(approval: approval, palette: palette)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             case .done:
-                DoneStep(approval: approval) { dismiss() }
+                DoneStep(approval: approval) { approval.close() }
                     .transition(.ignite)
             }
         }
@@ -46,6 +44,7 @@ private struct ReviewStep: View {
                 Text(review.title.keepingLastWordsTogether).heading(.alloHero)
             }
             if let notice = approval.notice { Callout(notice) }
+            if let trust { Callout(trust) }
             warnings(.danger)
             VStack(spacing: Metrics.pair) {
                 FactTable(facts)
@@ -60,9 +59,19 @@ private struct ReviewStep: View {
 
     /// Keeps "who it came from" apart from "who it says it is".
     private var claim: String {
+        if approval.request.isFromWallet { return "You started this" }
         let origin = approval.request.origin
         guard let label = approval.request.label ?? review.appName else { return origin }
         return "\(origin). Calls itself “\(label)”"
+    }
+
+    /// WalletConnect's check of where an app's request really came from.
+    private var trust: Notice? {
+        switch approval.request.app?.trust {
+        case .scam: Notice("This is a known scam", "It's been reported for stealing from wallets, so you can't approve it.")
+        case .mismatch: Notice("This isn't where it says it's from", "The request came from a different site than the one you connected. Decline it unless you're sure.")
+        default: nil
+        }
     }
 
     @ViewBuilder private func warnings(_ level: Review.Warning.Level) -> some View {
@@ -77,7 +86,14 @@ private struct ReviewStep: View {
         for amount in review.amounts where review.amounts.count > 1 {
             rows.append((amount.symbol ?? "Unrecognised token", .text(amount.text)))
         }
-        if let party = review.counterparty { rows.append((party.role, .address(party.address))) }
+        if case .relay(let to) = approval.request.outcome {
+            if let name = approval.request.recipient { rows.append(("Sending to", .text(name))) }
+            rows.append((approval.request.recipient == nil ? "Sending to" : "Their address", .address(to)))
+            if let party = review.counterparty { rows.append(("Passed on by Burner", .address(party.address))) }
+        } else if let party = review.counterparty {
+            if let name = approval.request.recipient { rows.append((party.role, .text(name))) }
+            rows.append((approval.request.recipient == nil ? party.role : "Their address", .address(party.address)))
+        }
         if review.kind == .message || review.kind == .unknown {
             for row in review.messageRows {
                 guard let value = row.value else { continue }
@@ -87,6 +103,7 @@ private struct ReviewStep: View {
         for amount in review.amounts where amount.symbol == nil { rows.append(("Token contract", .address(amount.token))) }
         if review.kind == .unknown, let contract = review.contract { rows.append(("Contract", .address(contract))) }
         if let chain = review.chain { rows.append(("Network", .text(chain.name.map { "\($0) (\(chain.id))" } ?? chain.label))) }
+        if let fee = review.fee { rows.append(("Network fee, at most", .text("\(Figures.amount(fee.text)) \(fee.symbol)"))) }
         if let date = review.expiryDate, date.timeIntervalSinceNow > ExpiryBar.window {
             rows.append(("Expires", .text(date.formatted(date: .abbreviated, time: .shortened))))
         }
@@ -358,7 +375,7 @@ private struct DoneStep: View {
             Embers(color: Color(hex: 0xFFD85C)).ignoresSafeArea()
             VStack(spacing: Metrics.pair) {
                 BurnerCardArt(color: Color(hex: 0xFFD85C)).frame(maxHeight: 340).frame(maxHeight: .infinity)
-                Text("Approved").heading(.alloHero)
+                Text(headline).heading(.alloHero).contentTransition(.numericText())
                 Text(message).prose().contentTransition(.numericText()).multilineTextAlignment(.center).padding(.bottom, Metrics.section)
                 if case .failed(let notice) = approval.delivery {
                     Callout(Notice("Not sent yet", notice.detail)).padding(.bottom, Metrics.block)
@@ -367,7 +384,9 @@ private struct DoneStep: View {
                     doneButton.buttonStyle(QuietButtonStyle())
                 } else {
                     doneButton.buttonStyle(PrimaryButtonStyle(palette: .jade))
-                    if let signature = approval.result?.signature {
+                    if let item = approval.result, let hash = item.hash, let url = item.chainId.flatMap(Network.init)?.explorer(transaction: hash) {
+                        Link("View on explorer", destination: url).buttonStyle(QuietButtonStyle())
+                    } else if approval.request.app == nil, let signature = approval.result?.signature {
                         ShareLink(item: signature) { Text("Share signature") }.buttonStyle(QuietButtonStyle())
                     }
                 }
@@ -380,11 +399,33 @@ private struct DoneStep: View {
 
     private var doneButton: some View { Button("Done", action: close) }
 
+    private var isTransaction: Bool { approval.result?.isTransaction == true }
+
+    private var headline: String {
+        switch approval.delivery {
+        case .confirmed: "Done"
+        case .reverted: "It didn't go through"
+        case .sent where isTransaction: "On its way"
+        case .sending where isTransaction: "Sending"
+        default: "Approved"
+        }
+    }
+
     private var message: String {
+        if isTransaction {
+            switch approval.delivery {
+            case .notNeeded, .sending: return "Handing it to the network…"
+            case .sent: return "Usually a few seconds. You can close this: we'll keep track of it in Activity."
+            case .confirmed: return approval.request.app.map { "Confirmed. You can go back to \($0.name)." } ?? "Confirmed by the network."
+            case .reverted: return "The network turned it down, so nothing moved except the fee."
+            case .failed: return "It's approved but hasn't been sent. Sending again is safe: it can only happen once."
+            }
+        }
+        if let app = approval.request.app, approval.delivery == .sent { return "You can go back to \(app.name)." }
         switch approval.delivery {
         case .notNeeded: "We checked the signature against your wallet, and it matches."
         case .sending: "Sending your signature to \(approval.request.origin)…"
-        case .sent: "\(approval.request.origin) has your signature and accepted it."
+        case .sent, .confirmed, .reverted: "\(approval.request.origin) has your signature and accepted it."
         case .failed: "Your signature is good. You can also send it later from Activity."
         }
     }

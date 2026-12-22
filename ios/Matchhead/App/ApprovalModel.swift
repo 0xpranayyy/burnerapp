@@ -1,12 +1,18 @@
 import Foundation
 import Observation
 
-/// One request, from reading it to a verified signature.
+/// One request, from reading it to seeing it done.
 @MainActor
 @Observable
 final class ApprovalModel: Identifiable {
     enum Step: Equatable { case review, pin, tapping, done }
-    enum Delivery: Equatable { case notNeeded, sending, sent, failed(Notice) }
+    enum Delivery: Equatable {
+        case notNeeded, sending
+        /// The other side has it. For a transaction, the network hasn't confirmed it yet.
+        case sent
+        case confirmed, reverted
+        case failed(Notice)
+    }
 
     let request: SigningRequest
     private(set) var review: Review
@@ -32,7 +38,11 @@ final class ApprovalModel: Identifiable {
         set { acknowledged = newValue ? review.dangers : [] }
     }
 
-    var canApprove: Bool { wallet != nil && hasAcknowledged }
+    /// An app that lies about where it's from never gets as far as the card.
+    var isBlocked: Bool { request.app?.trust == .scam }
+    var canApprove: Bool { wallet != nil && hasAcknowledged && !isBlocked }
+
+    func close() { app.closeApproval() }
 
     /// Someone can open a request before they've ever connected a card.
     func connect() async {
@@ -61,7 +71,7 @@ final class ApprovalModel: Identifiable {
     /// Time may have passed or the card may have changed, so explain the request again before going on.
     private func refresh() async -> Bool {
         do {
-            review = try await app.engine.review(request.json, wallet: wallet?.address)
+            review = try await app.engine.review(request.json, format: request.format, context: request.context, wallet: wallet?.address)
             return canApprove
         } catch {
             fail(error)
@@ -78,11 +88,13 @@ final class ApprovalModel: Identifiable {
                 step = .review
                 return
             }
-            let (engine, json, review) = (app.engine, request.json, review)
+            let (engine, request, review) = (app.engine, request, review)
             let pinDigest = try await Task.detached { try PIN.digest(pin) }.value
             let signature = try await app.reader.withCard(
                 prompt: "\(review.title). Hold your Burner against the top of your iPhone.", success: "Approved"
-            ) { try await engine.sign(json, review: review, wallet: wallet, pinDigest: pinDigest, over: $0) }
+            ) {
+                try await engine.sign(request.json, format: request.format, review: review, wallet: wallet, pinDigest: pinDigest, over: $0)
+            }
             await finish(signature, wallet: wallet)
         } catch {
             await app.reader.dismissed()
@@ -93,11 +105,19 @@ final class ApprovalModel: Identifiable {
     }
 
     private func finish(_ signature: String, wallet: Wallet) async {
-        let item = Activity(
-            id: UUID(), date: .now, kind: review.kind, title: review.title, origin: request.origin,
+        var item = Activity(
+            id: UUID(), date: .now, kind: review.kind, title: review.title, origin: request.label ?? request.origin,
             address: wallet.address, digest: review.digest, signature: signature, json: request.json,
-            delivered: false, isPractice: request.source == .sample, returnURL: request.returnURL
+            delivered: false, returnURL: request.returnURL
         )
+        item.format = request.format
+        switch request.outcome {
+        case .signature: break
+        case .broadcast(let chainId): item.chainId = chainId
+        case .relay(let to):
+            item.chainId = Network.base.id
+            item.relayTo = to
+        }
         // Keep it before sending it, so a dropped connection never loses a signature.
         app.record(item)
         result = item
@@ -108,13 +128,42 @@ final class ApprovalModel: Identifiable {
     }
 
     func deliver() async {
-        guard let result, result.returnURL != nil, delivery != .sending, delivery != .sent else { return }
+        guard let result, result.returnURL != nil || result.isTransaction || request.app != nil else { return }
+        switch delivery {
+        case .notNeeded, .failed: break
+        default: return
+        }
         delivery = .sending
         do {
             try await app.deliver(result)
+            let saved = app.vault.activity.first { $0.id == result.id } ?? result
+            self.result = saved
+            // The app waits for the transaction's hash, or for the signature itself.
+            if let asker = request.app { try await answer(asker, with: saved.isTransaction ? saved.hash ?? "" : saved.signature) }
             delivery = .sent
         } catch {
-            delivery = .failed((error as? SignerError ?? SignerError(.unexpected, error.localizedDescription)).notice)
+            delivery = .failed((error as? SignerError ?? SignerError(.network)).notice)
+            Haptics.shared.fail()
+            return
+        }
+        guard result.isTransaction else { return }
+        switch await app.follow(result.id) {
+        case .success:
+            delivery = .confirmed
+            Haptics.shared.press()
+        case .reverted:
+            delivery = .reverted
+            Haptics.shared.fail()
+        case .pending: break
+        }
+    }
+
+    private func answer(_ asker: AppRequest, with value: String) async throws {
+        do {
+            try await asker.answer(.approved(value))
+        } catch {
+            // The transaction itself went through, so don't suggest it didn't.
+            throw SignerError(.network, "\(asker.name) didn't get our answer.")
         }
     }
 

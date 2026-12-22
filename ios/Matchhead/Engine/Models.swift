@@ -48,8 +48,16 @@ struct Review: Codable, Equatable, Sendable {
         let value: String?
     }
 
+    struct Fee: Codable, Equatable, Sendable {
+        let text: String
+        let symbol: String
+    }
+
     let digest: String
     let kind: Kind
+    let title: String
+    /// The most the network can charge. Only for transactions.
+    let fee: Fee?
     let primaryType: String
     let appName: String?
     let amounts: [Amount]
@@ -63,22 +71,6 @@ struct Review: Codable, Equatable, Sendable {
 
     var expiryDate: Date? { expires.map(Date.init(timeIntervalSince1970:)) }
     var dangers: Set<String> { Set(warnings.filter { $0.level == .danger }.map(\.id)) }
-
-    var title: String {
-        switch kind {
-        case .allowance: "Spend " + phrase(many: "your tokens", limit: "up to ")
-        case .transfer: "Send " + phrase(many: "\(amounts.count) tokens", limit: "")
-        case .revoke: "Stop spending " + (amounts.first?.symbol ?? "a token")
-        case .message: "Sign a message"
-        case .unknown: "Unknown request"
-        }
-    }
-
-    private func phrase(many: String, limit: String) -> String {
-        guard let first = amounts.first, amounts.count == 1 else { return many }
-        if first.unlimited { return "unlimited \(first.symbol ?? "tokens")" }
-        return "\(limit)\(first.text) \(first.symbol ?? "token units")"
-    }
 }
 
 struct SignerError: Error, Equatable, Codable {
@@ -95,6 +87,8 @@ struct SignerError: Error, Equatable, Codable {
         case badSignature = "BAD_SIGNATURE"
         case cardError = "CARD_ERROR"
         case unexpected = "UNEXPECTED"
+        case network = "NETWORK"
+        case invalid = "INVALID"
         // Raised on this side of the bridge.
         case noNFC = "NO_NFC"
         case timedOut = "TIMED_OUT"
@@ -129,6 +123,10 @@ struct SignerError: Error, Equatable, Codable {
             Notice("NFC isn't available", "Matchhead needs an iPhone that can read NFC cards.")
         case .badRequest:
             Notice("We can't open this request", message)
+        case .network:
+            Notice("We couldn't connect", message.isEmpty ? "Check your connection and try again." : "\(message) Try again in a moment.")
+        case .invalid:
+            Notice("That won't work yet", message)
         case .badSignature:
             Notice("The signature didn't check out", "We threw it away. Nothing was approved.")
         case .cancelled:
@@ -148,4 +146,9 @@ struct Notice: Equatable, Identifiable {
         self.title = title
         self.detail = detail
     }
+}
+
+struct CardHealth: Decodable, Equatable, Sendable {
+    let failures: Int
+    let isLocked: Bool
 }

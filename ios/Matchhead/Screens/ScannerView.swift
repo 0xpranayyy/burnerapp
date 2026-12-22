@@ -12,13 +12,13 @@ struct ScannerView: View {
         NavigationStack {
             Group {
                 if !DataScannerViewController.isSupported {
-                    explain("Scanning isn't available on this iPhone", "Copy the request instead, then paste it on the home screen.")
+                    explain("Scanning isn't available on this iPhone", "Copy the address or code instead, then paste it here.")
                 } else if isAllowed == false {
-                    explain("Matchhead can't use the camera", "Turn on camera access in Settings to scan requests.")
+                    explain("Matchhead can't use the camera", "Turn on camera access in Settings to scan codes, or paste one instead.")
                 } else if isAllowed == true {
                     QRScanner(onFound: onFound).ignoresSafeArea()
                         .overlay(alignment: .bottom) {
-                            Text("Point your camera at a request's QR code")
+                            Text("Scan an address or an app's code")
                                 .font(.allo(.body, .semibold))
                                 .padding(.horizontal, 20).padding(.vertical, 14)
                                 .glassEffect(.regular, in: .capsule)
@@ -29,6 +29,14 @@ struct ScannerView: View {
                 }
             }
             .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    // The system's own button, so pasting never asks for permission.
+                    PasteButton(payloadType: String.self) { texts in
+                        guard let text = texts.first else { return }
+                        Task { @MainActor in onFound(text) }
+                    }
+                    .labelStyle(.titleAndIcon)
+                }
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
             }
         }

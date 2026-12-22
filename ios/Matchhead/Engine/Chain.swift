@@ -1,0 +1,213 @@
+import Foundation
+
+/// The networks the signer knows. Keep in step with signer/src/chains.ts.
+enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
+    case ethereum = 1, base = 8453, optimism = 10, arbitrum = 42161
+    case sepolia = 11155111, baseSepolia = 84532, hoodi = 560048
+
+    static let main: [Network] = [.ethereum, .base, .optimism, .arbitrum]
+    static let test: [Network] = [.sepolia, .baseSepolia, .hoodi]
+
+    var id: Int { rawValue }
+    var isTest: Bool { Self.test.contains(self) }
+
+    var name: String {
+        switch self {
+        case .ethereum: "Ethereum"
+        case .base: "Base"
+        case .optimism: "OP Mainnet"
+        case .arbitrum: "Arbitrum One"
+        case .sepolia: "Sepolia"
+        case .baseSepolia: "Base Sepolia"
+        case .hoodi: "Hoodi"
+        }
+    }
+
+    func explorer(transaction hash: String) -> URL? { URL(string: "\(explorer)/tx/\(hash)") }
+    func explorer(address: String) -> URL? { URL(string: "\(explorer)/address/\(address)") }
+
+    private var explorer: String {
+        switch self {
+        case .ethereum: "https://etherscan.io"
+        case .base: "https://basescan.org"
+        case .optimism: "https://optimistic.etherscan.io"
+        case .arbitrum: "https://arbiscan.io"
+        case .sepolia: "https://sepolia.etherscan.io"
+        case .baseSepolia: "https://sepolia.basescan.org"
+        case .hoodi: "https://hoodi.etherscan.io"
+        }
+    }
+
+    static func name(_ id: Int) -> String { Network(rawValue: id)?.name ?? "Chain \(id)" }
+}
+
+struct Asset: Codable, Identifiable, Equatable, Hashable, Sendable {
+    let id: String
+    let chainId: Int
+    /// nil for the network's own coin.
+    let address: String?
+    let symbol: String
+    let name: String
+    let decimals: Int
+    /// Exact, in the smallest unit.
+    let raw: String
+    let amount: String
+    let price: Double?
+    let value: Double?
+    let change: Double?
+    let icon: URL?
+    let isListed: Bool
+
+    var network: String { Network.name(chainId) }
+    var isEmpty: Bool { raw == "0" }
+}
+
+struct Portfolio: Codable, Equatable, Sendable {
+    var assets: [Asset]
+    /// Networks that couldn't be reached.
+    var failed: [Int]
+}
+
+struct TokenInfo: Decodable, Sendable {
+    let address: String
+    let symbol: String
+    let name: String
+}
+
+struct Moved: Codable, Equatable, Hashable, Sendable {
+    let symbol: String
+    let amount: String
+    let tokenId: String?
+    let address: String?
+
+    var text: String { tokenId.map { "\(symbol) #\($0)" } ?? "\(Figures.amount(amount)) \(symbol)" }
+}
+
+struct ChainEntry: Codable, Identifiable, Equatable, Hashable, Sendable {
+    enum Kind: String, Codable, Sendable { case sent, received, swapped, minted, approved, contract }
+
+    let id: String
+    let chainId: Int
+    let hash: String
+    let time: TimeInterval
+    let kind: Kind
+    let failed: Bool
+    let sent: [Moved]
+    let received: [Moved]
+    let counterparty: String?
+    let counterpartyName: String?
+    let fee: String?
+    let isSpam: Bool
+    let url: URL?
+
+    var date: Date { Date(timeIntervalSince1970: time) }
+
+    var title: String {
+        switch kind {
+        case .sent: "Sent"
+        case .received: "Received"
+        case .swapped: "Swapped"
+        case .minted: "Minted"
+        case .approved: "Changed an allowance"
+        case .contract: "Used an app"
+        }
+    }
+
+    /// What went out and what came in.
+    var movement: String? {
+        let out = sent.first.map { sent.count > 1 ? "\(sent.count) items" : $0.text }
+        let into = received.first.map { received.count > 1 ? "\(received.count) items" : $0.text }
+        return switch (out, into) {
+        case (let out?, let into?): "\(out) → \(into)"
+        case (let out?, nil): "−\(out)"
+        case (nil, let into?): "+\(into)"
+        default: nil
+        }
+    }
+}
+
+struct HistoryPage: Decodable, Sendable {
+    let entries: [ChainEntry]
+    let hasMore: Bool
+    let failed: [Int]
+    /// Networks we have no history source for.
+    let unavailable: [Int]
+}
+
+struct Collectible: Codable, Identifiable, Equatable, Hashable, Sendable {
+    struct Trait: Codable, Equatable, Hashable, Sendable { let name: String; let value: String }
+
+    let id: String
+    let chainId: Int
+    let contract: String
+    let tokenId: String
+    let standard: String
+    let name: String
+    let collection: String
+    let description: String?
+    let image: URL?
+    let amount: String
+    let traits: [Trait]
+    let isSpam: Bool
+}
+
+struct CollectiblePage: Decodable, Sendable {
+    let items: [Collectible]
+    let failed: [Int]
+    let unavailable: [Int]
+}
+
+struct PricePoint: Decodable, Identifiable, Equatable, Sendable {
+    let time: TimeInterval
+    let price: Double
+    var id: TimeInterval { time }
+    var date: Date { Date(timeIntervalSince1970: time) }
+}
+
+struct Resolved: Decodable, Equatable, Sendable {
+    let address: String
+    let name: String?
+}
+
+/// Something ready to be reviewed and signed.
+struct Prepared: Decodable, Sendable {
+    let format: SigningRequest.Format
+    let json: String
+    let context: RequestContext
+}
+
+/// Facts we looked up ourselves, passed along so the review can use them.
+struct RequestContext: Codable, Equatable, Sendable {
+    struct Hint: Codable, Equatable, Sendable { let chainId: Int; let address: String; let symbol: String; let decimals: Int }
+    var hints: [Hint]?
+    /// Where an app's request came from, once verified.
+    var origin: String?
+    var l1Fee: String?
+    var willFail: Bool?
+}
+
+/// How numbers are written, everywhere.
+enum Figures {
+    static func money(_ value: Double) -> String {
+        if value != 0, abs(value) < 0.01 { return value < 0 ? "-<$0.01" : "<$0.01" }
+        return value.formatted(.currency(code: "USD").presentation(.narrow))
+    }
+
+    /// Token prices can be tiny, so small ones keep their first few digits.
+    static func price(_ value: Double) -> String {
+        value >= 1 || value == 0
+            ? value.formatted(.currency(code: "USD").presentation(.narrow))
+            : "$" + value.formatted(.number.precision(.significantDigits(1...4)).notation(.automatic))
+    }
+
+    /// Shortens an exact amount for reading. Never used where the exact amount matters.
+    static func amount(_ exact: String) -> String {
+        guard let value = Decimal(string: exact, locale: Locale(identifier: "en_US_POSIX")) else { return exact }
+        if abs(value) >= 1 { return value.formatted(.number.precision(.fractionLength(0...4)).rounded(rule: .down)) }
+        return value.formatted(.number.precision(.significantDigits(1...4)).rounded(rule: .down))
+    }
+
+    static func percent(_ value: Double) -> String {
+        (value / 100).formatted(.percent.precision(.fractionLength(2)).sign(strategy: .always(includingZero: false)))
+    }
+}

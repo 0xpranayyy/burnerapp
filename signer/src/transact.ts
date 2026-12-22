@@ -125,9 +125,14 @@ export async function prepareSend(args: SendArgs): Promise<Prepared> {
 }
 
 /** A transaction an app asked for. We take what it does, and work out what it costs ourselves. */
-export async function prepareRequest(args: { chainId: number; wallet: string; tx: any }): Promise<Prepared> {
+export async function prepareRequest(args: { chainId: number; wallet: string; txJSON: string }): Promise<Prepared> {
   const n = networkOf(args.chainId);
-  const { tx } = args;
+  let tx: any;
+  try {
+    tx = JSON.parse(args.txJSON);
+  } catch {
+    throw invalid("The app's request isn't valid.");
+  }
   const wallet = getAddress(args.wallet);
   if (!isAddress(tx?.from ?? '', { strict: false }) || getAddress(tx.from) !== wallet) throw invalid('The app asked a different wallet.');
   if (!isAddress(tx.to ?? '', { strict: false })) throw invalid("Matchhead doesn't create contracts.");

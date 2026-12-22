@@ -17,11 +17,17 @@
 		<string>481199130E9F01</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Matchhead uses the camera to scan request QR codes.</string>
+	<string>Matchhead uses the camera to scan addresses and app codes.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Matchhead connects to a request server on your network only when you open one of its links.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Matchhead uses Face ID to keep your wallet private, if you turn that on.</string>
+	<key>WalletConnectProjectID</key>
+	<string>$(WALLETCONNECT_PROJECT_ID)</string>
+	<key>BlockscoutKey</key>
+	<string>$(BLOCKSCOUT_API_KEY)</string>
 	<key>UIAppFonts</key>
 	<array><string>AlloVariable.ttf</string></array>
 	<key>UILaunchScreen</key>
