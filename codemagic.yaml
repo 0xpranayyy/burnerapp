@@ -1,0 +1,72 @@
+# Two workflows, both started by hand:
+#   ios-test    builds the app and runs its tests in the Simulator. Needs no Apple account.
+#   testflight  signs a release build and uploads it to App Store Connect.
+# No secrets belong in this file. `testflight` needs, in Codemagic:
+#   - an App Store Connect API key saved as an integration named "ember"
+#   - a variable group "signing" holding CERTIFICATE_PRIVATE_KEY (an RSA private key)
+workflows:
+  ios-test:
+    name: Build and test
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build and test in the Simulator, with the simulated card
+        script: |
+          set -o pipefail
+          xcodebuild -version
+          DEVICE=$(xcrun simctl list devices available | grep -Eo 'iPhone [^(]*\([0-9A-F-]{36}\)' | grep -Eo '[0-9A-F-]{36}' | tail -1)
+          xcodebuild test -project ios/Ember.xcodeproj -scheme Ember \
+            -destination "platform=iOS Simulator,id=$DEVICE" \
+            -resultBundlePath test.xcresult CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log
+    artifacts:
+      - xcodebuild.log
+      - test.xcresult
+
+  testflight:
+    name: TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: ember
+    environment:
+      xcode: latest
+      groups:
+        - signing
+      vars:
+        BUNDLE_ID: com.0xpranayyy.ember
+    scripts:
+      - name: Register the app ID with NFC tag reading
+        script: |
+          find_id() { app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --platform IOS --json | jq -r '.[0].id // empty'; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then
+            app-store-connect bundle-ids create "$BUNDLE_ID" --name Ember --platform IOS
+            ID=$(find_id)
+          fi
+          # Without this the profile lacks the NFC entitlement, and signing fails.
+          app-store-connect bundle-ids capabilities "$ID" --json | grep -q NFC_TAG_READING ||
+            app-store-connect bundle-ids enable-capabilities "$ID" --capability "NFC Tag Reading"
+      - name: Fetch signing files
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --platform IOS --strict-match-identifier --create
+          keychain add-certificates
+          xcode-project use-profiles --project ios/Ember.xcodeproj
+      - name: Build the signed app
+        script: |
+          xcode-project build-ipa --project ios/Ember.xcodeproj --scheme Ember --config Release \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$PROJECT_BUILD_NUMBER COMPILER_INDEX_STORE_ENABLE=NO"
+      - name: Check that the pretend card was left out
+        script: |
+          ! unzip -l build/ios/ipa/*.ipa | grep simcard
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Internal testers get each build as soon as Apple has processed it.
+        # Turn this on to send builds to Apple's beta review for outside testers.
+        submit_to_testflight: false
