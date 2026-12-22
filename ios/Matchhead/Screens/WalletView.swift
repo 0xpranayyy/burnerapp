@@ -238,7 +238,7 @@ struct WalletView: View {
                 actions
                 if let notice = model.notice ?? model.holdings.problem { Callout(notice) }
             }
-            if model.wallet != nil { tokens }
+            if model.wallet != nil { tokens } else { welcome }
         }
         .padding(.horizontal, Metrics.page)
         .padding(.top, Metrics.section)
@@ -247,6 +247,19 @@ struct WalletView: View {
         .background(.page, in: .rect(topLeadingRadius: Metrics.heroRadius, topTrailingRadius: Metrics.heroRadius))
         .animation(.spring(duration: 0.4, bounce: 0.2), value: model.notice)
         .animation(.spring(duration: 0.4, bounce: 0.1), value: assets)
+    }
+
+    /// Something to read, and something to do, before there's a card.
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ListRow(title: "Your keys stay on the card", subtitle: "Lose the phone, keep the money") { SymbolIcon(symbol: "wave.3.right", tint: theme.tint) }
+            ListRow(title: "Plain words before you sign", subtitle: "And a warning when something's off") { SymbolIcon(symbol: "text.magnifyingglass", tint: theme.tint) }
+            ListRow(title: "One address, ten networks", subtitle: "Ethereum, Base, Polygon and more", isLast: true) { SymbolIcon(symbol: "point.3.connected.trianglepath.dotted", tint: theme.tint) }
+            Button { model.sheet = .watch } label: { Label("Follow a wallet without its card", systemImage: "eye") }
+                .buttonStyle(QuietButtonStyle())
+                .foregroundStyle(theme.tint)
+                .padding(.top, Metrics.block)
+        }
     }
 
     @ViewBuilder private var actions: some View {

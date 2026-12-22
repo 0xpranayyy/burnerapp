@@ -9,6 +9,7 @@ import { chart, describe, portfolio } from './portfolio';
 import { broadcast, nameOf, prepareFreeUSDC, prepareRequest, prepareSend, receipt, relayFreeUSDC, resolve } from './transact';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { keccak256 } from 'viem';
+import { TOKENS_BY_CHAIN, WRAPPED } from './registry';
 import { buildReview, type Context } from './review';
 import { read, simulate } from './simulate';
 import { parseSubject, type Format } from './subject';
@@ -95,6 +96,9 @@ const methods: Record<string, (args: any) => unknown> = {
     );
   },
   fetchDone,
+  /** For test/rehearsal.mjs, so it can't drift from what ships. */
+  tokens: (chainId: number) => TOKENS_BY_CHAIN(chainId).map(([address, t]) => [address, t.symbol, t.decimals]),
+  wrapped: (chainId: number) => WRAPPED[chainId],
   // WalletConnect's Swift SDK needs these two answered on the spot.
   keccak: (hex: string) => keccak256(`0x${hex}`).slice(2),
   recoverPublicKey: (message: string, r: string, s: string, v: number) => {

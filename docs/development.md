@@ -15,6 +15,7 @@ Set these as build settings, or as secrets in Codemagic's `appstore_credentials`
 | --- | --- |
 | Reviewing, signing, wrong PINs, sending, history, previews | `npm test` in `signer/`, with a **simulated** card and made-up network replies |
 | Balances, prices, names and history on the real networks | `npm run live` in `signer/`. It only reads |
+| Every kind of send on all ten networks, start to finish | `npm run rehearse` in `signer/`, on throwaway copies of the real networks. Needs [Foundry](https://getfoundry.sh)'s `anvil`. Name networks to run fewer: `npm run rehearse -- 1,8453` |
 | The example server | `npm test` in `server/` |
 | The app | ⌘U in Xcode, or the `ios-test` workflow in `codemagic.yaml`, which also takes pictures of the screens |
 

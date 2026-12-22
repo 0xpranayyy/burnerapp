@@ -23,6 +23,7 @@ flowchart LR
 - The card is only ever asked to sign the digest you reviewed.
 - Token names come from a list matched by network and address. A request's own claims are labelled as claims.
 - Anything the app can't explain says so, and needs an extra confirmation.
+- Each network has a second server. It's asked only when the first can't answer, never when the network itself says no.
 - "What should change" is a dry run on the network, and is labelled as an estimate. Tokens we don't recognise are marked.
 
 **Your PIN**

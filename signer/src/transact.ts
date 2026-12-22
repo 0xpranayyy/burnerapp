@@ -30,12 +30,13 @@ async function complete(
   n: Network, from: Address, call: { to: Address; value: bigint; data: Hex }, hints: TokenHint[], spendAll = false,
 ): Promise<Prepared> {
   const client = clientFor(n);
-  const [nonce, block, tip, balance] = await Promise.all([
+  const [nonce, block, suggested, balance] = await Promise.all([
     client.getTransactionCount({ address: from, blockTag: 'pending' }),
     client.getBlock({ blockTag: 'latest' }),
     client.estimateMaxPriorityFeePerGas().catch(() => 1_000_000n),
     client.getBalance({ address: from }),
   ]);
+  const tip = suggested > n.minTip ? suggested : n.minTip;
   // Room for the price to rise while someone finds their card. Unused fee is never charged.
   const maxFeePerGas = ((block.baseFeePerGas ?? 0n) * 3n) / 2n + tip;
 
@@ -58,7 +59,8 @@ async function complete(
   const l1Fee = n.hasDataFee
     ? await client.readContract({
       address: GAS_ORACLE, abi: gasOracleAbi, functionName: 'getL1FeeUpperBound', args: [BigInt(size(serializeTransaction(draft)))],
-    }).catch(() => 0n) : 0n;
+    // A quarter more, because it can rise before the card is tapped. Without an answer we stop, rather than show too low a fee.
+    }).then((fee) => (fee * 5n) / 4n) : 0n;
   const fee = gas * maxFeePerGas + l1Fee;
   let value = call.value;
   if (spendAll) {
@@ -162,9 +164,14 @@ export async function broadcast({ chainId, raw }: { chainId: number; raw: Hex })
     // Sending the same signed transaction twice is harmless, and means it already arrived.
     if (/already known|already imported|known transaction/i.test(reason)) return { hash };
     if (/nonce too low/i.test(reason)) {
-      const landed = await receipt({ chainId, hash });
-      if (landed.status !== 'pending') return { hash };
-      throw invalid('Another transaction went first. Start this one again.');
+      // Usually this one has just landed, and some servers take a moment to say so. Only blame another transaction
+      // when we're sure, because starting again would pay twice.
+      const client = clientFor(networkOf(chainId));
+      for (let tries = 0; tries < 6; tries++) {
+        if ((await receipt({ chainId, hash })).status !== 'pending') return { hash };
+        if (await client.getTransaction({ hash }).then(() => true, () => false)) return { hash };
+      }
+      throw invalid('It looks like another transaction went first. Check Activity before you start this one again.');
     }
     if (/insufficient funds/i.test(reason)) throw invalid(`There isn't enough ${networkOf(chainId).coin.symbol} for this and its network fee.`);
     if (/underpriced|max fee per gas less/i.test(reason)) throw invalid('The network fee went up while you were deciding. Start this one again.');
@@ -185,23 +192,6 @@ export async function receipt({ chainId, hash }: { chainId: number; hash: Hex })
 // MARK: Names
 
 const mainnetClient = () => clientFor(networkOf(1));
-/** Lets names that live offchain or on another network (like base.eth) resolve. */
-const ccip = {
-  async request({ data, sender, urls }: { data: Hex; sender: Address; urls: readonly string[] }): Promise<Hex> {
-    for (const template of urls) {
-      const url = template.replace('{sender}', sender.toLowerCase()).replace('{data}', data);
-      try {
-        const reply = await http(url, template.includes('{data}') ? {} : { method: 'POST', body: { data, sender } });
-        const parsed = JSON.parse(reply.body);
-        if (reply.status === 200 && /^0x[0-9a-fA-F]*$/.test(parsed.data ?? '')) return parsed.data;
-      } catch { /* try the next one */ }
-    }
-    throw new SignerError('NETWORK', "The name's server didn't answer.");
-  },
-};
-// viem reads this from the client.
-const named = () => Object.assign(mainnetClient(), { ccipRead: ccip });
-
 /** An address, or a name that points to one. */
 export async function resolve({ text }: { text: string }): Promise<{ address: Address; name: string | null }> {
   const input = text.trim().replace(/^ethereum:/i, '').replace(/[@/?].*$/, '');
@@ -222,7 +212,7 @@ export async function resolve({ text }: { text: string }): Promise<{ address: Ad
   }
   let address: Address | null;
   try {
-    address = await named().getEnsAddress({ name, strict: true });
+    address = await mainnetClient().getEnsAddress({ name, strict: true });
   } catch (err: any) {
     if (/ResolverNotFound|ResolverNotContract|UnsupportedResolverProfile/.test(`${err?.cause?.data?.errorName ?? ''} ${err?.message ?? ''}`)) {
       throw invalid(`${name} doesn't point to a wallet.`);
@@ -234,7 +224,7 @@ export async function resolve({ text }: { text: string }): Promise<{ address: Ad
 }
 
 export async function nameOf({ address }: { address: string }): Promise<{ name: string | null }> {
-  return { name: await named().getEnsName({ address: getAddress(address) }).catch(() => null) };
+  return { name: await mainnetClient().getEnsName({ address: getAddress(address) }).catch(() => null) };
 }
 
 // MARK: Burner's gas-free USDC on Base. The same steps as libBurner's sendUSDC, split so the permit gets reviewed.

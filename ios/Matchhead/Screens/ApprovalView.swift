@@ -64,7 +64,7 @@ private struct ReviewStep: View {
     private var claim: String {
         if approval.request.isFromWallet { return "You started this" }
         let origin = approval.request.origin
-        guard let label = approval.request.label ?? review.appName else { return origin }
+        guard let label = approval.request.label ?? review.appName, label.lowercased() != origin.lowercased() else { return origin }
         return "\(origin). Calls itself “\(label)”"
     }
 

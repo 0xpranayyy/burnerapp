@@ -117,7 +117,7 @@ struct WalletTile: View {
                         Text(wallet.displayName).font(.allo(.body, .bold)).lineLimit(1)
                         if wallet.isWatched { Image(systemName: "eye.fill").font(.system(size: 11)).accessibilityLabel("Following") }
                     }
-                    Text(model.settings.hidesBalance ? "••••" : snapshot.map { Figures.money($0.total) } ?? wallet.address.shortAddress)
+                    Text(model.settings.hidesBalance ? "••••" : snapshot.map { Figures.money($0.total) } ?? (wallet.displayName == wallet.address.shortAddress ? "Not opened yet" : wallet.address.shortAddress))
                         .font(.allo(.subheadline, .medium)).monospacedDigit().opacity(0.85).lineLimit(1)
                 }
                 .foregroundStyle(theme.inkColor)

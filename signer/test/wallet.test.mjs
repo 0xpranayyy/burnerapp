@@ -179,7 +179,7 @@ test('prepares a send, and "max" leaves exactly enough for the fee', async () =>
   const plain = JSON.parse(value.json);
   assert.deepEqual([plain.nonce, plain.value, plain.gas, plain.maxFeePerGas], ['5', '500000000000000000', '21000', '16000000']);
   const max = JSON.parse((await b.call('prepareSend', send({ max: true }))).value.json);
-  assert.equal(BigInt(max.value) + 21_000n * 16_000_000n + 500n, 10n ** 18n);
+  assert.equal(BigInt(max.value) + 21_000n * 16_000_000n + 625n, 10n ** 18n);
   const usdc = (await b.call('prepareSend', send({ token: USDC_BASE, max: true }))).value;
   assert.equal((await review(b, 'transaction', usdc.json, usdc.context)).title, 'Send 5 USDC');
 });
@@ -401,4 +401,31 @@ test("doesn't count Polygon's coin twice, or ask Blockscout about networks it do
   const { value: past } = await b.call('history', { address: ME, chains: [56, 43114, 59144] });
   assert.deepEqual([...past.unavailable].sort((x, y) => x - y), [56, 43114, 59144]);
   assert.ok(!b.requests.some((r) => /blockscout\.com\/(56|43114|59144)\//.test(r.url)));
+});
+
+test('a second server steps in when the first refuses, but never overrules the network', async () => {
+  const asked = [];
+  const refuse = (id) => ({ body: { jsonrpc: '2.0', id, error: { code: -32602, message: 'Archive requests require a personal token.' } } });
+  let first = refuse;
+  let second = (id) => ({ body: { jsonrpc: '2.0', id, result: null } });
+  const b = boot(({ url, body }) => {
+    const { id } = JSON.parse(body);
+    asked.push(new URL(url).host);
+    return url.includes('publicnode') ? first(id) : second(id);
+  });
+  const hash = `0x${'12'.repeat(32)}`;
+  assert.equal((await b.call('receipt', { chainId: 42161, hash })).value.status, 'pending');
+  assert.deepEqual(asked, ['arbitrum-one-rpc.publicnode.com', 'arb1.arbitrum.io']);
+  second = (id) => ({ body: { jsonrpc: '2.0', id, error: { code: -32000, message: 'already known' } } });
+  assert.equal((await b.call('broadcast', { chainId: 42161, raw: '0x02c0' })).value.hash, keccak256('0x02c0'));
+  // A real no from the network is final.
+  asked.length = 0;
+  first = (id) => ({ body: { jsonrpc: '2.0', id, error: { code: -32000, message: 'insufficient funds for gas * price + value' } } });
+  assert.equal((await b.call('broadcast', { chainId: 42161, raw: '0x02c0' })).error.code, 'INVALID');
+  assert.deepEqual(asked, ['arbitrum-one-rpc.publicnode.com']);
+});
+
+test('offers validators enough on Polygon even when the network suggests less', async () => {
+  const { value } = await boot(chain()).call('prepareSend', send({ chainId: 137 }));
+  assert.equal(JSON.parse(value.json).maxPriorityFeePerGas, '25000000000');
 });

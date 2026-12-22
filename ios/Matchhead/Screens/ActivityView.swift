@@ -179,7 +179,8 @@ struct ActivityView: View {
             ListRow(
                 title: entry.headline, subtitle: subtitle(entry),
                 value: isPrivate ? entry.date.formatted(date: .omitted, time: .shortened) : entry.gain ?? entry.date.formatted(date: .omitted, time: .shortened),
-                detail: isPrivate || entry.gain == nil ? nil : entry.kind == .swapped ? entry.loss : entry.date.formatted(date: .omitted, time: .shortened),
+                // The network sits here, where it always fits, instead of being cut off after an address.
+                detail: isPrivate || entry.gain == nil ? Network.name(entry.chainId) : entry.kind == .swapped ? entry.loss : "\(Network.name(entry.chainId)), \(entry.date.formatted(date: .omitted, time: .shortened))",
                 valueColor: entry.isGain && !isPrivate ? Color(uiColor: .systemGreen) : .primary, isLast: isLast
             ) {
                 picture(entry)
@@ -225,11 +226,11 @@ struct ActivityView: View {
         if entry.failed { return "Failed on \(network)" }
         let who = entry.counterparty.flatMap(model.name(for:)) ?? entry.counterpartyName ?? entry.counterparty?.shortAddress
         return switch entry.kind {
-        case .sent: "To \(who ?? "someone") on \(network)"
-        case .received: "From \(who ?? "someone") on \(network)"
+        case .sent: "To \(who ?? "someone")"
+        case .received: "From \(who ?? "someone")"
         case .swapped: "Swapped on \(network)"
-        case .minted: "Minted on \(network)"
-        case .approved, .contract: "\(who ?? "An app") on \(network)"
+        case .minted: "Minted"
+        case .approved, .contract: who ?? "An app"
         }
     }
 
@@ -308,7 +309,7 @@ extension ChainEntry {
     private func figure(_ items: [Moved], _ sign: String) -> String? {
         guard let first = items.first else { return nil }
         if items.count > 1 { return "\(sign)\(items.count) items" }
-        if let id = first.tokenId { return "\(sign)#\(id.count > 6 ? "\(id.prefix(3))…\(id.suffix(2))" : id)" }
+        if let id = first.tokenId { return "#\(id.count > 6 ? "\(id.prefix(3))…\(id.suffix(2))" : id)" }
         return "\(sign)\(Figures.amount(first.amount)) \(first.symbol.prefix(8))"
     }
 

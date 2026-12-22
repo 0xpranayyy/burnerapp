@@ -7,7 +7,8 @@
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test test/*.test.mjs",
-    "live": "npm run build && node test/live.mjs"
+    "live": "npm run build && node test/live.mjs",
+    "rehearse": "npm run build && node test/rehearsal.mjs"
   },
   "dependencies": {
     "@arx-research/libburner": "0.15.0",

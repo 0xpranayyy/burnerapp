@@ -118,7 +118,7 @@ struct CollectiblesView: View {
                 .overlay { RemoteImage(url: showsHidden ? nil : item.image) { CollectiblePlaceholder(name: item.collection) } }
                 .clipShape(.rect(cornerRadius: Metrics.panelRadius))
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).font(.allo(.subheadline, .semibold)).lineLimit(1)
+                Text(inSet ? item.shortName : item.name).font(.allo(.subheadline, .semibold)).lineLimit(1).truncationMode(.middle)
                 // In a set, the heading already says this.
                 Text(inSet ? Network.name(item.chainId) : item.collection).font(.allo(.footnote)).foregroundStyle(.secondary).lineLimit(1)
             }
@@ -195,5 +195,14 @@ struct CollectibleView: View {
             .padding(.bottom, Metrics.section)
         }
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private extension Collectible {
+    /// Under its collection's heading, "Chicky Runners #12" only needs to say "#12".
+    var shortName: String {
+        guard name.count > collection.count, name.lowercased().hasPrefix(collection.lowercased()) else { return name }
+        let rest = name.dropFirst(collection.count).trimmingCharacters(in: CharacterSet(charactersIn: " -:|·"))
+        return rest.isEmpty ? name : rest
     }
 }
