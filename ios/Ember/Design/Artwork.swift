@@ -4,7 +4,6 @@ import SwiftUI
 struct Artwork: View {
     enum Scene: Equatable {
         case allowance, transfer, message, unknown, revoke
-        case matches, inspect
         case card(Color)
 
         init(_ kind: Review.Kind) {
@@ -24,8 +23,6 @@ struct Artwork: View {
             case .message: [Layer("letter", drift: 2), Layer("pen", drift: 6, sway: 2)]
             case .unknown: [Layer("box", drift: 2), Layer("smoke", drift: 7, sway: 2)]
             case .revoke: [Layer("cord", drift: 2), Layer("scissors", drift: 5, sway: 2)]
-            case .matches: [Layer("match", drift: 2), Layer("matchbook", drift: 2), Layer("flame", drift: 3, sway: 3, speed: 2)]
-            case .inspect: [Layer("phone", drift: 2), Layer("magnifier", drift: 7, sway: 2)]
             case .card(let color): [Layer("card_body", drift: 4, tint: color), Layer("card_ink", drift: 4)]
             }
         }
@@ -100,6 +97,62 @@ struct BurnerCardArt: View {
                     },
                 isEnabled: isDraggable
             )
+    }
+}
+
+/// One layer on its own, for scenes that place and move the pieces themselves.
+struct ArtLayer: View {
+    /// Every layer is drawn in a square this many units wide, with (120, 120) at its centre.
+    static let box: CGFloat = 268
+    let name: String
+    var tint: Color = .clear
+
+    var body: some View {
+        Image("Art/\(name)").resizable().scaledToFit().foregroundStyle(tint)
+    }
+}
+
+/// Shows where to hold the card, on a loop. Once connected, the phone drops away and the card turns to its own colour.
+struct TapGuide: View {
+    let color: Color
+    var isConnected = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            let unit = side / ArtLayer.box
+            // Away, then touching. The pause while touching is the part people need to copy.
+            ZStack {
+                ArtLayer(name: "phone")
+                    .offset(y: isConnected ? 180 * unit : 14 * unit)
+                    .opacity(isConnected ? 0 : 1)
+                PhaseAnimator(reduceMotion ? [true] : [false, true]) { isTouching in
+                    ZStack {
+                        ArtLayer(name: "waves")
+                            .scaleEffect(isTouching ? 0.72 : 0.5)
+                            .offset(y: -62 * unit)
+                            .opacity(isTouching && !isConnected ? 1 : 0)
+                        ZStack {
+                            ArtLayer(name: "card_body", tint: color)
+                            ArtLayer(name: "card_ink")
+                        }
+                        .rotation3DEffect(.degrees(isConnected && !reduceMotion ? 360 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+                        .scaleEffect(isConnected ? 1 : 0.54)
+                        .rotationEffect(.degrees(isConnected ? 0 : isTouching ? 19 : 34))
+                        .offset(
+                            x: isConnected || isTouching ? 0 : 74 * unit,
+                            y: isConnected ? 0 : (isTouching ? -62 : -88) * unit
+                        )
+                    }
+                } animation: { isTouching in
+                    isTouching ? .spring(duration: 0.55, bounce: 0.3).delay(0.7) : .smooth(duration: 0.6).delay(1.3)
+                }
+            }
+            .frame(width: side, height: side)
+            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }
+        .accessibilityHidden(true)
     }
 }
 

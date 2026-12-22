@@ -40,10 +40,12 @@ final class AppModel {
             let wallet = try await reader.withCard(
                 prompt: "Hold your Burner against the top of your iPhone.", success: "Connected"
             ) { try await engine.connect(over: $0) }
+            await reader.dismissed()
             update { $0.wallet = wallet }
             Haptics.shared.ignite()
             return true
         } catch {
+            await reader.dismissed()
             show(error)
             return false
         }

@@ -37,7 +37,7 @@ struct ScannerView: View {
 
     private func explain(_ title: String, _ detail: String) -> some View {
         ContentUnavailableView {
-            Artwork(scene: .inspect).frame(width: 200, height: 200)
+            Artwork(scene: .unknown).frame(width: 200, height: 200)
             Text(title).heading(.allo(.title2, .bold))
         } description: {
             Text(detail).prose()

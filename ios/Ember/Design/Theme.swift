@@ -15,6 +15,9 @@ struct Palette: Equatable {
     static let sapphire = Palette(top: Color(hex: 0x6EC3F2), base: Color(hex: 0x2A5FA8), accent: Color(hex: 0xCFEAFF))
     static let cherry = Palette(top: Color(hex: 0xFF87B7), base: Color(hex: 0xA62B5E), accent: Color(hex: 0xFFD6E6))
 
+    /// Before the match is struck.
+    static let night = Palette(top: Color(hex: 0x3B1A33), base: Color(hex: 0x260E20), accent: Color(hex: 0xFFD6E6))
+
     static func of(_ kind: Review.Kind) -> Palette {
         switch kind {
         case .allowance: .mandarin
@@ -33,14 +36,6 @@ struct Palette: Equatable {
             ("cherry", .cherry), ("mandarin", .mandarin), ("galaxy", .galaxy),
         ]
         return named.first { theme.contains($0.0) }?.1 ?? .cherry
-    }
-
-    func mixed(with other: Palette, by amount: Double) -> Palette {
-        Palette(
-            top: top.mix(with: other.top, by: amount),
-            base: base.mix(with: other.base, by: amount),
-            accent: accent.mix(with: other.accent, by: amount)
-        )
     }
 }
 
@@ -242,5 +237,65 @@ struct Stage<Content: View>: View {
         }
         .offset(y: -1000)
         .accessibilityHidden(true)
+    }
+}
+
+/// Colour that spreads from a point, the way light does. Used only when something has just been lit.
+struct Flood: ViewModifier {
+    let isOpen: Bool
+    let origin: UnitPoint
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .mask {
+                GeometryReader { proxy in
+                    let diameter = hypot(proxy.size.width, proxy.size.height) * 2.2
+                    Circle()
+                        .frame(width: diameter, height: diameter)
+                        .scaleEffect(isOpen || reduceMotion ? 1 : 0.001)
+                        .position(x: proxy.size.width * origin.x, y: proxy.size.height * origin.y)
+                }
+                .ignoresSafeArea()
+            }
+            .opacity(isOpen || !reduceMotion ? 1 : 0)
+            .animation(.easeInOut(duration: Self.duration), value: isOpen)
+    }
+
+    static let duration = 0.65
+}
+
+/// Words leave the way you came from and arrive from where you're going.
+private struct Drift: ViewModifier {
+    let x: CGFloat
+    let isGone: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: isGone && !reduceMotion ? x : 0)
+            .blur(radius: isGone && !reduceMotion ? 6 : 0)
+            .opacity(isGone ? 0 : 1)
+    }
+}
+
+extension AnyTransition {
+    /// The result opens from the top edge, where the card just touched the phone.
+    static var ignite: AnyTransition {
+        .asymmetric(
+            insertion: .modifier(
+                active: Flood(isOpen: false, origin: .top), identity: Flood(isOpen: true, origin: .top)
+            ).animation(.easeInOut(duration: Flood.duration)),
+            removal: .opacity
+        )
+    }
+
+    static func words(forward: Bool) -> AnyTransition {
+        .asymmetric(
+            insertion: .modifier(active: Drift(x: forward ? 28 : -28, isGone: true), identity: Drift(x: 0, isGone: false))
+                .animation(.spring(duration: 0.5, bounce: 0.1).delay(0.09)),
+            removal: .modifier(active: Drift(x: forward ? -28 : 28, isGone: true), identity: Drift(x: 0, isGone: false))
+                .animation(.easeIn(duration: 0.14))
+        )
     }
 }

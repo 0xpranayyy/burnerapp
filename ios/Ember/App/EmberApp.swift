@@ -41,9 +41,9 @@ struct RootView: View {
         @Bindable var model = model
         ZStack {
             if model.vault.hasOnboarded {
-                HomeView().transition(.opacity)
+                HomeView().transition(.scale(scale: 0.96).combined(with: .opacity))
             } else {
-                OnboardingView().transition(.move(edge: .leading).combined(with: .opacity))
+                OnboardingView().transition(.opacity)
             }
         }
         .animation(.smooth(duration: 0.5), value: model.vault.hasOnboarded)

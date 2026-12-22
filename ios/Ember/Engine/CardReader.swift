@@ -1,5 +1,6 @@
 @preconcurrency import CoreNFC
 import Foundation
+import UIKit
 
 /// Finds a card, runs some work with it, and puts the right words on the system sheet.
 @MainActor
@@ -8,6 +9,14 @@ protocol CardReader {
         prompt: String, success: String,
         _ work: @escaping @Sendable (CardLink) async throws -> T
     ) async throws -> T
+
+    /// Returns once nothing covers the app. Apple's sheet lingers for a moment after it says it's done,
+    /// and anything we show or play before then goes unnoticed.
+    func dismissed() async
+}
+
+extension CardReader {
+    func dismissed() async {}
 }
 
 @MainActor
@@ -38,6 +47,12 @@ final class NFCCardReader: CardReader {
             let failure = error as? SignerError ?? SignerError(.unexpected, error.localizedDescription)
             scan.fail(failure.notice.title)
             throw failure
+        }
+    }
+
+    func dismissed() async {
+        for _ in 0..<80 where UIApplication.shared.applicationState != .active {
+            try? await Task.sleep(for: .milliseconds(50))
         }
     }
 }

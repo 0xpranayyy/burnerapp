@@ -83,15 +83,16 @@ final class ApprovalModel: Identifiable {
             let signature = try await app.reader.withCard(
                 prompt: "\(review.title). Hold your Burner against the top of your iPhone.", success: "Approved"
             ) { try await engine.sign(json, review: review, wallet: wallet, pinDigest: pinDigest, over: $0) }
-            finish(signature, wallet: wallet)
+            await finish(signature, wallet: wallet)
         } catch {
+            await app.reader.dismissed()
             fail(error)
             let code = (error as? SignerError)?.code
             step = [.wrongPIN, .tagLost, .timedOut, .cancelled].contains(code) ? .pin : .review
         }
     }
 
-    private func finish(_ signature: String, wallet: Wallet) {
+    private func finish(_ signature: String, wallet: Wallet) async {
         let item = Activity(
             id: UUID(), date: .now, kind: review.kind, title: review.title, origin: request.origin,
             address: wallet.address, digest: review.digest, signature: signature, json: request.json,
@@ -100,9 +101,10 @@ final class ApprovalModel: Identifiable {
         // Keep it before sending it, so a dropped connection never loses a signature.
         app.record(item)
         result = item
+        Task { await deliver() }
+        await app.reader.dismissed()
         step = .done
         Haptics.shared.ignite()
-        Task { await deliver() }
     }
 
     func deliver() async {

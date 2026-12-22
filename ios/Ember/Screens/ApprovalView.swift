@@ -212,6 +212,7 @@ private struct PINStep: View {
     let palette: Palette
     @State private var pin = ""
     @State private var usesKeyboard = false
+    @State private var refusals = 0
     @FocusState private var isTyping: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -234,11 +235,10 @@ private struct PINStep: View {
             .disabled(isTapping)
 
             if isTapping {
-                Spacer()
-                BurnerCardArt(color: palette.accent).frame(height: 280)
+                // Kept to the top half: Apple's NFC sheet covers the rest.
+                TapGuide(color: palette.accent).frame(height: 260)
                 Text("Hold your Burner to the top of your iPhone")
                     .heading(.allo(.title, .bold)).multilineTextAlignment(.center)
-                Spacer()
                 Spacer()
             } else {
                 // A problem takes the place of the prompt, so the keypad never jumps.
@@ -260,6 +260,10 @@ private struct PINStep: View {
         .padding(.horizontal, Metrics.stage)
         .padding(.vertical, 8)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onChange(of: approval.step) { _, step in
+            // The dots come back first, then shake, so the refusal is seen as well as felt.
+            if step == .pin, approval.notice != nil { refusals += 1 }
+        }
         .onChange(of: scenePhase) { _, phase in if phase == .background { pin = "" } }
     }
 
@@ -286,7 +290,7 @@ private struct PINStep: View {
             }
             .animation(.spring(duration: 0.25, bounce: 0.6), value: pin.count)
             .frame(height: 24)
-            .phaseAnimator([0.0, -10, 9, -6, 4, 0], trigger: approval.notice) { content, x in
+            .phaseAnimator([0.0, -10, 9, -6, 4, 0], trigger: refusals) { content, x in
                 content.offset(x: reduceMotion ? 0 : x)
             } animation: { _ in .linear(duration: 0.06) }
             .accessibilityElement(children: .ignore)
@@ -383,33 +387,6 @@ private struct DoneStep: View {
         case .sent: "\(approval.request.origin) has your signature and accepted it."
         case .failed: "Your signature is good. You can also send it later from Activity."
         }
-    }
-}
-
-/// The result opens as a circle from the top edge, where the card just touched the phone.
-private struct Ignite: ViewModifier {
-    let scale: Double
-
-    func body(content: Content) -> some View {
-        content.mask {
-            GeometryReader { proxy in
-                let diameter = hypot(proxy.size.width, proxy.size.height) * 2.2
-                Circle()
-                    .frame(width: diameter, height: diameter)
-                    .scaleEffect(scale)
-                    .position(x: proxy.size.width / 2, y: 0)
-            }
-            .ignoresSafeArea()
-        }
-    }
-}
-
-private extension AnyTransition {
-    static var ignite: AnyTransition {
-        .asymmetric(
-            insertion: .modifier(active: Ignite(scale: 0.001), identity: Ignite(scale: 1)).animation(.easeInOut(duration: 0.65)),
-            removal: .opacity
-        )
     }
 }
 

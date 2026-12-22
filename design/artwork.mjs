@@ -63,13 +63,15 @@ export const layers = {
   // Onboarding.
   matchbook: p('M56 84 L160 64 L182 176 L78 198 Z', '#F7E9C3') + p('M56 84 L160 64 L166 96 L62 116 Z', '#F2503B') + p('M74 176 L178 155 L182 176 L78 198 Z', '#5B4A42') +
     line('M92 188 l66 -13', 3, '#A08D80') + `<g transform="translate(121 138) rotate(-11) scale(.62)">${flat(FLAME, '#FF7A3D')}${flat(EMBER, '#FFE27A')}</g>`,
-  match: `<g transform="translate(176 70) rotate(24)">${p('M-5 0 h10 v104 h-10 Z', '#E8C98A')}${p('M-9 -12 a9 12 0 0 1 18 0 v10 a9 10 0 0 1 -18 0 Z', '#B8321F')}</g>`,
-  flame: flame(188, 46, 0.86),
+  // The match head and the foot of the flame sit at the centre of the box, so the app can place them by offset.
+  match: `<g transform="translate(120 121)">${p('M-5 0 h10 v84 h-10 Z', '#E8C98A')}${p('M-9 -12 a9 12 0 0 1 18 0 v10 a9 10 0 0 1 -18 0 Z', '#B8321F')}</g>`,
+  flame: flame(120, 90, 0.86),
   phone: p('M70 26 q0 -16 16 -16 h68 q16 0 16 16 v188 q0 16 -16 16 h-68 q-16 0 -16 -16 Z', '#2B2B2E') + p('M79 30 q0 -11 11 -11 h60 q11 0 11 11 v180 q0 11 -11 11 h-60 q-11 0 -11 -11 Z', '#FFF6E3') +
     `<rect x="106" y="25" width="28" height="9" rx="4.5" fill="${INK}"/>` + p('M90 62 h60 v44 h-60 Z', '#FFD3E4') + line('M92 122 h56 M92 138 h38', 5, '#C9B79C') +
     p('M90 174 q0 -13 13 -13 h34 q13 0 13 13 t-13 13 h-34 q-13 0 -13 -13 Z', '#F2503B') + line('M112 174 l6 6 l11 -12', 4, '#FFFFFF'),
   waves: line('M18 92 q-14 28 0 56 M36 102 q-9 18 0 36', 6) + line('M222 92 q14 28 0 56 M204 102 q9 18 0 36', 6),
-  magnifier: `<g transform="translate(104 98)">${p('M34 44 l14 -14 l58 60 q6 8 -1 14 t-14 0 Z', '#F2503B')}${ell(0, 0, 58, 58, '#C9D2DC')}${ell(0, 0, 44, 44, '#E9F7FF')}${line('M-28 -8 a30 30 0 0 1 20 -22', 6, '#FFFFFF')}</g>`,
+  // The glass is empty: the app draws what you see through it. Its centre is the centre of the box.
+  lens: `<g transform="translate(120 120)">${p('M40 52 l12 -12 l50 52 q6 8 -1 13 t-13 0 Z', '#F2503B')}<circle r="60" fill="none" stroke="${INK}" stroke-width="16"/><circle r="60" fill="none" stroke="#C9D2DC" stroke-width="9"/>${line('M-48 -16 a51 51 0 0 1 14 -22', 4, '#FFFFFF')}</g>`,
 };
 
 export const svg = (body, viewBox = '-14 -14 268 268') =>

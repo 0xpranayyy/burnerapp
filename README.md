@@ -9,6 +9,8 @@ It opens an EIP-712 request, explains it in plain words, asks for your PIN and a
 
 _This is a layout study made in HTML from the app's measurements, not a screenshot of the app._
 
+`design/onboarding.html` is a touchable study of the onboarding: open it in a browser and strike the match. It uses the app's art, positions and timings, but browsers can't play the haptics.
+
 ## Status
 
 Not yet run on an iPhone or with a real Burner. Do both, with a card that holds no funds, before trusting it.
