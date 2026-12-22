@@ -26,7 +26,7 @@ Set these as build settings, or in Codemagic's `appstore_credentials` group. Nei
 | Name | What it turns on | Without it |
 | --- | --- | --- |
 | `WALLETCONNECT_PROJECT_ID` | Connecting to apps | The app says connections aren't available |
-| `BLOCKSCOUT_API_KEY` | History and collectibles on Ethereum, Base and Arbitrum | Only Optimism and the test networks have them |
+| `BLOCKSCOUT_API_KEY` | History and collectibles on Ethereum and Arbitrum, and on Base with a paid plan | Only Optimism and the test networks have them |
 
 ## Run it
 
