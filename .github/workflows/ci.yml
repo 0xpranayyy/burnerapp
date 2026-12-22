@@ -19,7 +19,7 @@ jobs:
       - run: npm run typecheck && npm test
         working-directory: signer
       - name: The committed bundles match their source
-        run: git diff --exit-code -- ios/Ember/Resources
+        run: git diff --exit-code -- ios/Matchhead/Resources
   server:
     runs-on: ubuntu-latest
     steps:
@@ -35,5 +35,5 @@ jobs:
       - name: Build and test in the iOS Simulator, with the simulated card
         working-directory: ios
         run: |
-          xcodebuild test -project Ember.xcodeproj -scheme Ember \
+          xcodebuild test -project Matchhead.xcodeproj -scheme Matchhead \
             -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO

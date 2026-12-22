@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 @main
-struct EmberApp: App {
+struct MatchheadApp: App {
     @State private var model: AppModel?
 
     init() {
@@ -26,7 +26,7 @@ struct EmberApp: App {
                     .onOpenURL { url in Task { await model.open(url.absoluteString) } }
             } else {
                 ContentUnavailableView(
-                    "Ember couldn't start", systemImage: "exclamationmark.triangle",
+                    "Matchhead couldn't start", systemImage: "exclamationmark.triangle",
                     description: Text("Delete the app and install it again.")
                 )
             }

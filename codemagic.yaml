@@ -18,7 +18,7 @@ workflows:
           set -o pipefail
           xcodebuild -version
           DEVICE=$(xcrun simctl list devices available | grep -Eo 'iPhone [^(]*\([0-9A-F-]{36}\)' | grep -Eo '[0-9A-F-]{36}' | tail -1)
-          xcodebuild test -project ios/Ember.xcodeproj -scheme Ember \
+          xcodebuild test -project ios/Matchhead.xcodeproj -scheme Matchhead \
             -destination "platform=iOS Simulator,id=$DEVICE" \
             -resultBundlePath test.xcresult CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log
     artifacts:
@@ -36,14 +36,14 @@ workflows:
       groups:
         - appstore_credentials
       vars:
-        BUNDLE_ID: com.0xpranayyy.ember
+        BUNDLE_ID: com.0xpranayyy.matchhead
     scripts:
       - name: Register the app ID with NFC tag reading
         script: |
           find_id() { app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --platform IOS --json | jq -r '.[0].id // empty'; }
           ID=$(find_id)
           if [ -z "$ID" ]; then
-            app-store-connect bundle-ids create "$BUNDLE_ID" --name Ember --platform IOS
+            app-store-connect bundle-ids create "$BUNDLE_ID" --name Matchhead --platform IOS
             ID=$(find_id)
           fi
           # Without this the profile lacks the NFC entitlement, and signing fails.
@@ -54,10 +54,10 @@ workflows:
           keychain initialize
           app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --platform IOS --strict-match-identifier --create
           keychain add-certificates
-          xcode-project use-profiles --project ios/Ember.xcodeproj
+          xcode-project use-profiles --project ios/Matchhead.xcodeproj
       - name: Build the signed app
         script: |
-          xcode-project build-ipa --project ios/Ember.xcodeproj --scheme Ember --config Release \
+          xcode-project build-ipa --project ios/Matchhead.xcodeproj --scheme Matchhead --config Release \
             --archive-xcargs "CURRENT_PROJECT_VERSION=$PROJECT_BUILD_NUMBER COMPILER_INDEX_STORE_ENABLE=NO"
       - name: Check that the pretend card was left out
         script: |

@@ -12,7 +12,7 @@ protocol CardLink: AnyObject, Sendable {
 ///
 /// Every touch of the JS context happens on `queue`; that's what makes this safe to share.
 final class SignerEngine: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "ember.signer", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "matchhead.signer", qos: .userInitiated)
     private let context: JSContext
     private var waiting: [Int: CheckedContinuation<Data, Error>] = [:]
     private var nextCall = 1

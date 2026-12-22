@@ -126,7 +126,7 @@ struct SignerError: Error, Equatable, Codable {
         case .timedOut:
             Notice("We didn't find a card", "Hold your Burner flat against the top of your iPhone and try again.")
         case .noNFC:
-            Notice("NFC isn't available", "Ember needs an iPhone that can read NFC cards.")
+            Notice("NFC isn't available", "Matchhead needs an iPhone that can read NFC cards.")
         case .badRequest:
             Notice("We can't open this request", message)
         case .badSignature:

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Ember
+@testable import Matchhead
 
 /// The real signer bundle, in real JavaScriptCore, against the simulated card.
 @Suite(.serialized)
@@ -57,10 +57,10 @@ struct SignerEngineTests {
 struct RequestLinkTests {
     @Test func acceptsOnlySecureLinks() throws {
         #expect(try RequestInbox.requestURL(in: "https://shop.example/requests/1")?.host() == "shop.example")
-        #expect(try RequestInbox.requestURL(in: "ember://sign?request=https%3A%2F%2Fshop.example%2Fr")?.host() == "shop.example")
+        #expect(try RequestInbox.requestURL(in: "matchhead://sign?request=https%3A%2F%2Fshop.example%2Fr")?.host() == "shop.example")
         #expect(try RequestInbox.requestURL(in: "{\"a\":1}") == nil)
-        for bad in ["http://shop.example/r", "ember://sign", "ember://other?request=https://a.example", "javascript:alert(1)",
-                    "https://bank.example@evil.example/r", "ember://sign?request=ember%3A%2F%2Fsign"] {
+        for bad in ["http://shop.example/r", "matchhead://sign", "matchhead://other?request=https://a.example", "javascript:alert(1)",
+                    "https://bank.example@evil.example/r", "matchhead://sign?request=matchhead%3A%2F%2Fsign"] {
             #expect(throws: SignerError.self) { try RequestInbox.requestURL(in: bad) }
         }
     }

@@ -39,7 +39,7 @@ private struct HomeTab: View {
                 .padding(.bottom, Metrics.section)
                 .animation(.spring(duration: 0.4, bounce: 0.2), value: model.notice)
             }
-            .navigationTitle("Ember")
+            .navigationTitle("Matchhead")
             .sheet(isPresented: $isScanning) {
                 ScannerView { text in
                     isScanning = false

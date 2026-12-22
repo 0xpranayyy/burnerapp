@@ -31,7 +31,7 @@ struct SigningRequest: Identifiable, Sendable {
 enum RequestInbox {
     private static let maxBytes = 128 * 1024
 
-    /// Accepts an `ember://sign?request=` link, a request URL, or typed data JSON.
+    /// Accepts an `matchhead://sign?request=` link, a request URL, or typed data JSON.
     static func open(_ text: String, using engine: SignerEngine) async throws -> SigningRequest {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let url = try requestURL(in: text) {
@@ -47,10 +47,10 @@ enum RequestInbox {
 
     static func requestURL(in text: String) throws -> URL? {
         guard !text.hasPrefix("{"), let url = URL(string: text), let scheme = url.scheme?.lowercased() else { return nil }
-        if scheme == "ember" {
+        if scheme == "matchhead" {
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
             guard url.host() == "sign", let inner = query?.first(where: { $0.name == "request" })?.value,
-                  let target = URL(string: inner), target.scheme?.lowercased() != "ember" else {
+                  let target = URL(string: inner), target.scheme?.lowercased() != "matchhead" else {
                 throw SignerError(.badRequest, "The link is missing its request.")
             }
             return try requestURL(in: target.absoluteString)

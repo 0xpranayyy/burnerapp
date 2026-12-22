@@ -59,7 +59,7 @@ final class NFCCardReader: CardReader {
 
 /// One presentation of the NFC sheet. Core NFC calls back on `queue`, which also guards the state.
 private final class NFCScan: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
-    private let queue = DispatchQueue(label: "ember.nfc", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "matchhead.nfc", qos: .userInitiated)
     private var session: NFCTagReaderSession?
     private var found: CheckedContinuation<CardLink, Error>?
 

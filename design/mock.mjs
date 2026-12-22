@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { icon, layers, svg } from './artwork.mjs';
 const { chromium } = createRequire('/')('playwright');
 
-const font = readFileSync(new URL('../ios/Ember/Resources/AlloVariable.ttf', import.meta.url)).toString('base64');
+const font = readFileSync(new URL('../ios/Matchhead/Resources/AlloVariable.ttf', import.meta.url)).toString('base64');
 export const palettes = {
   mandarin: ['#EE7A52', '#AB4019', '#FFDCCF'], galaxy: ['#DE93DA', '#86488A', '#F8D3F5'], jade: ['#57B26B', '#2F7341', '#B5FFC6'],
   acid: ['#C3DB5C', '#5E6A1C', '#DDF56A'], sapphire: ['#6EC3F2', '#2A5FA8', '#CFEAFF'], cherry: ['#FF87B7', '#A62B5E', '#FFD6E6'],
@@ -35,7 +35,7 @@ const pin = (small) => `<section class="${small ? 'small' : ''}" style="backgrou
 const warn = (t, d) => `<div class="callout"><i>▲</i><div><b>${t}</b><p>${d}</p></div></div>`;
 
 const screens = [
-  plain('Ember', `<div class="hero" style="background:${palettes.galaxy[0]}">${art(card, 196, palettes.galaxy[2])}<b>Weekend card</b><span>0xf39F…2266</span></div>
+  plain('Matchhead', `<div class="hero" style="background:${palettes.galaxy[0]}">${art(card, 196, palettes.galaxy[2])}<b>Weekend card</b><span>0xf39F…2266</span></div>
     <div class="actions"><button>Scan request</button><span class="paste">⧉</span></div><h3>Recent</h3>${rows([['allowance', 'Spend up to 25 USDC', 'shop.example.com', '2 min ago'], ['message', 'Sign a message', 'Practice request', '1 hr ago']])}`, 'Home'),
   plain('Activity', `<h4>Today</h4>${rows([['allowance', 'Spend up to 25 USDC', 'shop.example.com', '9:41'], ['message', 'Sign a message', 'Practice request', '8:05']])}<h4>Yesterday</h4>${rows([['transfer', 'Send 120 USD2', 'pay.example.com, not sent yet', '18:20'], ['allowance', 'Spend up to 1,250.50 USDC', 'Pasted request', '11:07'], ['message', 'Sign a message', 'guild.example.com', '10:52']])}`, 'Activity'),
   stage('galaxy', 280, card, `<div><small>Connected</small><h1>Weekend card</h1></div>${table([['Address', address], ['Key slot', '8'], ['Theme', 'Galaxy']])}<div><button>Share address</button><button class="quiet">Connect a different Burner</button></div>`, { extra: tabs('Card'), tint: palettes.galaxy[2] }),
@@ -68,7 +68,7 @@ await page.evaluate(() => document.fonts.ready);
 await page.locator('body').screenshot({ path: new URL('preview.png', import.meta.url).pathname });
 await page.setViewportSize({ width: 1024, height: 1024 });
 await page.setContent(`<body style="margin:0">${icon}`);
-const dir = new URL('../ios/Ember/Assets.xcassets/AppIcon.appiconset/', import.meta.url).pathname;
+const dir = new URL('../ios/Matchhead/Assets.xcassets/AppIcon.appiconset/', import.meta.url).pathname;
 mkdirSync(dir, { recursive: true });
 await page.screenshot({ path: `${dir}icon.png` });
 writeFileSync(`${dir}Contents.json`, JSON.stringify({ images: [{ filename: 'icon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }], info: { author: 'xcode', version: 1 } }, null, 2) + '\n');

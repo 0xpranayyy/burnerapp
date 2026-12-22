@@ -1,9 +1,9 @@
-# Ember
+# Matchhead
 
 A native iOS app for approving wallet requests with a [Burner](https://docs.burner.pro) card.
 It opens an EIP-712 request, explains it in plain words, asks for your PIN and a tap, then verifies the signature.
 
-"Ember" is a working name. It isn't affiliated with Burner or Arx.
+Matchhead isn't affiliated with Burner or Arx.
 
 ![Layout study for the main screens](design/preview.png)
 
@@ -25,8 +25,8 @@ Not yet run on an iPhone or with a real Burner. Do both, with a card that holds 
 
 You need Xcode 26, and for real taps an iPhone on iOS 26 and a paid Apple Developer membership (for the NFC entitlement).
 
-1. Open `ios/Ember.xcodeproj`.
-2. In the Ember target's Signing & Capabilities, choose your team. Change the bundle identifier if it's taken.
+1. Open `ios/Matchhead.xcodeproj`.
+2. In the Matchhead target's Signing & Capabilities, choose your team. Change the bundle identifier if it's taken.
 3. Run. In the Simulator, a pretend card answers instead of NFC. Its PIN is `123456`.
 4. Press ⌘U to run the Swift tests.
 
@@ -81,5 +81,5 @@ warning. Connecting to dapps through WalletConnect isn't built.
 
 ## Licences
 
-Allo by Josh Puckett is under the SIL Open Font License (`ios/Ember/Resources/Allo-OFL.txt`).
+Allo by Josh Puckett is under the SIL Open Font License (`ios/Matchhead/Resources/Allo-OFL.txt`).
 libBurner, libHaLo and viem are MIT.

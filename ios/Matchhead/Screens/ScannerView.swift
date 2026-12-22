@@ -14,7 +14,7 @@ struct ScannerView: View {
                 if !DataScannerViewController.isSupported {
                     explain("Scanning isn't available on this iPhone", "Copy the request instead, then paste it on the home screen.")
                 } else if isAllowed == false {
-                    explain("Ember can't use the camera", "Turn on camera access in Settings to scan requests.")
+                    explain("Matchhead can't use the camera", "Turn on camera access in Settings to scan requests.")
                 } else if isAllowed == true {
                     QRScanner(onFound: onFound).ignoresSafeArea()
                         .overlay(alignment: .bottom) {

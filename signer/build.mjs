@@ -1,7 +1,7 @@
 // Bundles the signer (and a debug-only simulated card) into plain scripts for JavaScriptCore.
 import { build } from 'esbuild';
 
-const out = new URL('../ios/Ember/Resources/', import.meta.url).pathname;
+const out = new URL('../ios/Matchhead/Resources/', import.meta.url).pathname;
 
 const common = {
   bundle: true,

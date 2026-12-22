@@ -82,7 +82,7 @@ export const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height
   <rect width="1024" height="1024" fill="url(#g)"/><g transform="translate(512 526) scale(7.4)">${p(FLAME, '#FF7A3D')}${flat(EMBER, '#FFE27A')}</g></svg>`;
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const root = new URL('../ios/Ember/Assets.xcassets/Art/', import.meta.url).pathname;
+  const root = new URL('../ios/Matchhead/Assets.xcassets/Art/', import.meta.url).pathname;
   mkdirSync(root, { recursive: true });
   writeFileSync(`${root}Contents.json`, JSON.stringify({ info: { author: 'xcode', version: 1 }, properties: { 'provides-namespace': true } }, null, 2) + '\n');
   for (const [name, body] of Object.entries(layers)) {

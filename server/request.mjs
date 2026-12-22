@@ -29,6 +29,6 @@ const res = await fetch(`${server}/requests`, {
 });
 const body = await res.json();
 if (!res.ok) throw new Error(body.error);
-const link = `ember://sign?request=${encodeURIComponent(body.url)}`;
+const link = `matchhead://sign?request=${encodeURIComponent(body.url)}`;
 qr.generate(link, { small: true });
 console.log(link);

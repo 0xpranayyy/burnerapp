@@ -3,12 +3,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { layers, svg } from './artwork.mjs';
 
-const font = readFileSync(new URL('../ios/Ember/Resources/AlloVariable.ttf', import.meta.url)).toString('base64');
+const font = readFileSync(new URL('../ios/Matchhead/Resources/AlloVariable.ttf', import.meta.url)).toString('base64');
 const art = (name) => `<div class="l ${name}">${svg(layers[name]).replace('fill="#000"', 'fill="var(--card)"')}</div>`;
 const lines = [['type: "Permit"', 'Let them spend'], ['value: 25000000', 'up to 25 USDC'], ['deadline: +3600', 'for one hour'], ['chainId: 8453', 'on Base']];
 const sheet = (i) => `<div class="sheet ${i ? 'plain' : ''}">${lines.map((l) => `<span>${l[i]}</span>`).join('')}</div>`;
 
-writeFileSync(new URL('onboarding.html', import.meta.url), `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ember onboarding study</title><style>
+writeFileSync(new URL('onboarding.html', import.meta.url), `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Matchhead onboarding study</title><style>
 @font-face{font-family:Allo;src:url(data:font/ttf;base64,${font});font-weight:100 900}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body{height:100%}body{font:400 17px/1.4 Allo;background:#160912;color:#fff;display:grid;place-items:center;user-select:none;-webkit-user-select:none}
 #app{position:relative;overflow:hidden;width:min(100vw,393px);height:min(100dvh,852px);display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),20px) 24px 34px;--spring:linear(0,.24 9%,.62 20%,.93 31%,1.07 42%,1.09 50%,1.04 64%,.99 80%,1)}
@@ -50,7 +50,7 @@ const unit=()=>$('.s'+step).clientWidth/268;
 const place=(hint=0)=>{const a=strike+hint,m=$('.s0');m.style.setProperty('--x',lit?206:66+114*a);m.style.setProperty('--y',lit?84:189-23*a)};
 const look=(x,y)=>{$('.s1').style.setProperty('--lx',x);$('.s1').style.setProperty('--ly',y)},rowY=(i)=>(i-1.5)*46;
 const sparks=(n)=>{const c=$('canvas'),k=c.getContext('2d');c.width=c.height=536;if(n<.04)return;k.lineCap='round';k.lineWidth=7;for(let i=0;i<7;i++){const r=(n*9+i*.37)%1,a=Math.PI*(.95+i*.13),q=14+r*26*n,f=q+5+7*(1-r);k.globalAlpha=1-r;k.strokeStyle=i%2?'#FF7A3D':'#FFD85C';k.beginPath();k.moveTo(268+Math.cos(a)*q*2,268+Math.sin(a)*q*2);k.lineTo(268+Math.cos(a)*f*2,268+Math.sin(a)*f*2);k.stroke()}};
-const copy=()=>step===0?(lit?['Your Burner is the match','Your keys stay on the card. Nothing gets signed until you tap it to your iPhone.']:['Strike to begin','Drag the match along the strip.']):step===1?['Read before you sign',"Requests arrive as code. Slide the lens: Ember puts them in plain words, and warns you when it can't."]:met?['Meet Weekend card',"It's connected at 0xf39F…2266. Ember wears its colour now."]:['Bring your Burner',"Hold it flat against the top of your iPhone. We'll read its name, colour and public address."];
+const copy=()=>step===0?(lit?['Your Burner is the match','Your keys stay on the card. Nothing gets signed until you tap it to your iPhone.']:['Strike to begin','Drag the match along the strip.']):step===1?['Read before you sign',"Requests arrive as code. Slide the lens: Matchhead puts them in plain words, and warns you when it can't."]:met?['Meet Weekend card',"It's connected at 0xf39F…2266. Matchhead wears its colour now."]:['Bring your Burner',"Hold it flat against the top of your iPhone. We'll read its name, colour and public address."];
 const draw=(d=1)=>{app.classList.toggle('is-lit',lit);app.classList.toggle('met',met);[0,1,2].forEach(i=>{$('.s'+i).classList.toggle('before',i>step);$('.s'+i).classList.toggle('after',i<step);$('#lit').children[i].className=i===step?'on':''});
  app.style.setProperty('--d',d);app.style.setProperty('--b',(met?112:112*(step+(lit?1:0))/4)+'px');$('.fuse b').style.opacity=lit?1:0;app.style.setProperty('--card',met?P.galaxy[2]:'#FFD85C');
  const [t,x]=copy();if(t!==shown){shown=t;const w=$('.words');for(const o of[...w.children]){o.className='out';setTimeout(()=>o.remove(),200)}const n=document.createElement('div');n.className='in';n.innerHTML='<h1></h1><p></p>';n.children[0].textContent=t.replace(/ (?=[^ ]*$)/,'\\u00a0');n.children[1].textContent=x;w.append(n);n.getBoundingClientRect();n.className=''}

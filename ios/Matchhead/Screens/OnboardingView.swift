@@ -113,10 +113,10 @@ struct OnboardingView: View {
         case .strike:
             ("Your Burner is the match", "Your keys stay on the card. Nothing gets signed until you tap it to your iPhone.")
         case .read:
-            ("Read before you sign", "Requests arrive as code. Slide the lens: Ember puts them in plain words, and warns you when it can't.")
+            ("Read before you sign", "Requests arrive as code. Slide the lens: Matchhead puts them in plain words, and warns you when it can't.")
         case .connect:
             if isConnected, let wallet = model.wallet {
-                ("Meet \(wallet.displayName)", "It's connected at \(wallet.address.shortAddress). Ember wears its colour now.")
+                ("Meet \(wallet.displayName)", "It's connected at \(wallet.address.shortAddress). Matchhead wears its colour now.")
             } else {
                 ("Bring your Burner", "Hold it flat against the top of your iPhone. We'll read its name, colour and public address.")
             }

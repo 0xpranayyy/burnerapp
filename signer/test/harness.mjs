@@ -4,7 +4,7 @@ import { randomBytes, pbkdf2Sync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const load = (name) => readFileSync(new URL(`../../ios/Ember/Resources/${name}`, import.meta.url), 'utf8');
+const load = (name) => readFileSync(new URL(`../../ios/Matchhead/Resources/${name}`, import.meta.url), 'utf8');
 const [signerJS, simJS] = [new vm.Script(load('signer.js')), new vm.Script(load('simcard.js'))];
 
 export const pinDigest = (pin) => pbkdf2Sync(pin, 'HaLoChipSalt', 5000, 16, 'sha512').toString('hex');

@@ -5,7 +5,7 @@ import JavaScriptCore
 /// A pretend Burner (PIN 123456) so the whole flow runs in the iOS Simulator and in tests.
 /// Release builds contain neither this file's code nor `simcard.js`.
 final class SimulatedCard: CardLink, @unchecked Sendable {
-    private let queue = DispatchQueue(label: "ember.simcard")
+    private let queue = DispatchQueue(label: "matchhead.simcard")
     private let context = JSContext()!
 
     init(bundle: Bundle = .main) throws {
