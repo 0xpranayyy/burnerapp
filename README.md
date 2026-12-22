@@ -22,7 +22,7 @@ Read it in plain words, enter your PIN, tap your card. The key never leaves the 
 - **Balances, activity and collectibles** on Ethereum, Base, Optimism and Arbitrum, with likely spam hidden.
 - **Send** in dollars or tokens, to an address, an ENS name, a contact or another of your wallets.
 - **Use apps** through WalletConnect or the built-in browser.
-- **Several wallets.** Add more than one card, or follow an address without having its card.
+- **Several wallets.** Keep all your cards and swipe between them, or follow an address without having its card.
 - **Eight painted themes** that move: blossom, meadow, koi, grove, foxglove, tulip, moonflower and wisteria.
 
 ## Run it

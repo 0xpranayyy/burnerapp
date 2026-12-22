@@ -8,6 +8,10 @@ struct WalletView: View {
     /// Tokens opened up to show each network.
     @State private var opened: Set<String> = []
     @ScaledMetric(relativeTo: .largeTitle) private var balanceSize = 54.0
+    /// How far the wallet follows a sideways swipe. Resets itself if the swipe is interrupted.
+    @GestureState(resetTransaction: Transaction(animation: .spring(duration: 0.4, bounce: 0.25))) private var pull: CGFloat = 0
+    @State private var slide: CGFloat = 0
+    @State private var lastSwipe = Date.distantPast
 
     private let sceneHeight: CGFloat = 470
     private var theme: Theme { model.theme }
@@ -87,12 +91,66 @@ struct WalletView: View {
                 }
             }
             .clipped(antialiased: false)
+            .contentShape(.rect)
+            .simultaneousGesture(swipe, including: wallets.count > 1 ? .all : .subviews)
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: model.wallet?.key)
+    }
+
+    // MARK: Switching
+
+    private var wallets: [Wallet] { model.vault.wallets }
+    private var position: Int { wallets.firstIndex { $0.key == model.wallet?.key } ?? 0 }
+
+    /// Swipe the picture sideways for the next wallet.
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 20)
+            .updating($pull) { drag, pull, _ in
+                guard Self.isSideways(drag) else { return }
+                let isEnd = drag.translation.width > 0 ? position == 0 : position == wallets.count - 1
+                pull = drag.translation.width * (isEnd ? 0.2 : 0.7)
+            }
+            .onChanged { if Self.isSideways($0) { lastSwipe = .now } }
+            .onEnded { drag in
+                guard Self.isSideways(drag) else { return }
+                lastSwipe = .now
+                if abs(drag.predictedEndTranslation.width) > 110 { move(drag.translation.width < 0 ? 1 : -1) }
+            }
+    }
+
+    private static func isSideways(_ drag: DragGesture.Value) -> Bool {
+        abs(drag.translation.width) > abs(drag.translation.height) * 1.5
+    }
+
+    private func move(_ step: Int) {
+        guard wallets.indices.contains(position + step) else { return }
+        slide = CGFloat(step) * 160 // the next one arrives from the side it was waiting on
+        model.select(wallets[position + step])
+        withAnimation(.spring(duration: 0.45, bounce: 0.22)) { slide = 0 }
+    }
+
+    /// Lifting a finger after a swipe shouldn't also press what's under it.
+    private func press(_ action: () -> Void) {
+        if Date.now.timeIntervalSince(lastSwipe) > 0.3 { action() }
+    }
+
+    private var dots: some View {
+        HStack(spacing: 7) {
+            ForEach(Array(wallets.enumerated()), id: \.element.key) { index, _ in
+                Capsule().fill(theme.inkColor.opacity(index == position ? 0.9 : 0.3)).frame(width: index == position ? 20 : 7, height: 7)
+            }
+        }
+        .animation(.spring(duration: 0.4, bounce: 0.3), value: position)
+        .padding(.top, 6)
+        .accessibilityElement()
+        .accessibilityLabel("Wallet")
+        .accessibilityValue("\(position + 1) of \(wallets.count)")
+        .accessibilityAdjustableAction { move($0 == .increment ? 1 : -1) }
     }
 
     @ViewBuilder private var summary: some View {
         VStack(spacing: 6) {
             if let wallet = model.wallet {
-                Button { model.sheet = .wallets } label: {
+                Button { press { model.sheet = .wallets } } label: {
                     HStack(spacing: 7) {
                         if wallet.isWatched { Image(systemName: "eye.fill").font(.system(size: 13, weight: .semibold)).accessibilityLabel("Following") }
                         Text(wallet.displayName).font(.allo(.body, .semibold)).lineLimit(1)
@@ -105,7 +163,14 @@ struct WalletView: View {
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityHint("Shows all your wallets")
-                Button { model.set(\.hidesBalance, !model.settings.hidesBalance) } label: {
+                .contextMenu {
+                    ForEach(wallets, id: \.key) { other in
+                        Button(other.displayName, systemImage: other.key == wallet.key ? "checkmark" : other.isWatched ? "eye" : "creditcard") { model.select(other) }
+                    }
+                    Divider()
+                    Button("Add another card", systemImage: "plus") { Task { await model.connect() } }
+                }
+                Button { press { model.set(\.hidesBalance, !model.settings.hidesBalance) } } label: {
                     Text(balance)
                         .redacted(reason: isWaiting ? .placeholder : [])
                         .font(.custom(Allo.name(.bold, display: true), size: min(balanceSize, 76)))
@@ -122,6 +187,7 @@ struct WalletView: View {
                 .accessibilityLabel(model.settings.hidesBalance ? "Balance hidden" : isWaiting ? "Balance not loaded yet" : "Balance \(Figures.money(total))")
                 .accessibilityHint("Shows or hides your balance")
                 status
+                if wallets.count > 1 { dots }
             } else {
                 Text("Bring your Burner").heading(.alloHero)
                 Text("Hold it to the top of your iPhone to open its wallet.").prose()
@@ -130,6 +196,8 @@ struct WalletView: View {
         .multilineTextAlignment(.center)
         .foregroundStyle(theme.inkColor)
         .padding(.horizontal, Metrics.stage)
+        .offset(x: pull + slide)
+        .opacity(1 - min(0.6, abs(pull + slide) / 260))
     }
 
     private var isWaiting: Bool { model.holdings.portfolio == nil && !model.settings.hidesBalance }

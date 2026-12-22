@@ -20,7 +20,7 @@ enum ScreenshotTour {
             vault.wallet = card
             vault.wallets = [card]
             // Real public addresses, so every figure is a live one.
-            if environment["TOUR_SHEET"] == "wallets" {
+            if environment["TOUR_SHEET"] == "wallets" || environment["TOUR_WALLETS"] != nil {
                 let more = [
                     Wallet(address: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", keyNumber: 8, publicKey: "", name: "Sorrel", theme: "cherry"),
                     Wallet.watching("0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", name: nil),
