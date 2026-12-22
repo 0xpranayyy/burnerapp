@@ -609,7 +609,7 @@ struct PagePanel: View {
 
     private var actions: some View {
         let isFavourite = model.isFavourite(browser.host)
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 10)], spacing: 10) {
             action(isFavourite ? "Starred" : "Star", isFavourite ? "star.fill" : "star") {
                 if let page = browser.current, let url = page.url { model.toggleFavourite(SavedPage(url: url, title: page.title)) }
                 Haptics.shared.press()
@@ -642,7 +642,7 @@ struct PagePanel: View {
     private func face(_ label: String, _ symbol: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).frame(height: 24).contentTransition(.symbolEffect(.replace))
-            Text(label).font(.allo(.footnote, .semibold)).lineLimit(1)
+            Text(label).font(.allo(.footnote, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(Color.primary)
         .frame(maxWidth: .infinity, minHeight: 76)

@@ -61,6 +61,7 @@ struct WalletView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Themes", systemImage: "paintpalette") { model.sheet = .themes }
+                        .tint(isOnScene ? .black : .white)
                 }
             }
             // Ink on the bright part, white once the page has scrolled over it.

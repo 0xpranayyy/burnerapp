@@ -298,6 +298,7 @@ private struct LockChoice: View {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).contentTransition(.symbolEffect(.replace))
             }
             .padding(.horizontal, Metrics.block)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 64)
             .contentShape(.rect(cornerRadius: Metrics.panelRadius))
             .background(.white.opacity(isOn ? 0.26 : 0.14), in: .rect(cornerRadius: Metrics.panelRadius))
