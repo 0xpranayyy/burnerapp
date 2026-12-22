@@ -66,5 +66,6 @@ what it needs. Put `[skip ci]` in a commit message to push without a build.
 
 ## The website
 
-`node design/site/build.mjs` writes it into `docs/`, from the same art and colours as the app. [matchhead.vercel.app](https://matchhead.vercel.app)
+`node design/site/build.mjs` writes it into `docs/`, from the same art and colours as the app. The themes run on `design/themes/scene.js`,
+so preview the folder through a local server, not by opening the file. [matchhead.vercel.app](https://matchhead.vercel.app)
 serves that folder, with the settings in `vercel.json`.
