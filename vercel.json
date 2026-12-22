@@ -24,7 +24,7 @@
       ]
     },
     {
-      "source": "/(allo.woff2|(?:img|art)/.*)",
+      "source": "/(allo.woff2|mark.webp|favicon.png|(?:img|art)/.*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -35,15 +35,17 @@ const centre = (t) => { const row = t.parentElement; if (row.scrollWidth > row.c
 const arrows = (list) => list.forEach((t, i) => t.addEventListener('keydown', (e) => { const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!by) return; e.preventDefault(); const n = list[(i + by + list.length) % list.length]; n.focus({ preventScroll: true }); n.click(); }));
 const tabs = $$('#tabs button'), thumb = $('#tabs .thumb'); let tab = tabs[0];
 const slide = () => { thumb.style.width = `${tab.offsetWidth}px`; thumb.style.transform = `translateX(${tab.offsetLeft}px)`; };
+const washes = ['#ffd3e0', '#cfe6ff', '#e3f0a8', '#e2d8ff', '#ffdcc2', '#ffe9a6'];
 function visit(next) {
-  tab = next; tabs.forEach((t) => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $(`#panel-${t.dataset.shot}`).hidden = !on; }); slide();
+  tab = next; $('#tour').style.setProperty('--wash', washes[tabs.indexOf(tab)]); tabs.forEach((t) => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $(`#panel-${t.dataset.shot}`).hidden = !on; }); slide();
   show($('#tourscreen'), tab.dataset.shot, `Matchhead's ${tab.textContent.toLowerCase()} screen`);
 }
 tabs.forEach((t) => { t.onclick = () => { visit(t); centre(t); }; }); arrows(tabs); visit(tab); addEventListener('resize', slide); document.fonts.ready.then(slide);
 
 // The themes: the same art and the same sums as the app. Each one's pictures load when it's first needed.
 const images = {}, loads = {};
-const load = (t) => loads[t.id] ??= Promise.all([...t.parts.map((p) => p.sprite), 'paper'].map(async (name) => { if (images[name]) return; const i = new Image(); i.src = `art/${name}.webp`; await i.decode(); images[name] = i; }));
+const fetchArt = (names) => Promise.all(names.map((name) => loads[name] ??= (async () => { const i = new Image(); i.src = `art/${name}.webp`; await i.decode(); images[name] = i; })()));
+const load = (t) => fetchArt([...t.parts.map((p) => p.sprite), 'paper']);
 /** Keeps a canvas painted while it's on screen, or paints it once for people who'd rather nothing moved. */
 function stage(canvas, paint) {
   let isNear = false;
@@ -82,30 +84,69 @@ const den = $('#den'), fox = themes.find((t) => t.id === 'foxglove'); let isHome
 const paintDen = stage(den, (ctx, w, h, t) => { if (!isHome) return; const unit = Math.min(w / 400, h / 372); drawParts(ctx, fox, images, unit, (w - 400 * unit) / 2, h - 372 * unit, t); });
 once(den, () => load(fox).then(() => { isHome = true; paintDen(); }));
 
-// The footer is a matchbox at night. Strike the match and the owl wakes, the letters warm up and the butterflies come to look.
-const night = $('#night'), stick = $('#strike'), strip = $('#strip'), owlTheme = themes.find((t) => t.id === 'moonflower');
-const owl = { parts: [3, 4, 5, 6, 7].map((i) => owlTheme.parts[i]) }, asleep = { parts: owl.parts.filter((_, i) => i !== 2).map((p, i) => (i ? { ...p, moves: [] } : p)) }, wings = [8, 9].map((i) => owlTheme.parts[i]);
-const stars = Array.from({ length: 44 }, (_, i) => [(i * 0.618) % 1, ((i * 0.377) % 1) * 0.66, 0.8 + (i % 4) * 0.4, i]);
-let isNight = false, warmth = 0, before = 0, sparks = [], glide = 0, hold = null;
-const isLit = () => night.classList.contains('lit');
+// The footer is a matchbox at night. Strike the match and the garden blooms, the owl wakes and the butterflies come to look.
+const night = $('#night'), stick = $('#strike'), strip = $('#strip'), word = $('.name', night), from = (id, ...list) => { const t = themes.find((x) => x.id === id); return list.map((i) => t.parts[i]); };
+const owl = { parts: from('moonflower', 3, 4, 5, 6, 7) }, asleep = { parts: owl.parts.filter((_, i) => i !== 2).map((p, i) => (i ? { ...p, moves: [] } : p)) }, wings = from('moonflower', 8, 9);
+const [violet, rose, white] = from('foxglove', 1, 2, 3), [poppies] = from('meadow', 1), [bee] = from('meadow', 4), [tulips, pair] = from('tulip', 1, 2), [deer] = from('grove', 3), rabbit = from('tulip', 4, 5, 6, 7);
+// What grows where: picture, place along the word (0 to 1), height in letter sizes, lean, and whether it stands behind the letters.
+const plants = [[violet, -0.045, 1.02, -4, 1], [white, 0.232, 0.98, 3, 1], [rose, 0.545, 1.05, -2, 1], [violet, 0.965, 1.1, 4, 1], [tulips, 0.4, 0.86, 0, 1],
+  [poppies, 0.045, 0.42, -3], [pair, 0.205, 0.34, 0], [poppies, 0.37, 0.36, 4], [tulips, 0.545, 0.44, 0], [pair, 0.735, 0.32, 3], [poppies, 0.9, 0.44, 0], [rose, 1.035, 0.7, 5], [white, -0.08, 0.56, -6], [tulips, 1.12, 0.5, 4], [poppies, -0.17, 0.5, 0]];
+const stars = Array.from({ length: 70 }, (_, i) => [(i * 0.618) % 1, (i * 0.377) % 1, 0.8 + (i % 4) * 0.4, i]), flies = Array.from({ length: 16 }, (_, i) => i);
+let isNight = false, warmth = 0, bloom = 0, before = 0, sparks = [], glide = 0, hold = null, ground = null, surveyed = 0;
+const isLit = () => night.classList.contains('lit'), blend = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k))})`;
 /** Where the flame is, or would be. */
 const flameAt = () => { const f = night.getBoundingClientRect(), s = stick.getBoundingClientRect(), r = $('.flame', stick).getBoundingClientRect(); return isLit() && r.width > 2 ? [r.left + r.width / 2 - f.left, r.top + r.height / 2 - f.top] : [s.left + s.width * 0.8 - f.left, s.top + s.height * 0.76 - f.top]; };
-const paintNight = stage($('canvas', night), (ctx, w, h, t) => {
+/** Where the letters stand, and the parts of the sky with words in, which the stars keep clear of. */
+function survey() {
+  const f = night.getBoundingClientRect(), n = word.getBoundingClientRect(), e = $('span', word).getBoundingClientRect(), size = parseFloat(getComputedStyle(word).fontSize);
+  ground = { x: n.left - f.left, w: Math.min(n.width, size * 4.55), y: n.top - f.top + size * 0.83, size, perch: e.left - f.left + e.width / 2, words: $$('a, h3, .motto > *', night).map((el) => { const r = el.getBoundingClientRect(); return [r.left - f.left - 12, r.top - f.top - 6, r.right - f.left + 12, r.bottom - f.top + 6]; }) };
+}
+const hill = (ctx, w, h, y, rise, phase, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.moveTo(0, h); for (let i = 0; i <= 24; i++) ctx.lineTo((i / 24) * w, y - rise * Math.sin((i / 24) * 5.2 + phase)); ctx.lineTo(w, h); ctx.fill(); };
+function grow(ctx, isBehind, t) {
+  const { x, w, y, size } = ground;
+  plants.forEach(([p, at, tall, lean, behind], i) => {
+    if (!!behind !== isBehind) return;
+    const late = Math.max(0, Math.min(1, bloom * 1.9 - ((i * 0.37) % 0.9))), k = 0.42 + 0.58 * (1 - (1 - late) ** 3 * Math.cos(late * 7)), high = tall * size * k;
+    ctx.save(); ctx.translate(x + at * w, y + size * (behind ? 0.03 : 0.1)); ctx.rotate(((lean + Math.sin(t * 0.9 + i * 1.7) * 1.6) * Math.PI) / 180); ctx.drawImage(images[p.sprite], (-high * p.w) / p.h / 2, -high, (high * p.w) / p.h, high); ctx.restore();
+  });
+}
+/** Turns whatever is on the canvas to night, less so near the flame. */
+const shade = (ctx, w, h) => { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = `rgb(27 31 92 / ${0.66 * (1 - warmth)})`; ctx.fillRect(0, 0, w, h); };
+const paintFar = stage($('.far', night), (ctx, w, h, t) => {
+  if (!isNight || !ground) return;
+  const { x, w: wide, y, size, perch } = ground, d = size * 0.62;
+  ctx.save(); ctx.translate(x + wide * 0.135, y - size * 0.64); const tall = size * 0.6; ctx.drawImage(images[deer.sprite], (-tall * deer.w) / deer.h / 2, -tall * 0.92, (tall * deer.w) / deer.h, tall); ctx.restore();
+  grow(ctx, true, t); shade(ctx, w, h);
+  ctx.globalCompositeOperation = 'destination-over';
+  hill(ctx, w, h, y - size * 0.34, size * 0.1, 2.4, blend([38, 45, 122], [70, 92, 128], warmth)); hill(ctx, w, h, y - size * 0.62, size * 0.14, 0.2, blend([33, 39, 110], [84, 74, 124], warmth));
+  for (const [r, a] of [[1, 1], [1.28, 0.26], [1.62, 0.14]]) { ctx.globalAlpha = a; ctx.fillStyle = blend([82, 92, 196], [128, 104, 168], warmth); ctx.beginPath(); ctx.arc(perch, y - size * 1.12, d * r, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#fff';
+  for (const [sx, sy, r, n] of stars) { const px = sx * w, py = 90 + sy * (y - size * 0.8 - 90); if (ground.words.some(([a, b, c, e]) => px > a && px < c && py > b && py < e)) continue; ctx.globalAlpha = (0.45 + 0.35 * Math.sin(t * 1.3 + n * 2)) * (1 - warmth * 0.6); ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+});
+const paintNear = stage($('.near', night), (ctx, w, h, t) => {
   if (!isNight) return;
-  const dt = Math.max(0, Math.min(0.05, t - before)); before = t;
-  warmth = calm.matches ? +isLit() : warmth + (isLit() - warmth) * Math.min(1, dt * 3);
-  const [fx, fy] = flameAt(), f = night.getBoundingClientRect(); night.style.setProperty('--fx', `${fx.toFixed(1)}px`); night.style.setProperty('--fy', `${fy.toFixed(1)}px`);
-  ctx.fillStyle = '#fff'; for (const [x, y, r, n] of stars) { ctx.globalAlpha = (0.35 + 0.3 * Math.sin(t * 1.3 + n * 2)) * (1 - warmth * 0.75); ctx.beginPath(); ctx.arc(x * w, 84 + y * (h - 84), r, 0, 7); ctx.fill(); }
-  ctx.globalAlpha = 1;
+  if (!ground || t - surveyed > 0.4 || t < surveyed) { survey(); surveyed = t; }
+  const dt = Math.max(0, Math.min(0.05, t - before)), { x: left, w: wide, y, size, perch } = ground; before = t;
+  warmth = calm.matches ? +isLit() : warmth + (isLit() - warmth) * Math.min(1, dt * 3); bloom = calm.matches ? +isLit() : Math.max(0, Math.min(1, bloom + (isLit() ? dt : -dt * 1.4) / 1.5));
+  const [fx, fy] = flameAt(); night.style.setProperty('--fx', `${fx.toFixed(1)}px`); night.style.setProperty('--fy', `${fy.toFixed(1)}px`);
+  // The rabbit comes out from behind the hill once there's light.
+  const ru = size / 330, up = 1 - (1 - bloom) ** 3;
+  ctx.save(); ctx.translate(left + wide * 0.655 - 292 * ru, y + size * 0.12 - 338 * ru + (1 - up) * 205 * ru); ctx.beginPath(); ctx.rect(200 * ru, 100 * ru, 180 * ru, 240 * ru); ctx.clip(); drawParts(ctx, { parts: rabbit }, images, ru, 0, 0, t); ctx.restore();
+  grow(ctx, false, t); shade(ctx, w, h); ctx.globalCompositeOperation = 'source-over';
+  hill(ctx, w, h, y + size * 0.09, size * 0.02, 1.2, blend([26, 32, 88], [30, 74, 70], warmth));
   // The owl sits on the "ea", between the two tall letters.
-  const perch = $('.name span').getBoundingClientRect(), unit = parseFloat(getComputedStyle($('.name')).fontSize) / 215, ox = perch.left - f.left + perch.width / 2 - 182 * unit, oy = perch.top - f.top + perch.height * 0.365 - 294 * unit, isAwake = warmth > 0.35;
+  const unit = size / 215, ox = perch - 182 * unit, oy = y - size * 0.525 - 294 * unit, isAwake = warmth > 0.35;
   drawParts(ctx, isAwake ? owl : asleep, images, unit, ox, oy, t);
   if (!isAwake) { ctx.save(); ctx.translate(ox, oy); ctx.scale(unit, unit); ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#16110f'; for (const x of [158, 205]) { ctx.fillStyle = '#a87249'; ctx.beginPath(); ctx.arc(x, 144, 19, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x, 138, 14, 0.35, Math.PI - 0.35); ctx.stroke(); } ctx.restore(); }
+  // Fireflies in the dark, and a bee once it's light.
+  for (const i of flies) { const px = ((i * 0.618 + Math.sin(t * 0.13 + i) * 0.03) % 1) * w, py = y - size * (0.05 + ((i * 0.37) % 0.75)) + Math.sin(t * 0.8 + i * 2) * 10, a = Math.max(0, Math.sin(t * 1.1 + i * 1.9)) * (1 - warmth * 0.5); ctx.fillStyle = '#ffe08a'; ctx.globalAlpha = a * 0.2; ctx.beginPath(); ctx.arc(px, py, 8, 0, 7); ctx.fill(); ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(px, py, 2.2, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = up; ctx.save(); ctx.translate(left + wide * (0.44 + Math.sin(t * 0.5) * 0.05), y - size * 0.98 + Math.sin(t * 1.7) * 10); const b = Math.max(24, size * 0.2); ctx.drawImage(images[bee.sprite], -b / 2, -b / 2, b, (b * bee.h) / bee.w); ctx.restore(); ctx.globalAlpha = 1;
   // In the dark the butterflies drift. Lit, they circle the flame.
   wings.forEach((p, i) => {
-    const a = t * (0.9 + i * 0.35) * (i ? -1 : 1) + i * 2, hx = w * (i ? 0.52 : 0.36) + Math.sin(t * 0.5 + i) * 50, hy = perch.top - f.top - (i ? 34 : 12) + Math.cos(t * 0.7 + i) * 18, k = Math.min(1, 0.55 + w / 2600);
-    const x = hx + (fx + Math.cos(a) * (96 + i * 26) - hx) * warmth, y = hy + (Math.max(20, fy) + 22 + Math.sin(a) * 16 - hy) * warmth;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2 + i) * 0.25); ctx.scale(0.55 + 0.45 * Math.abs(Math.cos(t * 7 + i)), 1); ctx.drawImage(images[p.sprite], (-p.w / 2) * k, (-p.h / 2) * k, p.w * k, p.h * k); ctx.restore();
+    const a = t * (0.9 + i * 0.35) * (i ? -1 : 1) + i * 2, hx = w * (i ? 0.52 : 0.36) + Math.sin(t * 0.5 + i) * 50, hy = y - size * 1.05 - i * 22 + Math.cos(t * 0.7 + i) * 18, k = Math.min(1, 0.55 + w / 2600);
+    const x = hx + (fx + Math.cos(a) * (96 + i * 26) - hx) * warmth, py = hy + (Math.max(20, fy) + 22 + Math.sin(a) * 16 - hy) * warmth;
+    ctx.save(); ctx.translate(x, py); ctx.rotate(Math.sin(t * 2 + i) * 0.25); ctx.scale(0.55 + 0.45 * Math.abs(Math.cos(t * 7 + i)), 1); ctx.drawImage(images[p.sprite], (-p.w / 2) * k, (-p.h / 2) * k, p.w * k, p.h * k); ctx.restore();
   });
   sparks = sparks.filter((s) => (s.age += dt) < s.life);
   ctx.lineWidth = 2.4; ctx.lineCap = 'round';
@@ -119,6 +160,7 @@ function light(on) {
   night.classList.toggle('lit', on); stick.setAttribute('aria-pressed', on);
   $('#mood').textContent = on ? 'Much better. Tap the match to blow it out.' : "It's dark in here. Strike the match."; paintNight();
 }
+function paintNight() { paintNear(); paintFar(); }
 stick.onpointerdown = (e) => { hold = { x: e.clientX, from: glide, path: 0, last: e.clientX }; stick.dataset.drag = ''; stick.setPointerCapture(e.pointerId); };
 stick.onpointermove = (e) => {
   if (!hold) return; hold.path += Math.abs(e.clientX - hold.last); hold.last = e.clientX; if (hold.path < 6) return;
@@ -127,8 +169,8 @@ stick.onpointermove = (e) => {
 };
 stick.onpointerup = stick.onpointercancel = () => { hold = null; stick.classList.remove('held'); };
 stick.onclick = (e) => { if (e.detail && stick.dataset.drag) return; if (isLit()) return light(false); slideTo(glide > reach() / 2 ? 0 : reach() * 0.42); setTimeout(() => light(true), calm.matches ? 0 : 260); };
-addEventListener('resize', () => slideTo(glide));
-once(night, () => load(owlTheme).then(() => { isNight = true; paintNight(); }));
+addEventListener('resize', () => { slideTo(glide); surveyed = -1; });
+once(night, () => fetchArt([...owl.parts, ...wings, violet, rose, white, poppies, bee, tulips, pair, deer, ...rabbit].map((p) => p.sprite)).then(() => { isNight = true; paintNight(); }));
 
 // The approval: read, PIN, tap.
 const card = $('#tapcard'), hint = $('#hint'), won = $('.won'), dots = $('#dots'), order = ['read', 'pin', 'tap', 'done'];
