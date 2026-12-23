@@ -29,7 +29,8 @@ final class SwipeTests: XCTestCase {
     }
 
     private var notes: String { "SWIPE TRACE\n\((try? String(contentsOfFile: trace, encoding: .utf8)) ?? "nothing written\n")SWIPE TRACE END" }
-    private var balance: XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Balance $")).firstMatch }
+    /// A loaded one, which can be as small as "<$0.01".
+    private var balance: XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Balance ", "$")).firstMatch }
 
     /// Only the wallet that's really chosen can be found: the others are hidden from accessibility.
     private func wallet(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch }
