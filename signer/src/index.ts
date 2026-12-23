@@ -13,7 +13,10 @@ import { TOKENS_BY_CHAIN, WRAPPED } from './registry';
 import { buildReview, type Context } from './review';
 import { read, simulate } from './simulate';
 import { parseSubject, type Format } from './subject';
-import { visibleText } from './typed-data';
+import { cut, visibleText } from './typed-data';
+
+/** Half an emoji is allowed in a JavaScript string but not in Swift's JSON, where it would lose the whole reply. */
+const wellFormed = (json: string) => json.replace(/\\(?:u(d[89a-f][0-9a-f]{2})|[^])/g, (all, half) => (half ? '\ufffd' : all));
 
 const hexToBytes = (hex: string) => (hex.match(/../g) ?? []).map((b) => parseInt(b, 16));
 const bytesToHex = (bytes: ArrayLike<number>) =>
@@ -41,7 +44,7 @@ const methods: Record<string, (args: any) => unknown> = {
     }
     const wrapped = typeof raw?.typedData === 'object' && raw.typedData !== null;
     return {
-      label: wrapped && typeof raw.label === 'string' ? visibleText(raw.label).slice(0, 80) : null,
+      label: wrapped && typeof raw.label === 'string' ? cut(visibleText(raw.label), 80) : null,
       status: wrapped && typeof raw.status === 'string' ? raw.status : null,
       json: JSON.stringify(wrapped ? raw.typedData : raw),
     };
@@ -89,7 +92,7 @@ const methods: Record<string, (args: any) => unknown> = {
 
 (globalThis as any).Signer = {
   call(callId: number, method: string, argsJSON: string) {
-    const finish = (body: object) => globalThis.__native.complete(callId, JSON.stringify(body));
+    const finish = (body: object) => globalThis.__native.complete(callId, wellFormed(JSON.stringify(body)));
     (async () => methods[method]!(JSON.parse(argsJSON)))().then(
       (value) => finish({ value }),
       (err) => finish({ error: toFailure(err) }),

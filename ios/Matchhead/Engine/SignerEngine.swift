@@ -239,7 +239,14 @@ final class SignerEngine: @unchecked Sendable {
                 }
             }
         }
-        let decoded = try JSONDecoder().decode(Reply<T>.self, from: reply)
+        let decoded: Reply<T>
+        do { decoded = try JSONDecoder().decode(Reply<T>.self, from: reply) } catch {
+            #if DEBUG && targetEnvironment(simulator)
+            await ScreenshotTour.trace("unreadable \(method): \(error)")
+            #endif
+            // Not the network's fault, so don't blame it.
+            throw SignerError(.unexpected, "The reply couldn't be read.")
+        }
         if let error = decoded.error { throw error }
         guard let value = decoded.value else { throw SignerError(.unexpected, "The signer sent an empty reply.") }
         return value

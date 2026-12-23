@@ -58,7 +58,8 @@ final class Holdings {
             }
         } catch {
             guard started == generation else { return }
-            problem = (error as? SignerError ?? SignerError(.network)).notice
+            let failure = error as? SignerError ?? SignerError(.network)
+            problem = failure.code == .unexpected ? Notice("Your balances didn't load", "Your money is safe. We'll keep trying.") : failure.notice
         }
         isRefreshing = false
     }

@@ -289,6 +289,30 @@ test('one unreachable network never hides the others', async () => {
   assert.deepEqual(value.assets.map((a) => [a.symbol, a.amount]), [['ETH', '1'], ['USDC', '7']]);
 });
 
+test('one malformed junk token never spoils the rest', async () => {
+  const junk = (address_hash, name, symbol, icon_url) => ({ token: { address_hash, name, symbol, icon_url, decimals: '18', reputation: 'ok' } });
+  const items = [
+    junk('0x00000000000000000000000000000000000000a1', `${'x'.repeat(39)}🚀 free`, `${'y'.repeat(15)}🎁`, 'https://[bad'),
+    junk('0x00000000000000000000000000000000000000a2', 'broken \ud83d name', 'back\\\\ud83d', 'https://ok.example/a.png?x=1'),
+  ];
+  const b = boot((r) => {
+    if (r.url.includes('/tokens?')) return { body: { items } };
+    if (!r.body) return { status: 500, body: '{}' };
+    const body = JSON.parse(r.body);
+    if (body.method === 'eth_getBalance') return { body: { jsonrpc: '2.0', id: body.id, result: '0x1' } };
+    const calls = decodeFunctionData({ abi: multicall3Abi, data: body.params[0].data }).args[0];
+    const result = encodeFunctionResult({ abi: multicall3Abi, functionName: 'aggregate3', result: calls.map(() => ({ success: true, returnData: toHex(1n, { size: 32 }) })) });
+    return { body: { jsonrpc: '2.0', id: body.id, result } };
+  });
+  b.context.Signer.call(0, 'configure', '{"indexerKey":"k"}');
+  const { value } = await b.call('portfolio', { address: ME, chains: [1] });
+  const found = value.assets.filter((a) => /00a[12]$/i.test(a.address ?? ''));
+  assert.equal(found.length, 2);
+  for (const a of value.assets) assert.ok(a.name.isWellFormed() && a.symbol.isWellFormed(), a.name);
+  assert.deepEqual(found.map((a) => a.icon).sort(), ['https://ok.example/a.png?x=1', null].sort());
+  assert.ok(found.some((a) => a.symbol.startsWith('back\\\\ud83d')), 'text that only looks like a broken emoji is left alone');
+});
+
 test('history uses the key straight away, and the open server when that fails', async () => {
   const down = new Set();
   const b = boot(({ url }) => (down.has(new URL(url).host) ? { status: 429, body: '{}' } : { body: { items: [], next_page_params: null } }));

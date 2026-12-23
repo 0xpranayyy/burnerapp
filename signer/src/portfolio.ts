@@ -3,7 +3,7 @@ import { erc20Abi, formatUnits, getAddress, isAddress, type Address } from 'viem
 import { canIndex, clientFor, indexer, networkOf, type Network } from './chains';
 import { getJSON } from './net';
 import { TOKENS_BY_CHAIN, findToken } from './registry';
-import { visibleText } from './typed-data';
+import { cut, secureLink, visibleText } from './typed-data';
 
 export interface Asset {
   id: string;
@@ -27,8 +27,7 @@ export interface Asset {
 
 interface Known { address: Address; symbol: string; name: string; decimals: number; icon: string | null; isListed: boolean }
 
-const clean = (s: unknown, max: number) => visibleText(String(s ?? '')).trim().slice(0, max);
-const https = (u: unknown) => (typeof u === 'string' && u.startsWith('https://') ? u : null);
+const clean = (s: unknown, max: number) => cut(visibleText(String(s ?? '')).trim(), max);
 
 /** Contracts that stand for a network's own coin. Counting them would show the same money twice. */
 const COIN_ALIASES = new Set(['0x0000000000000000000000000000000000001010', '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee']);
@@ -44,7 +43,7 @@ function tokenList(): Promise<Map<number, Known[]>> {
       if (!isAddress(t.address, { strict: false }) || !Number.isInteger(t.decimals) || t.decimals < 0 || t.decimals > 36) continue;
       const known: Known = {
         address: getAddress(t.address), symbol: clean(t.symbol, 16), name: clean(t.name, 40),
-        decimals: t.decimals, icon: https(t.logoURI), isListed: true,
+        decimals: t.decimals, icon: secureLink(t.logoURI), isListed: true,
       };
       chains.set(t.chainId, [...(chains.get(t.chainId) ?? []), known]);
     }
@@ -77,7 +76,7 @@ async function candidates(n: Network, owner: Address, added: Address[]): Promise
     const decimals = Number(t.decimals);
     if (tokens.has(address) || !Number.isInteger(decimals) || decimals > 36) continue;
     tokens.set(address, {
-      address, symbol: clean(t.symbol, 16) || '?', name: clean(t.name, 40), decimals, icon: https(t.icon_url), isListed: false,
+      address, symbol: clean(t.symbol, 16) || '?', name: clean(t.name, 40), decimals, icon: secureLink(t.icon_url), isListed: false,
     });
   }
   return [...tokens.values()];

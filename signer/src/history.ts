@@ -2,7 +2,7 @@
 import { formatUnits, getAddress, isAddressEqual, type Address } from 'viem';
 import { canIndex, indexer, networkOf, type Network } from './chains';
 import { findToken, isTokenSymbol } from './registry';
-import { visibleText } from './typed-data';
+import { cut, secureLink, visibleText } from './typed-data';
 
 export interface Moved { symbol: string; amount: string; tokenId: string | null; address: Address | null }
 export interface Entry {
@@ -22,7 +22,7 @@ export interface Entry {
   url: string;
 }
 
-const clean = (s: unknown, max: number) => visibleText(String(s ?? '')).trim().slice(0, max);
+const clean = (s: unknown, max: number) => cut(visibleText(String(s ?? '')).trim(), max);
 const LURE = /https?:|www\.|\.(com|org|net|io|xyz|app|gift|live|site|top|vip|claims?)\b|claim|airdrop|reward|voucher|visit |t\.me|bonus|\$\s?\d{3}/i;
 export const looksLikeBait = (...names: unknown[]) => names.some((n) => LURE.test(String(n ?? '')));
 
@@ -160,10 +160,10 @@ export interface Collectible {
 export function mediaURL(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const ipfs = /^ipfs:\/\/(?:ipfs\/)?(.+)$/.exec(raw);
-  if (ipfs) return `https://ipfs.io/ipfs/${ipfs[1]}`;
+  if (ipfs) return secureLink(encodeURI(`https://ipfs.io/ipfs/${ipfs[1]}`));
   const arweave = /^ar:\/\/(.+)$/.exec(raw);
-  if (arweave) return `https://arweave.net/${arweave[1]}`;
-  return raw.startsWith('https://') ? raw : null;
+  if (arweave) return secureLink(`https://arweave.net/${arweave[1]}`);
+  return secureLink(raw);
 }
 
 export async function collectibles({ address, chains }: { address: string; chains: number[] }) {

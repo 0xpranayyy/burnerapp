@@ -3,7 +3,7 @@ import { decodeFunctionData, encodeFunctionData, formatUnits, parseAbi, zeroAddr
 import { coinOf } from './chains';
 import { CHAINS, PERMIT2, findToken, isDai, isTokenSymbol, isWrappedCoin } from './registry';
 import type { Format, Subject, Transaction } from './subject';
-import { visibleText, type Parsed, type Row } from './typed-data';
+import { cut, visibleText, type Parsed, type Row } from './typed-data';
 
 export type Kind = 'allowance' | 'revoke' | 'transfer' | 'message' | 'unknown';
 
@@ -207,7 +207,7 @@ function reviewMessage(subject: Extract<Subject, { format: 'message' }>, context
     const domain = SIGN_IN.exec(text)?.[1];
     if (domain && context.origin && hostOf(domain) !== hostOf(context.origin)) {
       warn('phishing', 'danger', 'This sign-in is for another site',
-        `It signs you in to ${visibleText(domain).slice(0, 80)}, but the request came from ${hostOf(context.origin)}. This is how accounts get stolen.`);
+        `It signs you in to ${cut(visibleText(domain), 80)}, but the request came from ${hostOf(context.origin)}. This is how accounts get stolen.`);
     } else if (!domain) {
       warn('message', 'caution', 'Read it before you sign', 'An app could treat your signature as agreement to everything here.');
     }
@@ -256,7 +256,7 @@ function reviewTransaction(tx: Transaction, digest: Hex, wallet: Address | null,
     const known = findToken(BigInt(tx.chainId), token);
     if (known) return { ...known, isVerified: true };
     const hint = context.hints?.find((h) => h.chainId === tx.chainId && h.address.toLowerCase() === token.toLowerCase());
-    return hint ? { symbol: visibleText(hint.symbol).slice(0, 20), decimals: hint.decimals, isVerified: false } : null;
+    return hint ? { symbol: cut(visibleText(hint.symbol), 20), decimals: hint.decimals, isVerified: false } : null;
   };
   const amountOf = (token: Address, value: bigint): Amount => {
     const known = lookUp(token);
@@ -454,7 +454,7 @@ function reviewTyped(p: Parsed, wallet: Address | null, now: bigint): Review {
     title: title(d.kind, amounts, 'Unknown request'),
     fee: null,
     primaryType: p.primaryType,
-    appName: typeof p.domain.name === 'string' ? visibleText(p.domain.name).slice(0, 80) : null,
+    appName: typeof p.domain.name === 'string' ? cut(visibleText(p.domain.name), 80) : null,
     amounts,
     counterparty: d.counterparty ?? null,
     chain: chainId === undefined ? null : chainOf(chainId),

@@ -37,6 +37,12 @@ const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** Shortens without leaving half an emoji behind. */
+export const cut = (s: string, max: number) => s.slice(0, max).replace(/[\ud800-\udbff]$/, '');
+
+/** A secure link that Swift can read too. Strangers choose these, and one bad one would spoil the whole reply. */
+export const secureLink = (u: unknown) => (typeof u === 'string' && /^https:\/\/[\w.-]+(:\d+)?([/?#][^\s"<>\\^`{|}[\]]*)?$/.test(u) ? u : null);
+
 export const visibleText = (s: string) =>
   s.replace(INVISIBLE, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
 
