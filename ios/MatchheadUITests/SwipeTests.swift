@@ -5,9 +5,11 @@ final class SwipeTests: XCTestCase {
     @MainActor
     func testSwipingSwitchesTheWalletAndLoadsItsBalance() {
         continueAfterFailure = false
+        let trace = NSTemporaryDirectory() + "swipes.txt"
+        try? FileManager.default.removeItem(atPath: trace)
         let app = XCUIApplication()
         // Real public addresses. See ScreenshotTour.
-        app.launchEnvironment = ["TOUR_ADDRESS": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "TOUR_WALLETS": "1"]
+        app.launchEnvironment = ["TOUR_ADDRESS": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "TOUR_WALLETS": "1", "TOUR_TRACE": trace]
         app.launch()
 
         // Only the wallet that's really chosen can be found: the others are hidden from accessibility.
@@ -21,6 +23,7 @@ final class SwipeTests: XCTestCase {
             let picture = XCTAttachment(screenshot: app.screenshot())
             picture.lifetime = .keepAlways
             add(picture)
+            print("SWIPE TRACE\n" + ((try? String(contentsOfFile: trace, encoding: .utf8)) ?? "nothing written") + "SWIPE TRACE END")
             print("AFTER SWIPE", app.buttons.allElementsBoundByIndex.map(\.label))
         }
         XCTAssertTrue(hasSwitched, "The swipe didn't switch the wallet")

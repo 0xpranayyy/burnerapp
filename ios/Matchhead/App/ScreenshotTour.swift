@@ -51,7 +51,13 @@ enum ScreenshotTour {
     }
 
     /// For the swipe test: what the pager saw, in order.
-    static func trace(_ what: String) { note("  pager: \(what)") }
+    static func trace(_ what: String) {
+        guard let path = environment["TOUR_TRACE"] else { return }
+        let line = String(format: "%.2f ", Date.now.timeIntervalSince(start)) + what + "\n"
+        // The Simulator shares the Mac's files, so the test can read this one.
+        let old = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+        try? (old + line).write(toFile: path, atomically: true, encoding: .utf8)
+    }
 
     static func go(_ model: AppModel) async {
         note("screen shown")

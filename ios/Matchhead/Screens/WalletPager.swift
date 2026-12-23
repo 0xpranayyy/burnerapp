@@ -7,7 +7,7 @@ final class Swipe {
     /// In pages from the first. Missing until the pager has been laid out.
     var place: Double?
     var isMoving = false
-    /// The pages have been on the current wallet once, so where they rest from now on means something.
+    /// The pages have had time to go to the wallet you had open last time, so where they rest from now on means something.
     @ObservationIgnored var hasArrived = false
     @ObservationIgnored var settling: Task<Void, Never>?
 }
@@ -49,6 +49,10 @@ struct WalletPager: View {
         .onChange(of: current) { _, current in
             if shown != current { withAnimation(.spring(duration: 0.45, bounce: 0.12)) { shown = current } }
         }
+        .task {
+            try? await Task.sleep(for: .milliseconds(600))
+            swipe.hasArrived = true
+        }
         .onDisappear {
             swipe.settling?.cancel()
             swipe.isMoving = false
@@ -62,6 +66,9 @@ struct WalletPager: View {
 
     private func moved(to place: Double) {
         swipe.place = place
+        #if DEBUG && targetEnvironment(simulator)
+        ScreenshotTour.trace("place \(place)")
+        #endif
         swipe.settling?.cancel()
         let isWhole = place == place.rounded()
         if !isWhole, !swipe.isMoving { swipe.isMoving = true }
@@ -87,6 +94,9 @@ struct WalletPager: View {
         swipe.hasArrived = true
         if shown != wallet.key { shown = wallet.key }
         if !isCurrent { model.select(wallet) }
+        #if DEBUG && targetEnvironment(simulator)
+        ScreenshotTour.trace("now on \(model.wallet?.displayName ?? "none")")
+        #endif
     }
 
     nonisolated private static func place(_ scroll: ScrollGeometry) -> Double {
