@@ -2,6 +2,7 @@
 
 ## 1.0, not released yet
 
+- Activity says a payment was sent, and on which network, once it has arrived.
 - More private: the WalletConnect library no longer reports each start to its maker.
 - Fixed: if prices or part of a balance didn't load, the total could look too low without saying so.
 - Fixed: on a wide iPhone with its tab bar at the side, the next card peeked out and swiping didn't switch wallets.

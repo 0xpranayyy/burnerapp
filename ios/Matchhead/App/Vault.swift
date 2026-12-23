@@ -28,6 +28,8 @@ struct Activity: Codable, Identifiable, Equatable, Hashable, Sendable {
     var isPractice: Bool?
 
     var isTransaction: Bool { chainId != nil }
+    /// "Send 5 USDC" while it's on its way, "Sent 5 USDC" once it has arrived.
+    var headline: String { outcome == .success && title.hasPrefix("Send ") ? "Sent " + title.dropFirst(5) : title }
 }
 
 struct Contact: Codable, Identifiable, Equatable, Hashable, Sendable {

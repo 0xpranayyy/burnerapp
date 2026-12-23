@@ -195,7 +195,7 @@ struct ActivityView: View {
                     }
             }
         case .local(let item):
-            ListRow(title: item.title, subtitle: item.statusText ?? item.origin, value: item.date.formatted(date: .omitted, time: .shortened), isLast: isLast) {
+            ListRow(title: item.headline, subtitle: item.statusText ?? item.origin, value: item.date.formatted(date: .omitted, time: .shortened), isLast: isLast) {
                 Artwork(scene: .init(item.kind), isAnimated: false).padding(5).background(Palette.of(item.kind).top, in: .circle)
             }
         }
@@ -344,7 +344,7 @@ extension Activity {
         guard isTransaction || returnURL != nil else { return nil }
         return switch outcome {
         case .pending: "On its way"
-        case .success: "Done"
+        case .success: chainId.map { "Done on \(Network.name($0))" } ?? "Done"
         case .reverted: "Failed"
         case nil: delivered ? nil : "Not sent yet"
         }
