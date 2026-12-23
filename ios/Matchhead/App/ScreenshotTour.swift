@@ -1,5 +1,6 @@
 #if DEBUG && targetEnvironment(simulator)
 import Foundation
+import UIKit
 
 /// Opens the Simulator on a chosen screen, for a real public address, so screens can be checked with live data.
 /// Not in release builds. See the `ios-test` workflow in codemagic.yaml.
@@ -94,6 +95,14 @@ enum ScreenshotTour {
                 id: "tour", name: "app.uniswap.org", host: "app.uniswap.org", trust: .verified, method: "eth_sendTransaction", params: call, chainId: 1
             ) { _ in })
         case "themes": model.sheet = .themes
+        case "switch":
+            // Goes through the wallets as a swipe would end, and notes how smooth it was. Finishes on the last one.
+            let watch = FrameWatch()
+            for wallet in model.vault.wallets.dropFirst() {
+                model.select(wallet)
+                try? await Task.sleep(for: .seconds(1.5))
+            }
+            note("switching wallets: \(watch.stop())")
         case "send": model.sheet = .send(SendDraft(to: "vitalik.eth"))
         case "review":
             guard let wallet = model.wallet, let asset = model.holdings.portfolio?.assets.first(where: { $0.address == nil && !$0.isEmpty }) else { return }
@@ -105,6 +114,31 @@ enum ScreenshotTour {
             } catch { model.notice = (error as? SignerError)?.notice }
         default: break
         }
+    }
+}
+
+/// Counts how long each frame took to arrive.
+@MainActor
+private final class FrameWatch: NSObject {
+    private var last: CFTimeInterval?
+    private var gaps: [CFTimeInterval] = []
+    private var link: CADisplayLink?
+
+    override init() {
+        super.init()
+        link = CADisplayLink(target: self, selector: #selector(tick))
+        link?.add(to: .main, forMode: .common)
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        if let last { gaps.append(link.timestamp - last) }
+        last = link.timestamp
+    }
+
+    func stop() -> String {
+        link?.invalidate()
+        let late = gaps.filter { $0 > 0.034 }.count
+        return "\(gaps.count) frames, \(late) late, longest \(Int((gaps.max() ?? 0) * 1000)) ms"
     }
 }
 #endif

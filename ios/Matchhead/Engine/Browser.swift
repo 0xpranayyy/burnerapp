@@ -304,6 +304,10 @@ final class Browser: NSObject {
         guard asking.insert(host).inserted else { throw Refusal.busy }
         defer { asking.remove(host) }
         let json = String(decoding: try JSONSerialization.data(withJSONObject: params), as: UTF8.self)
+        // Naming another of your wallets is only fine if you've let this site see that one too.
+        if let asked = AppRequestReader.signer(method, json), !app.vault.sites.contains(where: { $0.host == host && $0.address.lowercased() == asked.lowercased() }) {
+            throw Refusal.notConnected
+        }
         let chainId = chain(for: host)
         let answer: AppRequest.Answer = await withCheckedContinuation { continuation in
             // If the request is dropped anywhere along the way, the page still hears back.
@@ -409,7 +413,10 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
             }
             return .cancel
         case "wc", "matchhead":
-            if action.navigationType == .linkActivated || action.sourceFrame.isMainFrame { Task { await app.open(target.absoluteString) } }
+            // Only from the page you're looking at, never from an ad inside it, and never on top of something you're doing.
+            if webView === current?.web, isOpen, !isDeck, action.sourceFrame.isMainFrame, app.sheet == nil, app.approval == nil {
+                Task { await app.open(target.absoluteString) }
+            }
             return .cancel
         default: return .cancel
         }

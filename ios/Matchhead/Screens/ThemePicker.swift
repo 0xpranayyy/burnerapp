@@ -56,6 +56,7 @@ struct ThemePicker: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
         }
         .onAppear { shown = model.theme.id }
+        .task { await SceneArt.shared.warm(Theme.all) }
     }
 
     private func preview(_ item: Theme) -> some View {

@@ -21,6 +21,8 @@ flowchart LR
 
 - One parser produces both. Fields that would be shown but not signed are refused.
 - The card is only ever asked to sign the digest you reviewed.
+- An unusually high network fee gets a warning, because the fee is suggested by the network's server.
+- An address that starts and ends like one of your contacts or wallets, but isn't it, gets a warning before you send.
 - Token names come from a list matched by network and address. A request's own claims are labelled as claims.
 - Anything the app can't explain says so, and needs an extra confirmation.
 - Each network has a second server. It's asked only when the first can't answer, never when the network itself says no.
@@ -39,7 +41,8 @@ flowchart LR
 
 - Pages are https only. They see an address after you allow it, and can read the network but not send.
 - Anything they want signed goes through the same review, PIN and tap. Only the page itself can ask, never a frame inside it.
-- Only the page on screen can ask. Look-alike addresses, such as a brand's name on another domain, get a warning.
+- A page or app can only ask the wallet you connected it to, even if it knows the address of another.
+- Only the page on screen can ask, or open a connection or signing link. Look-alike addresses, such as a brand's name on another domain, get a warning.
 - WalletConnect's warnings about scams and mismatched sites are shown before you decide.
 - For requests from a server, signatures go back only to the URL the request came from, and redirects are refused.
 

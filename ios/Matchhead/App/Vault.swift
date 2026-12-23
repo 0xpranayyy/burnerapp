@@ -82,7 +82,7 @@ struct Settings: Codable, Equatable, Sendable {
 
 /// The connected wallet, past approvals and preferences, encrypted by iOS whenever the phone is locked.
 /// Signatures can be used by whoever holds them, so this never goes into backups.
-struct Vault: Codable, Equatable {
+struct Vault: Codable, Equatable, Sendable {
     /// The one on screen. Always one of `wallets`.
     var wallet: Wallet?
     /// Every card and followed address, in the order they were added.
@@ -133,27 +133,37 @@ struct Vault: Codable, Equatable {
     }
 }
 
-final class VaultStore {
+/// Safe to use from any thread: one read or write at a time.
+final class VaultStore: @unchecked Sendable {
+    private let lock = NSLock()
     private let url: URL
+    /// The newest version written, so a slow save can't replace a later one.
+    private var written = 0
     /// Set when a file exists that we couldn't read, so we never overwrite it with an empty one.
     private var isDamaged = false
     /// Set when the file is there but iOS won't open it yet, because the iPhone is locked. Nothing may be written until it's been read.
-    private(set) var isOutOfReach = false
+    private var isBlocked = false
+    var isOutOfReach: Bool { lock.withLock { isBlocked } }
 
     init(directory: URL = .applicationSupportDirectory) {
         url = directory.appending(path: "vault.json")
     }
 
     /// iOS can start the app while the iPhone is locked, when the file can't be opened. That's not the same as having no file.
-    func load(isPhoneUnlocked: Bool = false) -> Vault {
-        isOutOfReach = false
+    func load(isPhoneUnlocked: Bool = false) -> Vault { lock.withLock { read(isPhoneUnlocked) } }
+
+    /// `version` goes up with every change. Without one, it's simply the next.
+    func save(_ vault: Vault, version: Int? = nil) throws { try lock.withLock { try write(vault, version ?? written + 1) } }
+
+    private func read(_ isPhoneUnlocked: Bool) -> Vault {
+        isBlocked = false
         do {
             return try JSONDecoder().decode(Vault.self, from: Data(contentsOf: url))
         } catch CocoaError.fileReadNoSuchFile {
             return Vault()
         } catch {
             guard error is DecodingError || isPhoneUnlocked else {
-                isOutOfReach = true
+                isBlocked = true
                 return Vault()
             }
             isDamaged = true
@@ -161,8 +171,9 @@ final class VaultStore {
         }
     }
 
-    func save(_ vault: Vault) throws {
-        guard !isOutOfReach else { throw CocoaError(.fileReadNoPermission) }
+    private func write(_ vault: Vault, _ version: Int) throws {
+        guard !isBlocked else { throw CocoaError(.fileReadNoPermission) }
+        guard version >= written else { return }
         if isDamaged {
             let aside = url.deletingPathExtension().appendingPathExtension("damaged-\(Int(Date.now.timeIntervalSince1970)).json")
             try FileManager.default.moveItem(at: url, to: aside)
@@ -174,5 +185,6 @@ final class VaultStore {
         values.isExcludedFromBackup = true
         var target = url
         try target.setResourceValues(values)
+        written = version
     }
 }

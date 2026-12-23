@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A look for the whole wallet: a still life in ink that moves, and one colour from bright to deep.
 /// The scenes come from design/themes, which also makes a browser preview.
@@ -107,19 +108,81 @@ struct ThemeScene: View {
     var isAnimated = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    /// Kept here too, so freeing the shared copies never empties a picture that's on screen.
+    @State private var kept: SceneArt.Pictures?
+    /// Where the scene is in its movement, and since when it has been moving. It stops and carries on without a jump.
+    /// It starts at a moment when nothing is mid-blink, which is also the pose of a still picture.
+    @State private var pose = 2.0
+    @State private var movingSince: Date?
 
     /// Width over height.
     static let hero: CGFloat = 402 / 571
 
+    private var isMoving: Bool { isAnimated && !reduceMotion && scenePhase == .active }
+
     var body: some View {
-        let isStill = !isAnimated || reduceMotion
-        TimelineView(.animation(minimumInterval: 1 / 40, paused: isStill || scenePhase != .active)) { timeline in
-            // A repeatable moment for still pictures, chosen so nothing is mid-blink.
-            let time = isStill ? 2 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400)
-            Canvas { context, size in Painter(theme: theme, framing: framing, size: size, time: time).paint(&context) }
+        let art = SceneArt.shared.ready(theme) ?? kept.flatMap { $0.theme == theme.id ? $0 : nil }
+        let depths = [0, 0.6, 0.92, 1].map { theme.top.mix(with: theme.page, by: $0, in: .device) }
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !isMoving)) { timeline in
+            let time = pose + (movingSince.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 0)
+            Canvas { context, size in
+                Painter(theme: theme, framing: framing, size: size, time: time, art: art, depths: depths).paint(&context)
+            }
         }
         .background(theme.page)
         .accessibilityHidden(true)
+        .task(id: theme.id) { kept = await SceneArt.shared.load(theme) }
+        .onChange(of: isMoving, initial: true) { _, isMoving in
+            if let movingSince { pose += Date.now.timeIntervalSince(movingSince) }
+            movingSince = isMoving ? .now : nil
+        }
+    }
+}
+
+/// The pictures scenes are made of, opened away from the main thread and kept ready, so changing wallets never waits for one.
+@MainActor
+final class SceneArt {
+    struct Pictures {
+        let theme: Theme.ID
+        /// In the same order as the theme's parts.
+        let parts: [Image]
+        let paper: Image
+    }
+
+    static let shared = SceneArt()
+    private var opened: [Theme.ID: Pictures] = [:]
+    private var opening: [Theme.ID: Task<Pictures, Never>] = [:]
+
+    private init() {
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { SceneArt.shared.opened = [:] }
+        }
+    }
+
+    func ready(_ theme: Theme) -> Pictures? { opened[theme.id] }
+
+    func load(_ theme: Theme) async -> Pictures {
+        if let pictures = opened[theme.id] { return pictures }
+        let task = opening[theme.id] ?? Task {
+            let names = theme.sprites
+            let images = await Task.detached(priority: .userInitiated) { (names + ["Theme/paper"]).map(Self.open) }.value
+            let pictures = Pictures(theme: theme.id, parts: images.dropLast().map { Image(uiImage: $0) }, paper: Image(uiImage: images[images.count - 1]))
+            opened[theme.id] = pictures
+            opening[theme.id] = nil
+            return pictures
+        }
+        opening[theme.id] = task
+        return await task.value
+    }
+
+    /// Opens what's likely to be seen next, one at a time.
+    func warm(_ themes: [Theme]) async {
+        for theme in themes where !Task.isCancelled { _ = await load(theme) }
+    }
+
+    private nonisolated static func open(_ name: String) -> UIImage {
+        guard let image = UIImage(named: name) else { return UIImage() }
+        return image.preparingForDisplay() ?? image
     }
 }
 
@@ -128,6 +191,9 @@ private struct Painter {
     let framing: ThemeScene.Framing
     let size: CGSize
     let time: Double
+    let art: SceneArt.Pictures?
+    /// The theme's colour at each step down, worked out once rather than for every frame.
+    let depths: [Color]
 
     func paint(_ context: inout GraphicsContext) {
         guard size.width > 0, size.height > 0 else { return }
@@ -142,10 +208,10 @@ private struct Painter {
             let unit = min(w / 400, h / 360) * 0.94
             draw(context, unit: unit, x: (w - 400 * unit) / 2, y: (h - 360 * unit) / 2)
         }
-        guard framing != .badge else { return }
+        guard framing != .badge, let art else { return }
         // Printed paper over the whole thing.
         context.blendMode = .softLight
-        context.draw(Image("Theme/paper"), in: CGRect(x: 0, y: 0, width: w, height: max(h, w * 1.42)))
+        context.draw(art.paper, in: CGRect(x: 0, y: 0, width: w, height: max(h, w * 1.42)))
     }
 
     /// How deep the colour is, and how far down. The same numbers are in design/themes/build.mjs.
@@ -153,14 +219,13 @@ private struct Painter {
         let area = CGRect(origin: .zero, size: size)
         guard framing != .badge else { return context.fill(Path(area), with: .color(theme.top)) }
         let places: [Double] = framing == .hero ? [0.8, 1, 1.12, 1.25].map { $0 * size.width / size.height } : [0.42, 0.6, 0.7, 0.8]
-        let stops = zip(places, [0, 0.6, 0.92, 1]).map { place, depth in
-            Gradient.Stop(color: theme.top.mix(with: theme.page, by: depth, in: .device), location: min(place, 1))
-        }
+        let stops = zip(places, depths).map { Gradient.Stop(color: $1, location: min($0, 1)) }
         context.fill(Path(area), with: .linearGradient(Gradient(stops: stops), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
     }
 
     private func draw(_ base: GraphicsContext, unit: Double, x: Double, y: Double) {
-        for part in theme.parts {
+        guard let art else { return }
+        for (part, picture) in zip(theme.parts, art.parts) {
             var context = base
             context.translateBy(x: x, y: y)
             context.scaleBy(x: unit, y: unit)
@@ -171,7 +236,7 @@ private struct Painter {
                 context.scaleBy(x: pose.sx, y: pose.sy)
                 context.translateBy(x: -move.x, y: -move.y)
             }
-            context.draw(Image("Theme/\(part.sprite)"), in: CGRect(x: part.x, y: part.y, width: part.w, height: part.h))
+            context.draw(picture, in: CGRect(x: part.x, y: part.y, width: part.w, height: part.h))
         }
     }
 }

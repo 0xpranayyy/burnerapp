@@ -5,24 +5,25 @@ import Testing
 struct PasscodeTests {
     @Test func wrongTriesCostTime() throws {
         var passcode = try Passcode("2580")
-        let start = Date(timeIntervalSince1970: 1_000_000)
+        let start = 1_000_000.0
         // #expect can't call something that changes its value, so each try happens first.
-        func attempt(_ code: String, after seconds: Double = 0) -> Bool { passcode.accepts(code, now: start.addingTimeInterval(seconds)) }
+        func attempt(_ code: String, after seconds: Double = 0) -> Bool { passcode.accepts(code, uptime: start + seconds) }
         for _ in 0..<4 {
             let opened = attempt("0000")
             #expect(!opened)
         }
-        #expect(passcode.waitsUntil == nil)
+        #expect(passcode.wait(uptime: start) == 0)
         let fifth = attempt("0000")
         #expect(!fifth)
-        #expect(passcode.waitsUntil == start.addingTimeInterval(60))
+        #expect(passcode.wait(uptime: start) == 60)
+        #expect(passcode.wait(uptime: 5) == 55, "restarting the iPhone doesn't skip the wait")
         // Even the right one has to wait, and trying early doesn't make it worse.
         let early = attempt("2580", after: 59)
         #expect(!early)
         #expect(passcode.misses == 5)
         let onTime = attempt("2580", after: 60)
         #expect(onTime)
-        #expect(passcode.misses == 0 && passcode.waitsUntil == nil)
+        #expect(passcode.misses == 0 && passcode.wait(uptime: start + 60) == 0)
     }
 
     @Test func survivesSavingWithoutKeepingTheDigits() throws {

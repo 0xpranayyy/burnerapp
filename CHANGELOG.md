@@ -2,6 +2,10 @@
 
 ## 1.0, not released yet
 
+- Swiping between cards follows your finger, with every card's theme and last balance ready before you get there.
+- Safer: a site can only ask the wallet you connected it to, and a page you've put away can't open anything.
+- Safer: warnings for an address made to look like someone you know, and for an unusually high network fee.
+- Safer: setting the iPhone's clock forward no longer skips the wait after wrong passcodes.
 - Eight themes redrawn from scratch: one ink still life and one colour each, worn by every screen.
 - Home: the balance sits under the picture, with Receive and Scan beside Send.
 - Browser: drag a page down, or tap the arrow, to put it away. It waits above the tab bar until you want it back.

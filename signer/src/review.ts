@@ -146,6 +146,11 @@ const readable = (text: string) => {
   return `about ${whole}.${fraction.slice(0, keep)}`.replace(/\.?0+$/, '');
 };
 
+/** More than nearly anything should cost, in each network's own coin. */
+const HIGH_FEES: Record<string, bigint> = {
+  ETH: 2n * 10n ** 16n, BNB: 10n ** 17n, POL: 100n * 10n ** 18n, AVAX: 3n * 10n ** 18n, xDAI: 50n * 10n ** 18n,
+};
+
 type Warn = (id: string, level: Warning['level'], title: string, detail: string) => void;
 
 const title = (kind: Kind, amounts: Amount[], fallback: string): string => {
@@ -370,6 +375,10 @@ function reviewTransaction(tx: Transaction, digest: Hex, wallet: Address | null,
   row('Highest tip', 'uint256', `${formatUnits(tx.maxPriorityFeePerGas, 9)} gwei`);
 
   const fee = tx.gas * tx.maxFeePerGas + BigInt(context.l1Fee ?? '0');
+  // The network's server suggests the fee, and a broken or dishonest one could suggest anything.
+  if (fee > (HIGH_FEES[native.symbol] ?? HIGH_FEES.ETH!)) {
+    warn('fee', 'danger', 'Unusually high network fee', `It could cost up to ${significant(formatUnits(fee, 18))} ${native.symbol}. Wait a little and start again, unless you expected this.`);
+  }
   if (kind === 'unknown' && tx.value > 0n) {
     amounts = [{ text: group(formatUnits(tx.value, 18)), symbol: native.symbol, token: zeroAddress, unlimited: false }];
   }

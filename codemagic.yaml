@@ -65,6 +65,7 @@ workflows:
           snap change-pin 14 $A TOUR_SHEET=pin
           snap wallets 20 $A TOUR_SHEET=wallets
           snap several 18 $A TOUR_WALLETS=1
+          snap switched 32 $A TOUR_WALLETS=1 TOUR_SHEET=switch
           snap explore 12 $A TOUR_TAB=explore
           snap browser 30 $A TOUR_TAB=explore TOUR_PAGE=app.uniswap.org
           snap deck 50 $A TOUR_TAB=explore TOUR_PAGE=revoke.cash,app.uniswap.org,app.aave.com

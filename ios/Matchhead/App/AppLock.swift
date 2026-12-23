@@ -13,7 +13,9 @@ struct Passcode: Codable, Equatable, Sendable {
     private let salt: Data
     private let digest: Data
     private(set) var misses = 0
-    private(set) var waitsUntil: Date?
+    /// Counted from when the iPhone started, because its clock can be set forward.
+    private var waitsFrom: TimeInterval?
+    private var waitsFor: TimeInterval?
 
     init(_ code: String) throws {
         var salt = Data(count: 16)
@@ -25,19 +27,29 @@ struct Passcode: Codable, Equatable, Sendable {
     }
 
     /// After five wrong tries, each further one costs a longer wait. The caller has to save the result.
-    mutating func accepts(_ code: String, now: Date = .now) -> Bool {
-        if let waitsUntil, now < waitsUntil { return false }
+    mutating func accepts(_ code: String, uptime: TimeInterval = Self.uptime) -> Bool {
+        guard wait(uptime: uptime) == 0 else { return false }
         guard let tried = try? Self.stretch(code, salt), tried == digest else {
             misses += 1
             if misses >= Self.free {
                 let minutes = [1.0, 5, 15, 60][min(misses - Self.free, 3)]
-                waitsUntil = now.addingTimeInterval(minutes * 60)
+                (waitsFrom, waitsFor) = (uptime, minutes * 60)
             }
             return false
         }
-        (misses, waitsUntil) = (0, nil)
+        (misses, waitsFrom, waitsFor) = (0, nil, nil)
         return true
     }
+
+    /// Seconds left before another try. Restarting the iPhone starts the wait again.
+    func wait(uptime: TimeInterval = Self.uptime) -> TimeInterval {
+        guard let waitsFrom, let waitsFor else { return 0 }
+        let passed = uptime < waitsFrom ? uptime : uptime - waitsFrom
+        return max(0, waitsFor - passed)
+    }
+
+    /// Seconds since the iPhone started, asleep or not. Changing the date doesn't move it.
+    static var uptime: TimeInterval { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000_000 }
 
     private static func stretch(_ code: String, _ salt: Data) throws -> Data {
         var output = [UInt8](repeating: 0, count: 32)

@@ -109,6 +109,12 @@ private final class WalletConnectLink: DappLink {
         guard seen.insert(request.id.string).inserted,
               let session = Sign.instance.getSessions().first(where: { $0.topic == request.topic }) else { return }
         let (topic, id) = (request.topic, request.id)
+        // An app may only ask the wallet it was connected to, not another one it happens to know about.
+        if let asked = AppRequestReader.signer(request.method, request.params.stringRepresentation)?.lowercased(),
+           !session.accounts.contains(where: { $0.address.lowercased() == asked }) {
+            Task { try? await Sign.instance.respond(topic: topic, requestId: id, response: .error(JSONRPCError(code: 4100, message: "Not connected to that wallet."))) }
+            return
+        }
         events.request(AppRequest(
             id: id.string, name: session.peer.name, host: Self.host(context?.origin ?? session.peer.url), trust: Self.trust(context),
             method: request.method, params: request.params.stringRepresentation, chainId: Int(request.chainId.reference)

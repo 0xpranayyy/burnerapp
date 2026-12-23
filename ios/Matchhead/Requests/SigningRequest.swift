@@ -172,9 +172,11 @@ enum AppRequestReader {
     static let methods = ["personal_sign", "eth_signTypedData", "eth_signTypedData_v4", "eth_sendTransaction"]
 
     /// The wallet a request is meant for, as the app wrote it.
-    static func signer(_ app: AppRequest) -> String? {
-        guard let params = try? JSONSerialization.jsonObject(with: Data(app.params.utf8)) as? [Any] else { return nil }
-        return switch app.method {
+    static func signer(_ app: AppRequest) -> String? { signer(app.method, app.params) }
+
+    static func signer(_ method: String, _ json: String) -> String? {
+        guard let params = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [Any] else { return nil }
+        return switch method {
         case "personal_sign": params.count > 1 ? params[1] as? String : nil
         case "eth_signTypedData", "eth_signTypedData_v4": params.first as? String
         case "eth_sendTransaction": (params.first as? [String: Any])?["from"] as? String

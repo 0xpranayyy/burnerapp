@@ -72,7 +72,7 @@ struct PasscodeView: View {
         switch step {
         case .current:
             guard model.passcodeAccepts(typed) else {
-                return refuse(model.settings.passcode?.waitsUntil == nil ? "That's not it. Try again." : "Too many tries. Wait a while, then try again.")
+                return refuse((model.settings.passcode?.wait() ?? 0) == 0 ? "That's not it. Try again." : "Too many tries. Wait a while, then try again.")
             }
             if isRemoving {
                 model.set(\.passcode, nil)
@@ -120,8 +120,8 @@ struct LockScreen: View {
         VStack(spacing: Metrics.block) {
             Padlock(isClosed: !model.isUnlocked).frame(maxWidth: 220, maxHeight: .infinity)
             if let passcode = model.settings.passcode {
-                TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                    let wait = passcode.waitsUntil.map { $0.timeIntervalSince(timeline.date) } ?? 0
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let wait = passcode.wait()
                     VStack(spacing: Metrics.block) {
                         Text(wait > 0 ? "Try again in \(Self.time(wait))" : "Enter your passcode").heading(.allo(.title2, .bold)).monospacedDigit()
                         PINDots(count: entry.count, color: palette.accent, refusals: refusals, length: Passcode.length)

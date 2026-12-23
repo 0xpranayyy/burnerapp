@@ -105,6 +105,7 @@ struct RootView: View {
             .presentationBackground(model.vault.hasOnboarded ? model.theme.page : model.palette.base)
         }
         .fullScreenCover(item: Binding(get: { model.approval }, set: { if $0 == nil { model.closeApproval() } })) { ApprovalView(approval: $0) }
+        .task(id: gardens) { await SceneArt.shared.warm(gardens.map { Theme.named($0) }) }
         .tint(model.theme.tint)
         .environment(\.theme, model.theme)
         // Every theme is white on a deep colour, by day and by night.
@@ -124,6 +125,16 @@ struct RootView: View {
             Task { await model.unlockWithPhone(byItself: true) }
             Task { await model.refreshIfStale() }
         }
+    }
+
+    /// The themes a swipe can bring up, the one on screen first.
+    private var gardens: [Theme.ID] {
+        var ids: [Theme.ID] = [model.theme.id]
+        for wallet in model.vault.wallets {
+            let id = model.theme(for: wallet).id
+            if !ids.contains(id) { ids.append(id) }
+        }
+        return ids
     }
 
     private func drawCurtain() {

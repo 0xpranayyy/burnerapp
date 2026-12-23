@@ -184,6 +184,14 @@ test('prepares a send, and "max" leaves exactly enough for the fee', async () =>
   assert.equal((await review(b, 'transaction', usdc.json, usdc.context)).title, 'Send 5 USDC');
 });
 
+test('warns when the fee is far higher than it should be', async () => {
+  const b = boot(chain());
+  const made = (await b.call('prepareSend', send({ amount: '0.1' }))).value;
+  const ids = async (json) => (await review(b, 'transaction', json, made.context)).warnings.map((w) => w.id);
+  assert.ok(!(await ids(made.json)).includes('fee'));
+  assert.ok((await ids(JSON.stringify({ ...JSON.parse(made.json), maxFeePerGas: '5000000000000' }))).includes('fee'));
+});
+
 test("won't prepare a send that can't work", async () => {
   const fails = async (options, over) => (await boot(chain(options)).call('prepareSend', send(over))).error?.code;
   assert.equal(await fails({}, { amount: '1' }), 'INVALID'); // leaves nothing for the fee

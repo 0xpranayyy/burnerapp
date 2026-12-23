@@ -103,6 +103,23 @@ struct VaultTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)).count == 2)
     }
 
+    @Test func anOlderSaveNeverReplacesANewerOne() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let store = VaultStore(directory: folder)
+        var newer = Vault()
+        newer.hasOnboarded = true
+        try store.save(newer, version: 2)
+        try store.save(Vault(), version: 1)
+        #expect(VaultStore(directory: folder).load() == newer)
+    }
+
+    @Test func spotsAnAddressMadeToLookLikeAnother() {
+        let real = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+        #expect(AppModel.isTwin("0x7099aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa79c8", real))
+        #expect(!AppModel.isTwin(real.lowercased(), real))
+        #expect(!AppModel.isTwin("0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", real))
+    }
+
     @Test func waitsForALockedPhoneInsteadOfStartingOver() throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
         // A folder where the file should be: it's there, but it can't be read.
@@ -244,6 +261,13 @@ struct WalletTests {
         #expect(Pictures.sources(for: slow).map(\.host) == ["dweb.link", "ipfs.io", "gateway.pinata.cloud"])
         let plain = try #require(URL(string: "https://a.example/1.png"))
         #expect(Pictures.sources(for: plain) == [plain])
+    }
+
+    @MainActor @Test func opensEveryPictureOfATheme() async throws {
+        let theme = try #require(Theme.all.first)
+        let art = await SceneArt.shared.load(theme)
+        #expect(art.parts.count == theme.sprites.count)
+        #expect(SceneArt.shared.ready(theme) != nil)
     }
 
     @Test func everyThemeLoads() {

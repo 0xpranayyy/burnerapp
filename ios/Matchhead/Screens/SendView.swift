@@ -174,7 +174,9 @@ struct SendView: View {
                 }
             }
             AddressText(address: recipient.address)
-            if name == nil {
+            if let twin = model.twin(of: recipient.address) {
+                Callout(Notice("This isn't \(twin)", "It starts and ends the same, but the middle is different. Scammers do this on purpose. Don't send unless you're certain."))
+            } else if name == nil {
                 Text("Check every group against where you got it. Sending can't be undone.").prose(.footnote).foregroundStyle(.quiet)
             }
         }

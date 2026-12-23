@@ -67,6 +67,10 @@ final class AppModel {
     private(set) var isWaitingForVault = false
     /// Something changed while the iPhone was locked, and still has to be written down.
     @ObservationIgnored private var hasUnsavedChanges = false
+    /// Counts changes, so an older version is never written over a newer one.
+    @ObservationIgnored private var version = 0
+    /// A save that's about to happen, for changes that needn't hold up the screen.
+    @ObservationIgnored private var saving: Task<Void, Never>?
     /// App requests that arrived while another was on screen.
     private var waiting: [AppRequest] = []
 
@@ -163,6 +167,7 @@ final class AppModel {
     }
 
     func leftForBackground() {
+        if hasUnsavedChanges { save() }
         isUnlocked = false
         hasAskedPhone = false
         if settings.notifies == true { Alerts.watch(vault.activity, engine: engine, isPrivate: settings.hidesBalance) }
@@ -208,12 +213,16 @@ final class AppModel {
     /// Shows a different wallet. Nothing is connected or signed by looking.
     func select(_ wallet: Wallet) {
         let isSame = wallet.key == self.wallet?.key
-        update { $0.wallet = wallet }
+        update(soon: true) { $0.wallet = wallet }
         guard !isSame else { return }
         notice = nil
         restore()
         browser.walletChanged()
-        Task { await refresh() }
+        Task {
+            // Someone flicking through their cards doesn't need every one of them asked for.
+            try? await Task.sleep(for: .milliseconds(400))
+            if self.wallet?.key == wallet.key { await refreshIfStale() }
+        }
     }
 
     /// Starts from the last balances we saw for this wallet.
@@ -293,7 +302,7 @@ final class AppModel {
         _ = await (balances, outcomes)
         guard self.wallet?.address == wallet.address, let portfolio = holdings.portfolio, let date = holdings.updated,
               date != vault.snapshots[wallet.key]?.date else { return }
-        update { $0.snapshots[wallet.key] = Snapshot(portfolio: portfolio, date: date) }
+        update(soon: true) { $0.snapshots[wallet.key] = Snapshot(portfolio: portfolio, date: date) }
     }
 
     func refreshIfStale() async {
@@ -503,10 +512,10 @@ final class AppModel {
         browser.walletChanged()
     }
 
-    func keep(_ pages: [SavedPage]) { if pages != vault.pages { update { $0.pages = pages } } }
+    func keep(_ pages: [SavedPage]) { if pages != vault.pages { update(soon: true) { $0.pages = pages } } }
 
     func visited(_ page: SavedPage) {
-        update {
+        update(soon: true) {
             $0.visits.removeAll { $0.host == page.host }
             $0.visits = Array(([page] + $0.visits).prefix(20))
         }
@@ -545,17 +554,47 @@ final class AppModel {
         return vault.contacts.first { $0.address.lowercased() == address.lowercased() }?.name
     }
 
-    private func update(_ change: (inout Vault) -> Void) {
+    /// `soon` is for things that are fine to lose if the app dies this second, like which wallet is on screen.
+    /// Anything signed is written before this returns.
+    private func update(soon: Bool = false, _ change: (inout Vault) -> Void) {
         change(&vault)
-        do {
-            try store.save(vault)
-            hasUnsavedChanges = false
-        } catch {
-            hasUnsavedChanges = true
-            // A locked iPhone isn't a full one. `wake` tries again.
-            guard !isWaitingForVault, UIApplication.shared.isProtectedDataAvailable else { return }
-            notice = Notice("Your changes weren't saved", "Free up some space on your iPhone, then try again.")
+        version += 1
+        guard soon else { return save() }
+        hasUnsavedChanges = true
+        guard saving == nil else { return }
+        saving = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            saving = nil // a change from here on needs a save of its own
+            let (store, vault, version) = (store, vault, version)
+            let result = await Task.detached(priority: .utility) { Result { try store.save(vault, version: version) } }.value
+            if version == self.version { finished(result) }
         }
+    }
+
+    private func save() {
+        saving?.cancel()
+        saving = nil
+        finished(Result { try store.save(vault, version: version) })
+    }
+
+    private func finished(_ result: Result<Void, any Error>) {
+        if case .success = result { return hasUnsavedChanges = false }
+        hasUnsavedChanges = true
+        // A locked iPhone isn't a full one. `wake` tries again.
+        guard !isWaitingForVault, UIApplication.shared.isProtectedDataAvailable else { return }
+        notice = Notice("Your changes weren't saved", "Free up some space on your iPhone, then try again.")
+    }
+
+    /// Someone you know whose address begins and ends like this one, but isn't it. Scammers make these on purpose.
+    func twin(of address: String) -> String? {
+        let known = vault.contacts.map { ($0.name, $0.address) } + vault.wallets.map { ($0.displayName, $0.address) }
+        return known.first { Self.isTwin(address, $0.1) }?.0
+    }
+
+    nonisolated static func isTwin(_ a: String, _ b: String) -> Bool {
+        let (a, b) = (a.lowercased(), b.lowercased())
+        return a != b && a.prefix(6) == b.prefix(6) && a.suffix(4) == b.suffix(4)
     }
 
     private func show(_ error: Error) {
