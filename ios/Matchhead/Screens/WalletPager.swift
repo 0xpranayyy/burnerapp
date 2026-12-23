@@ -100,8 +100,7 @@ private struct WalletPage: View {
     private var portfolio: Portfolio? { isCurrent ? model.holdings.portfolio : model.vault.snapshots[wallet.key]?.portfolio }
 
     var body: some View {
-        // One scene moves at a time, and none during a swipe.
-        ThemeScene(theme: theme, isAnimated: isCurrent && isVisible && !swipe.isMoving)
+        Garden(theme: theme, isAwake: isCurrent && isVisible, swipe: swipe)
             .aspectRatio(ThemeScene.hero, contentMode: .fit)
             .stretchesWhenPulled()
             .overlay(alignment: .bottomLeading) { summary }
@@ -202,6 +201,15 @@ private struct WalletPage: View {
 }
 
 // MARK: What follows the finger
+
+/// One scene moves at a time, and none during a swipe.
+/// On its own, so a swipe starting or ending doesn't add up every wallet's balance again.
+private struct Garden: View {
+    let theme: Theme
+    let isAwake: Bool
+    let swipe: Swipe
+    var body: some View { ThemeScene(theme: theme, isAnimated: isAwake && !swipe.isMoving) }
+}
 
 /// The page's colour, blending from one wallet's to the next as you swipe.
 struct Backdrop: View {
