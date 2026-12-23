@@ -224,6 +224,7 @@ struct ActivityView: View {
     private func subtitle(_ entry: ChainEntry) -> String {
         let network = Network.name(entry.chainId)
         if entry.failed { return "Failed on \(network)" }
+        if entry.isPending == true { return entry.kind == .sent ? "On its way" : "Arriving" }
         let who = entry.counterparty.flatMap(model.name(for:)) ?? entry.counterpartyName ?? entry.counterparty?.shortAddress
         return switch entry.kind {
         case .sent: "To \(who ?? "someone")"

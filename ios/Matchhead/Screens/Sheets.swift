@@ -12,7 +12,7 @@ struct AddTokenView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Network", selection: $network) { ForEach(model.networks) { Text($0.name).tag($0) } }
+                    Picker("Network", selection: $network) { ForEach(model.appNetworks) { Text($0.name).tag($0) } }
                     TextField("Token contract address", text: $address, prompt: Text("Token contract address").foregroundStyle(.quiet), axis: .vertical)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.asciiCapable)
                 } footer: {

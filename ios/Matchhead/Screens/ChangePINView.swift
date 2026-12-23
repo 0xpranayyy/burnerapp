@@ -17,7 +17,7 @@ struct ChangePINView: View {
     @State private var usesKeyboard = false
     @FocusState private var isTyping: Bool
 
-    private var palette: Palette { step == .done ? .jade : .of(model.card) }
+    private var palette: Palette { step == .done ? .jade : .of(model.tappable) }
 
     var body: some View {
         VStack(spacing: Metrics.block) {

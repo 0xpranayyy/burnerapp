@@ -32,7 +32,7 @@ struct ReceiveView: View {
             .padding(Metrics.section)
             .background(.white, in: .rect(cornerRadius: Metrics.heroRadius))
             .shadow(color: Color.black.opacity(0.2), radius: 30, y: 14)
-            Text("Works on \(model.networks.filter { !$0.isTest }.map(\.name).formatted(.list(type: .and))). Anything sent on another network could be lost.")
+            Text(wallet.isBitcoin ? "For bitcoin only. Coins from other networks could be lost, and so could Ordinals or Runes, which Matchhead doesn't look after." : "Works on \(model.networks.filter { !$0.isTest }.map(\.name).formatted(.list(type: .and))). Anything sent on another network could be lost.")
                 .prose(.subheadline)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.white)

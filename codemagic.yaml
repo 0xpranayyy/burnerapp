@@ -85,6 +85,10 @@ workflows:
           snap wallets 20 $A TOUR_SHEET=wallets
           snap several 18 $A TOUR_WALLETS=1
           snap switched 32 $A TOUR_WALLETS=1 TOUR_SHEET=switch
+          B=TOUR_ADDRESS=bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq
+          snap bitcoin 18 $B TOUR_THEME=foxglove
+          snap bitcoin-receive 20 $B TOUR_THEME=foxglove TOUR_SHEET=receive
+          snap bitcoin-activity 20 $B TOUR_THEME=foxglove TOUR_TAB=activity
           snap explore 12 $A TOUR_TAB=explore
           snap browser 30 $A TOUR_TAB=explore TOUR_PAGE=app.uniswap.org
           snap deck 50 $A TOUR_TAB=explore TOUR_PAGE=revoke.cash,app.uniswap.org,app.aave.com

@@ -4,12 +4,14 @@ import Burner from '@arx-research/libburner';
 import { execHaloCmdRN } from '@arx-research/libhalo/api/react-native';
 import { cbc } from '@noble/ciphers/aes';
 import { sha256 } from '@noble/hashes/sha2';
-import { getAddress, keccak256, parseTransaction, recoverAddress, recoverTransactionAddress, serializeTransaction, type Address, type Hex } from 'viem';
+import { getAddress, isAddress, keccak256, parseTransaction, recoverAddress, recoverTransactionAddress, serializeTransaction, type Address, type Hex } from 'viem';
 import { SignerError } from './errors';
 import type { Subject } from './subject';
+import { addressOf } from './bitcoin';
 
 export interface Wallet {
-  address: Address;
+  /** 0x… for most cards, bc1… for a Bitcoin Burner. */
+  address: Address | string;
   keyNumber: number;
   publicKey: string;
   name: string | null;
@@ -45,8 +47,16 @@ export async function readWallet(transceive: Transceive): Promise<Wallet> {
   if (typeof publicKey !== 'string' || !isWalletSlot(data.keyNumber)) {
     throw new SignerError('NOT_SET_UP', 'The card has no wallet key.');
   }
+  let address: string = getAddress(data.eoaAddress);
+  // The maker writes what the card is where its owner can't change it. The theme is the owner's choice, so it only
+  // counts on cards without that mark.
+  if (data.latch2Decoded ? data.latch2Decoded.startsWith('brnrbtc') : data.theme.flavor === 'BurnerBTC') {
+    address = addressOf(publicKey);
+    // Worked out twice, by us and by libBurner. Money sent to a wrong address can't come back.
+    if (address !== data.btcAddress) throw new SignerError('UNEXPECTED', "The card's Bitcoin address didn't add up.");
+  }
   return {
-    address: getAddress(data.eoaAddress),
+    address,
     keyNumber: data.keyNumber,
     publicKey,
     name: data.graffiti?.name?.trim() || null,
@@ -160,6 +170,8 @@ export async function signWithCard(
   transceive: Transceive, subject: Subject, wallet: Wallet, rawPwdDigest: string,
 ): Promise<Hex> {
   if (!isWalletSlot(wallet.keyNumber)) throw new SignerError('UNEXPECTED', 'Not a wallet key slot.');
+  const { address } = wallet;
+  if (!isAddress(address)) throw new SignerError('UNEXPECTED', 'This card holds bitcoin, not an Ethereum wallet.');
   const exec = executor(transceive);
   const lock = await readLock(exec, wallet);
   const blocked = blockedBecause(lock);
@@ -178,8 +190,8 @@ export async function signWithCard(
     },
     chainRpcUrls: { http: [] },
     burnerData: {
-      address: wallet.address,
-      eoaAddress: wallet.address,
+      address,
+      eoaAddress: address,
       keyNumber: wallet.keyNumber,
       graffiti: { type: 'wallet' },
     } as any,
@@ -187,7 +199,7 @@ export async function signWithCard(
   burner.setRawPwdDigest(rawPwdDigest);
 
   const signature = await signSubject(burner.asViemAccount(), subject);
-  if (!(await verify(subject, wallet.address, signature))) {
+  if (!(await verify(subject, address, signature))) {
     throw new SignerError('BAD_SIGNATURE', "The signature doesn't match this wallet.");
   }
   return signature;

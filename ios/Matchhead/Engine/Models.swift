@@ -2,6 +2,7 @@ import Foundation
 
 /// The wallet read from a Burner. Public information only: no key or PIN ever reaches the phone's storage.
 struct Wallet: Codable, Equatable, Sendable {
+    /// 0x… for most cards, bc1… for a Bitcoin Burner.
     let address: String
     let keyNumber: Int
     let publicKey: String
@@ -14,6 +15,7 @@ struct Wallet: Codable, Equatable, Sendable {
     }
 
     var isWatched: Bool { keyNumber == 0 }
+    var isBitcoin: Bool { key.hasPrefix("bc1") }
     /// How this wallet is filed. Addresses mean the same thing in any mix of capitals.
     var key: String { address.lowercased() }
     var displayName: String { name ?? (isWatched ? address.shortAddress : "My Burner") }

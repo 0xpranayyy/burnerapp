@@ -37,7 +37,7 @@ final class ApprovalModel: Identifiable {
 
     var wallet: Wallet? { app.card }
     /// Worth naming once there's more than one to mix up.
-    var signer: Wallet? { app.vault.wallets.filter { !$0.isWatched }.count > 1 ? wallet : nil }
+    var signer: Wallet? { app.vault.wallets.filter { !$0.isWatched && !$0.isBitcoin }.count > 1 ? wallet : nil }
 
     func look() async {
         guard request.format == .transaction, request.app != nil || review.kind != .transfer, let wallet else { return }
