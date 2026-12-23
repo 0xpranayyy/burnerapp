@@ -173,6 +173,12 @@ struct WalletTests {
         #expect(try await engine.health(wallet, over: card) == CardHealth(failures: 0, problem: nil))
     }
 
+    @Test func walletConnectReportsNothing() {
+        WalletConnectReports.stop()
+        #expect(UserDefaults.standard.object(forKey: "com.walletconnect.sdk.telemetryEnabled") as? Bool == false)
+        #expect(UserDefaults.standard.data(forKey: "com.walletconnect.sdk.initEvents") == nil)
+    }
+
     @Test func answersWalletConnectOnTheSpot() throws {
         let engine = try SignerEngine()
         #expect(engine.keccak(Data()).hex == "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")

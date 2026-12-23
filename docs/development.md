@@ -65,9 +65,14 @@ Release builds of the app accept `https` only. The server keeps requests in memo
 The `testflight` workflow in `codemagic.yaml` runs the tests, signs a release build and uploads it. The comments at the top of the file list
 what it needs. Put `[skip ci]` in a commit message to push without a build.
 
+## App Store and launch pictures
+
+`design/launch/app-store.md` holds the listing, the privacy answers and the notes for App Review. `node design/launch/build.mjs <screenshots> <output>`
+makes the pictures and the film, from the `shots.zip` of an `ios-test` build.
+
 ## The website
 
 `node design/site/build.mjs` writes it into `docs/`, from the same art and colours as the app. Run `design/site/art.py`
 first if the themes changed. Preview the folder through a local server, not by opening the file.
-`design/old-themes` is only for the launch pictures, until they're made again. [matchhead.vercel.app](https://matchhead.vercel.app)
+[matchhead.vercel.app](https://matchhead.vercel.app)
 serves that folder, with the settings in `vercel.json`.

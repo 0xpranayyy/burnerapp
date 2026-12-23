@@ -8,6 +8,15 @@ func makeDappLink(projectID: String, engine: SignerEngine, events: DappEvents) -
     WalletConnectLink(projectID: projectID, engine: engine, events: events)
 }
 
+/// The library tells WalletConnect each time it starts, unless told not to before it's first used. With that off it
+/// still writes every start down, so those notes are cleared too.
+enum WalletConnectReports {
+    static func stop(_ defaults: UserDefaults = .standard) {
+        defaults.set(false, forKey: "com.walletconnect.sdk.telemetryEnabled")
+        defaults.removeObject(forKey: "com.walletconnect.sdk.initEvents")
+    }
+}
+
 @MainActor
 private final class WalletConnectLink: DappLink {
     private let events: DappEvents
@@ -18,6 +27,7 @@ private final class WalletConnectLink: DappLink {
     init?(projectID: String, engine: SignerEngine, events: DappEvents) {
         guard let group = Self.keychainGroup(), let redirect = try? AppMetadata.Redirect(native: "matchhead://", universal: nil) else { return nil }
         self.events = events
+        WalletConnectReports.stop()
         Networking.configure(groupIdentifier: group, projectId: projectID, socketFactory: Sockets())
         Pair.configure(metadata: AppMetadata(
             name: "Matchhead", description: "Approve with a tap of your Burner card.",
