@@ -87,9 +87,12 @@ struct RequestLinkTests {
 
 struct VaultTests {
     @Test func savesAndNeverOverwritesAFileItCannotRead() throws {
-        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        // The real folder has a space in its name too. Forgetting that once made every launch look like the first.
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "Application Support")
         var vault = Vault()
         vault.hasOnboarded = true
+        vault.wallets = [.watching("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", name: "Juniper")]
+        vault.wallet = vault.wallets.first
         try VaultStore(directory: folder).save(vault)
         #expect(VaultStore(directory: folder).load() == vault)
 
@@ -97,7 +100,18 @@ struct VaultTests {
         let store = VaultStore(directory: folder)
         #expect(store.load() == Vault())
         try store.save(vault)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path()).count == 2)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)).count == 2)
+    }
+
+    @Test func waitsForALockedPhoneInsteadOfStartingOver() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        // A folder where the file should be: it's there, but it can't be read.
+        try FileManager.default.createDirectory(at: folder.appending(path: "vault.json"), withIntermediateDirectories: true)
+        let store = VaultStore(directory: folder)
+        _ = store.load()
+        #expect(store.isOutOfReach)
+        #expect(throws: (any Error).self) { try store.save(Vault()) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)) == ["vault.json"])
     }
 }
 

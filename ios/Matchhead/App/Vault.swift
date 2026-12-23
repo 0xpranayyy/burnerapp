@@ -137,22 +137,32 @@ final class VaultStore {
     private let url: URL
     /// Set when a file exists that we couldn't read, so we never overwrite it with an empty one.
     private var isDamaged = false
+    /// Set when the file is there but iOS won't open it yet, because the iPhone is locked. Nothing may be written until it's been read.
+    private(set) var isOutOfReach = false
 
     init(directory: URL = .applicationSupportDirectory) {
         url = directory.appending(path: "vault.json")
     }
 
-    func load() -> Vault {
-        guard FileManager.default.fileExists(atPath: url.path()) else { return Vault() }
+    /// iOS can start the app while the iPhone is locked, when the file can't be opened. That's not the same as having no file.
+    func load(isPhoneUnlocked: Bool = false) -> Vault {
+        isOutOfReach = false
         do {
             return try JSONDecoder().decode(Vault.self, from: Data(contentsOf: url))
+        } catch CocoaError.fileReadNoSuchFile {
+            return Vault()
         } catch {
+            guard error is DecodingError || isPhoneUnlocked else {
+                isOutOfReach = true
+                return Vault()
+            }
             isDamaged = true
             return Vault()
         }
     }
 
     func save(_ vault: Vault) throws {
+        guard !isOutOfReach else { throw CocoaError(.fileReadNoPermission) }
         if isDamaged {
             let aside = url.deletingPathExtension().appendingPathExtension("damaged-\(Int(Date.now.timeIntervalSince1970)).json")
             try FileManager.default.moveItem(at: url, to: aside)

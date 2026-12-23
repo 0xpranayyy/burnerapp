@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -55,7 +56,10 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         ZStack {
-            if model.vault.hasOnboarded {
+            if model.isWaitingForVault {
+                // Never onboarding: there may well be cards in there.
+                Color.black.ignoresSafeArea()
+            } else if model.vault.hasOnboarded {
                 HomeView().transition(.scale(scale: 0.96).combined(with: .opacity))
             } else {
                 OnboardingView().transition(.opacity)
@@ -105,6 +109,7 @@ struct RootView: View {
         .environment(\.theme, model.theme)
         // Every theme is white on a deep colour, by day and by night.
         .preferredColorScheme(.dark)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in model.wake() }
         // The curtain is the real lock screen. This is what's behind it for the first moment.
         .overlay { if model.isCovered { ThemeScene(theme: model.theme, isAnimated: false).ignoresSafeArea() } }
         .onChange(of: model.isCovered, initial: true) { drawCurtain() }
@@ -114,6 +119,7 @@ struct RootView: View {
                 drawCurtain() // now, before iOS takes its picture for the app switcher
             }
             guard phase == .active else { return }
+            model.wake()
             drawCurtain()
             Task { await model.unlockWithPhone(byItself: true) }
             Task { await model.refreshIfStale() }

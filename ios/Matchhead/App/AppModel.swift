@@ -63,6 +63,10 @@ final class AppModel {
     /// Kept here so a page is still open when you come back to it.
     @ObservationIgnored private(set) lazy var browser = Browser(app: self)
     private let store: VaultStore
+    /// The iPhone was locked when the app started, so what you've saved hasn't been read yet.
+    private(set) var isWaitingForVault = false
+    /// Something changed while the iPhone was locked, and still has to be written down.
+    @ObservationIgnored private var hasUnsavedChanges = false
     /// App requests that arrived while another was on screen.
     private var waiting: [AppRequest] = []
 
@@ -84,12 +88,25 @@ final class AppModel {
         self.reader = reader
         self.store = store
         vault = store.load()
+        isWaitingForVault = store.isOutOfReach
         holdings = Holdings(engine: engine)
         dapps = Dapps(engine: engine)
         restore()
         dapps.onRequest = { [weak self] in self?.receive($0) }
         dapps.onProposal = { [weak self] in self?.show($0) }
         dapps.start()
+    }
+
+    /// The iPhone is unlocked and the app is on screen: read or write whatever had to wait for that.
+    func wake() {
+        let isPhoneUnlocked = UIApplication.shared.isProtectedDataAvailable
+        if isWaitingForVault {
+            vault = store.load(isPhoneUnlocked: isPhoneUnlocked)
+            isWaitingForVault = store.isOutOfReach
+            restore()
+        } else if hasUnsavedChanges, isPhoneUnlocked {
+            update { _ in }
+        }
     }
 
     // MARK: Card
@@ -532,7 +549,11 @@ final class AppModel {
         change(&vault)
         do {
             try store.save(vault)
+            hasUnsavedChanges = false
         } catch {
+            hasUnsavedChanges = true
+            // A locked iPhone isn't a full one. `wake` tries again.
+            guard !isWaitingForVault, UIApplication.shared.isProtectedDataAvailable else { return }
             notice = Notice("Your changes weren't saved", "Free up some space on your iPhone, then try again.")
         }
     }
