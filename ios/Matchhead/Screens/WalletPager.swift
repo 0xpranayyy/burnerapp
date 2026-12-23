@@ -7,9 +7,8 @@ final class Swipe {
     /// In pages from the first. Missing until the pager has been laid out.
     var place: Double?
     var isMoving = false
-    /// A finger started this, rather than a wallet being chosen from a list. Only then does stopping choose one.
-    @ObservationIgnored var isByHand = false
-    @ObservationIgnored var isTouching = false
+    /// The pages have been on the current wallet once, so where they rest from now on means something.
+    @ObservationIgnored var hasArrived = false
     @ObservationIgnored var settling: Task<Void, Never>?
 }
 
@@ -40,22 +39,20 @@ struct WalletPager: View {
         .scrollIndicators(.hidden)
         .scrollDisabled(wallets.count < 2)
         .scrollClipDisabled()
-        .onScrollGeometryChange(for: Double.self, of: Self.place) { _, place in
-            swipe.place = place
-            settleSoon(on: place)
-        }
-        .onScrollPhaseChange { _, phase, context in
-            swipe.isMoving = phase != .idle
-            swipe.isTouching = phase == .tracking || phase == .interacting
-            if phase == .interacting { swipe.isByHand = true }
-            if phase == .idle { settle(on: Self.place(context.geometry)) }
-        }
+        // Everything goes by where the pages are. The scroll view's own word on when a swipe starts and ends didn't
+        // arrive reliably, and then the colours changed but the wallet didn't.
+        .onScrollGeometryChange(for: Double.self, of: Self.place, action: { _, place in moved(to: place) })
+        #if DEBUG && targetEnvironment(simulator)
+        .onScrollPhaseChange { _, phase in ScreenshotTour.trace("phase \(phase)") }
+        #endif
         // Chosen somewhere else, such as the list of wallets.
         .onChange(of: current) { _, current in
-            swipe.isByHand = false
             if shown != current { withAnimation(.spring(duration: 0.45, bounce: 0.12)) { shown = current } }
         }
-        .onDisappear { swipe.isMoving = false }
+        .onDisappear {
+            swipe.settling?.cancel()
+            swipe.isMoving = false
+        }
         .overlay(alignment: .bottom) { Fade(swipe: swipe) }
         .overlay(alignment: .bottomLeading) { if wallets.count > 1 { Dots(count: wallets.count, current: index(of: current), swipe: swipe, choose: { model.select(wallets[$0]) }) } }
         .sensoryFeedback(.impact(flexibility: .soft), trigger: shown)
@@ -63,28 +60,33 @@ struct WalletPager: View {
 
     private func index(of key: String) -> Int { wallets.firstIndex { $0.key == key } ?? 0 }
 
-    /// Shows the wallet a swipe stopped on. It goes by where the pages really are, not by what `scrollPosition`
-    /// last reported, which can still be the wallet before when the page has already stopped.
-    private func settle(on place: Double) {
-        guard swipe.isByHand, !swipe.isTouching else { return }
-        let index = Int(place.rounded())
-        guard wallets.indices.contains(index) else { return }
-        swipe.isByHand = false
-        swipe.isMoving = false
+    private func moved(to place: Double) {
+        swipe.place = place
         swipe.settling?.cancel()
-        let wallet = wallets[index]
-        if shown != wallet.key { shown = wallet.key }
-        if model.wallet?.key != wallet.key { model.select(wallet) }
+        let isWhole = place == place.rounded()
+        if !isWhole, !swipe.isMoving { swipe.isMoving = true }
+        guard isWhole else { return }
+        // Passing over a page isn't stopping on it. Resting there is.
+        swipe.settling = Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            if !Task.isCancelled { settle(on: Int(place)) }
+        }
     }
 
-    /// In case the end of a swipe is never announced: resting on a whole page for a moment counts too.
-    private func settleSoon(on place: Double) {
-        swipe.settling?.cancel()
-        guard swipe.isByHand, place == place.rounded() else { return }
-        swipe.settling = Task {
-            try? await Task.sleep(for: .milliseconds(300))
-            if !Task.isCancelled { settle(on: place) }
-        }
+    /// Shows the wallet whose page the swipe stopped on.
+    private func settle(on index: Int) {
+        swipe.isMoving = false
+        let wallets = model.vault.wallets
+        guard wallets.indices.contains(index) else { return }
+        let wallet = wallets[index], isCurrent = wallet.key == model.wallet?.key
+        #if DEBUG && targetEnvironment(simulator)
+        ScreenshotTour.trace("rest on \(index), shown \(shown?.prefix(6) ?? "-"), arrived \(swipe.hasArrived), current \(isCurrent)")
+        #endif
+        // Before that, the pages may only be on their way to the wallet you had open last time.
+        guard swipe.hasArrived || isCurrent else { return }
+        swipe.hasArrived = true
+        if shown != wallet.key { shown = wallet.key }
+        if !isCurrent { model.select(wallet) }
     }
 
     nonisolated private static func place(_ scroll: ScrollGeometry) -> Double {

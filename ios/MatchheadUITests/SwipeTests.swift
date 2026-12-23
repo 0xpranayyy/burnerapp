@@ -16,7 +16,14 @@ final class SwipeTests: XCTestCase {
         XCTAssertFalse(wallet("Sorrel").exists)
 
         drag(app, from: 0.85, to: 0.15)
-        XCTAssertTrue(wallet("Sorrel").waitForExistence(timeout: 10), "The swipe didn't switch the wallet")
+        let hasSwitched = wallet("Sorrel").waitForExistence(timeout: 10)
+        if !hasSwitched {
+            let picture = XCTAttachment(screenshot: app.screenshot())
+            picture.lifetime = .keepAlways
+            add(picture)
+            print("AFTER SWIPE", app.buttons.allElementsBoundByIndex.map(\.label))
+        }
+        XCTAssertTrue(hasSwitched, "The swipe didn't switch the wallet")
         XCTAssertFalse(wallet("Juniper").exists)
         let balance = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Balance $")).firstMatch
         XCTAssertTrue(balance.waitForExistence(timeout: 45), "The new wallet's balance never loaded")

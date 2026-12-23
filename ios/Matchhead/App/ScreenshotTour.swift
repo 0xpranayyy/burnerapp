@@ -50,6 +50,9 @@ enum ScreenshotTour {
         try? (old + line).write(to: url, atomically: true, encoding: .utf8)
     }
 
+    /// For the swipe test: what the pager saw, in order.
+    static func trace(_ what: String) { note("  pager: \(what)") }
+
     static func go(_ model: AppModel) async {
         note("screen shown")
         Task {

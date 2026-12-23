@@ -27,7 +27,14 @@ workflows:
           xcodebuild test -project ios/Matchhead.xcodeproj -scheme Matchhead \
             -destination "platform=iOS Simulator,id=$DEVICE" \
             -resultBundlePath test.xcresult -derivedDataPath build/dd \
-            WALLETCONNECT_PROJECT_ID="$WALLETCONNECT_PROJECT_ID" BLOCKSCOUT_API_KEY="$BLOCKSCOUT_API_KEY" | tee xcodebuild.log
+            WALLETCONNECT_PROJECT_ID="$WALLETCONNECT_PROJECT_ID" BLOCKSCOUT_API_KEY="$BLOCKSCOUT_API_KEY" | tee xcodebuild.log || FAILED=1
+          # What the app saw while it was being swiped.
+          cat "$(xcrun simctl get_app_container "$DEVICE" com.0xpranayyy.matchhead data)/Documents/timing.txt" || true
+          if [ -n "${FAILED:-}" ]; then
+            mkdir -p shots && xcrun xcresulttool export attachments --path test.xcresult --output-path shots || true
+            zip -qr shots.zip shots || true
+            exit 1
+          fi
       - name: Take pictures of the real screens
         script: |
           DEVICE=$(xcrun simctl list devices available | grep -E 'iPhone 17 Pro \(|iPhone 17 \(' | grep -Eo '[0-9A-F-]{36}' | tail -1)
