@@ -580,7 +580,7 @@ struct PagePanel: View {
                 .buttonStyle(.plain)
             }
             Menu {
-                ForEach(model.appNetworks) { network in
+                ForEach(model.networks) { network in
                     Button(network.name, systemImage: network.id == browser.chain(for: browser.host) ? "checkmark" : "") {
                         browser.choose(network)
                         Haptics.shared.tick()

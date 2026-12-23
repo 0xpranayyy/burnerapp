@@ -132,11 +132,10 @@ extension String {
 
     /// The whole address in groups of four, easier to compare by eye.
     var groupedAddress: String {
-        let start = hasPrefix("0x") && count == 42 ? 2 : hasPrefix("bc1") ? 4 : 0
-        guard start > 0 else { return self }
-        let digits = Array(dropFirst(start))
+        guard hasPrefix("0x"), count == 42 else { return self }
+        let digits = Array(dropFirst(2))
         let groups = stride(from: 0, to: digits.count, by: 4).map { String(digits[$0..<min($0 + 4, digits.count)]) }
-        return prefix(start) + " " + groups.joined(separator: " ")
+        return "0x " + groups.joined(separator: " ")
     }
 }
 
@@ -160,9 +159,8 @@ struct AddressText: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 2) {
-                ForEach(Array(stride(from: 0, to: groups.count, by: 5)), id: \.self) { start in
-                    line(start, prefix: start == 0 ? String(address.prefix(address.hasPrefix("0x") ? 2 : 4)) : "")
-                }
+                line(0, prefix: "0x")
+                line(5, prefix: "")
             }
             .fixedSize()
             ExactText(value: address.groupedAddress, weight: .semibold)

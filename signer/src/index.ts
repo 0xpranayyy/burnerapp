@@ -1,5 +1,4 @@
 import './shim';
-import { BITCOIN, bitcoinHistory, bitcoinPortfolio, isBitcoinAddress, parseBitcoinAddress } from './bitcoin';
 import { getAddress, isAddress, type Hex } from 'viem';
 import { changePin, readHealth, readWallet, signWithCard, verify, type Transceive, type Wallet } from './card';
 import { networkOf, setIndexerKey } from './chains';
@@ -71,7 +70,6 @@ const methods: Record<string, (args: any) => unknown> = {
   /** One tap: sign. `digest` must be the one from the review the person approved. */
   async sign(args: { format?: Format; json: string; digest: Hex; wallet: Wallet; pinDigest: string }) {
     const request = parseSubject(args.format ?? 'typedData', args.json);
-    if (isBitcoinAddress(args.wallet.address)) throw new SignerError('INVALID', "This card holds bitcoin, so it can't approve this.");
     if (request.digest !== args.digest) throw new SignerError('UNEXPECTED', 'The request changed after review.');
     if (!/^[0-9a-f]{32}$/.test(args.pinDigest)) throw new SignerError('UNEXPECTED', 'Bad PIN digest.');
     return { signature: await signWithCard(transceive, request, args.wallet, args.pinDigest) };
@@ -84,14 +82,7 @@ const methods: Record<string, (args: any) => unknown> = {
 
   // Reading and sending. None of these can reach the card.
   configure({ indexerKey }: { indexerKey: string }) { setIndexerKey(indexerKey); return {}; },
-  portfolio: (args: any) => (isBitcoinAddress(args.address) ? bitcoinPortfolio(args) : portfolio(args)),
-  history: (args: any) => (isBitcoinAddress(args.address) ? bitcoinHistory(args) : history(args)),
-  collectibles: (args: any) => (isBitcoinAddress(args.address) ? { items: [], failed: [], unavailable: [BITCOIN] } : collectibles(args)),
-  nameOf: (args: any) => (isBitcoinAddress(args.address) ? { name: null } : nameOf(args)),
-  /** Whose balances to show. Unlike `resolve`, which finds someone to pay, this takes Bitcoin addresses too. */
-  follow: ({ text }: { text: string }) =>
-    (/^(bitcoin:|bc1)/i.test(text.trim()) ? { address: parseBitcoinAddress(text), name: null } : resolve({ text })),
-  chart, resolve, prepareSend, prepareRequest, prepareFreeUSDC, relayFreeUSDC, broadcast, receipt, simulate, read,
+  portfolio, chart, history, collectibles, resolve, nameOf, prepareSend, prepareRequest, prepareFreeUSDC, relayFreeUSDC, broadcast, receipt, simulate, read,
   token: ({ chainId, address }: { chainId: number; address: string }) => {
     if (!isAddress(address, { strict: false })) throw new SignerError('INVALID', "That isn't an address.");
     return describe(networkOf(chainId), getAddress(address))

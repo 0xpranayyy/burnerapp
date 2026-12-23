@@ -127,9 +127,6 @@ final class SignerEngine: @unchecked Sendable {
 
     func resolve(_ text: String) async throws -> Resolved { try await call("resolve", ["text": text]) }
 
-    /// Like `resolve`, but for looking rather than paying, so it takes Bitcoin addresses too.
-    func follow(_ text: String) async throws -> Resolved { try await call("follow", ["text": text]) }
-
     func name(of address: String) async throws -> String? {
         struct Result: Decodable { let name: String? }
         let result: Result = try await call("nameOf", ["address": address])

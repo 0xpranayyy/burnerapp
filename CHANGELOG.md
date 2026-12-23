@@ -2,8 +2,6 @@
 
 ## 1.0, not released yet
 
-- Bitcoin Burners: see the balance, price and history, and receive to the card's own address. Sending comes later.
-- Follow any Bitcoin address that starts with bc1.
 - Fixed: on a wide iPhone with its tab bar at the side, the next card peeked out and swiping didn't switch wallets.
 - Fixed: one junk token with a broken name or picture could stop all of a wallet's balances from loading.
 - Fixed: swiping to another card changed the colours but not always the wallet. Now it switches and loads its balance.

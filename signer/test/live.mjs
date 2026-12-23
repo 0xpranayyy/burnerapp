@@ -49,8 +49,3 @@ await Promise.all(all.map(async ([chainId, coin]) => {
   const preview = made.value && await call('simulate', { json: made.value.json, wallet: address });
   console.log(chainId, coin, '|', made.error?.message ?? review.value?.title, '| fee', review?.value?.fee, '| chart', chart.value?.points.length, '| preview', preview?.error?.message ?? JSON.stringify(preview?.value?.sent));
 }));
-const bitcoin = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
-await run('bitcoin', 'portfolio', { address: bitcoin, chains: [0] }, JSON.stringify);
-await run('bitcoinHistory', 'history', { address: bitcoin, chains: [0] }, (v) =>
-  `more ${v.hasMore}, failed ${v.failed}, ${v.entries.length} entries\n${v.entries.slice(0, 4).map((e) => JSON.stringify(e)).join('\n')}`);
-await run('bitcoinChart', 'chart', { chainId: 0, address: null, range: 'week' }, (v) => `${v.points.length} points`);

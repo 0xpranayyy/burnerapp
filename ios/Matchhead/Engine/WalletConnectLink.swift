@@ -58,7 +58,7 @@ private final class WalletConnectLink: DappLink {
         proposals[proposal.id] = proposal
         let required = proposal.requiredNamespaces.flatMap { key, space in space.chains?.map(\.absoluteString) ?? [key] }
         let optional = proposal.optionalNamespaces?.values.flatMap { $0.chains?.map(\.absoluteString) ?? [] } ?? []
-        let known = Set((Network.main + Network.test).map { "eip155:\($0.id)" })
+        let known = Set(Network.allCases.map { "eip155:\($0.id)" })
         events.proposal(Dapps.Proposal(
             id: proposal.id, name: proposal.proposer.name,
             host: Self.host(context?.origin ?? proposal.proposer.url), icon: Self.icon(proposal.proposer.icons), trust: Self.trust(context),
@@ -78,7 +78,7 @@ private final class WalletConnectLink: DappLink {
     func approve(_ id: String, address: String) async throws {
         guard let proposal = proposals[id] else { throw SignerError(.badRequest, "It expired. Try again from the app.") }
         do {
-            let chains = (Network.main + Network.test).compactMap { Blockchain("eip155:\($0.id)") }
+            let chains = Network.allCases.compactMap { Blockchain("eip155:\($0.id)") }
             let namespaces = try AutoNamespaces.build(
                 sessionProposal: proposal, chains: chains, methods: AppRequestReader.methods, events: ["accountsChanged", "chainChanged"],
                 accounts: chains.compactMap { Account(blockchain: $0, address: address) }

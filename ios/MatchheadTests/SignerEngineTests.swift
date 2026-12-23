@@ -40,31 +40,6 @@ struct SignerEngineTests {
         #expect(try await !engine.verify(json, address: review.counterparty!.address, signature: signature))
     }
 
-    @Test func aBitcoinBurnerOpensItsBitcoinAddress() async throws {
-        let (_, json, review) = try await prepared()
-        // Private key 1, whose address is in BIP 173, on a card marked "brnrbtca25b.orange".
-        card.configure(#"{"key":"0000000000000000000000000000000000000000000000000000000000000001","latch":"62726e72627463613235622e6f72616e6765"}"#)
-        let wallet = try await engine.connect(over: card)
-        #expect(wallet.address == "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4")
-        #expect(wallet.isBitcoin && !wallet.isWatched)
-        #expect(wallet.address.groupedAddress == "bc1q w508 d6qe jxtd g4y5 r3za rvar y0c5 xw7k v8f3 t4")
-        await #expect(throws: (any Error).self) {
-            try await engine.sign(json, review: review, wallet: wallet, pinDigest: PIN.digest("123456"), over: card)
-        }
-    }
-
-    @Test func bitcoinAddressesAreToldApart() async throws {
-        let address = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
-        #expect(Links.bitcoin(in: address) == address)
-        #expect(Links.bitcoin(in: "bitcoin:\(address)?amount=0.1") == address)
-        #expect(Links.bitcoin(in: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266") == nil)
-        // Never someone to send Ethereum tokens to.
-        #expect(Links.recipient(in: address) == nil)
-        #expect(try await engine.follow(address).address == address)
-        await #expect(throws: (any Error).self) { try await engine.follow(String(address.dropLast())) }
-        await #expect(throws: (any Error).self) { try await engine.resolve(address) }
-    }
-
     @Test func wrongPINAndWrongCardAreNamed() async throws {
         let (wallet, json, review) = try await prepared()
         await #expect(throws: (any Error).self) {

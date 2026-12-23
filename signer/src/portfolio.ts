@@ -1,6 +1,5 @@
 // What an address holds. Balances come from the chain itself, so they're right even when an indexer is behind.
 import { erc20Abi, formatUnits, getAddress, isAddress, type Address } from 'viem';
-import { BITCOIN, BITCOIN_PRICE } from './bitcoin';
 import { canIndex, clientFor, indexer, networkOf, type Network } from './chains';
 import { getJSON } from './net';
 import { TOKENS_BY_CHAIN, findToken } from './registry';
@@ -162,7 +161,7 @@ export async function portfolio(args: { address: string; chains: number[]; added
 
 /** Price history for one asset, oldest first. */
 export async function chart({ chainId, address, range }: { chainId: number; address: string | null; range: 'day' | 'week' | 'month' | 'year' }) {
-  const key = chainId === BITCOIN ? BITCOIN_PRICE : priceKey(networkOf(chainId), address === null ? null : getAddress(address));
+  const key = priceKey(networkOf(chainId), address === null ? null : getAddress(address));
   if (!key) return { points: [] };
   const [seconds, span, period] = {
     day: [86_400, 48, '30m'], week: [604_800, 56, '3h'], month: [2_592_000, 60, '12h'], year: [31_536_000, 73, '5d'],

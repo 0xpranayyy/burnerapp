@@ -60,14 +60,14 @@ struct TokenIcon: View {
         }
         .clipShape(.circle)
         .overlay(alignment: .bottomTrailing) {
-            if let chainId, chainId != Network.ethereum.id, chainId != Network.bitcoin.id { NetworkBadge(chainId: chainId).frame(width: 18, height: 18).offset(x: 3, y: 3) }
+            if let chainId, chainId != Network.ethereum.id { NetworkBadge(chainId: chainId).frame(width: 18, height: 18).offset(x: 3, y: 3) }
         }
         .accessibilityHidden(true)
     }
 
     private var letter: some View {
         GeometryReader { proxy in
-            Text(symbol == "BTC" ? "₿" : symbol.prefix(1).uppercased())
+            Text(symbol.prefix(1).uppercased())
                 .font(.custom(Allo.name(.bold, display: true), fixedSize: proxy.size.height * 0.46))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -89,7 +89,6 @@ struct TokenIcon: View {
     /// The same token always gets the same colour.
     private var tint: Color {
         switch symbol {
-        case "BTC": return Color(hex: 0xC86A0B)
         case "POL", "WPOL": return Color(hex: 0x7440D6)
         case "BNB", "WBNB": return Color(hex: 0xC08A10)
         case "AVAX", "WAVAX": return Color(hex: 0xD23B40)
@@ -145,7 +144,6 @@ struct NetworkBadge: View {
         case .gnosis: "G"
         case .unichain: "U"
         case .linea: "L"
-        case .bitcoin: "₿"
         default: "T"
         }
     }
@@ -153,7 +151,6 @@ struct NetworkBadge: View {
     private var color: Color {
         switch Network(rawValue: chainId) {
         case .ethereum: Color(hex: 0x5563C1)
-        case .bitcoin: Color(hex: 0xC86A0B)
         case .base: Color(hex: 0x1F4FE0)
         case .optimism: Color(hex: 0xD9343F)
         case .arbitrum: Color(hex: 0x2B6E9E)

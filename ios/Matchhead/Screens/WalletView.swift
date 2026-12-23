@@ -12,7 +12,6 @@ struct WalletView: View {
     /// The picture is still behind the clock and the buttons at the top.
     @State private var isOnScene = true
     private var theme: Theme { model.theme }
-    private var isBitcoin: Bool { model.wallet?.isBitcoin == true }
 
     var body: some View {
         NavigationStack {
@@ -129,23 +128,17 @@ struct WalletView: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    SectionTitle(title: isBitcoin ? "Bitcoin" : "Tokens")
+                    SectionTitle(title: "Tokens")
                     Spacer()
-                    if !isBitcoin {
-                        Button("Add token", systemImage: "plus") { model.sheet = .addToken }
-                            .labelStyle(.iconOnly)
-                            .frame(width: 44, height: 44)
-                    }
+                    Button("Add token", systemImage: "plus") { model.sheet = .addToken }
+                        .labelStyle(.iconOnly)
+                        .frame(width: 44, height: 44)
                 }
                 if worth.listed.allSatisfy(\.isEmpty) {
-                    Text(isBitcoin ? "Nothing here yet. Tap Receive to add your first bitcoin." : "Nothing here yet. Tap Receive to add your first ETH or USDC.")
+                    Text("Nothing here yet. Tap Receive to add your first ETH or USDC.")
                         .prose(.subheadline).foregroundStyle(.quiet).padding(.bottom, 8)
                 }
                 grouped(worth.main)
-                if isBitcoin, model.tappable != nil {
-                    Text("Matchhead can't send bitcoin yet. Until it can, use BurnerOS to spend from this card.")
-                        .prose(.subheadline).foregroundStyle(.quiet).padding(.top, 8)
-                }
             }
             let (small, tests, unlisted) = (worth.small, worth.tests, worth.unlisted)
             if !small.isEmpty {
@@ -237,10 +230,10 @@ struct Worth {
     let small: [Holding]
 
     init(_ portfolio: Portfolio?, _ model: AppModel) {
-        let (shown, hidden) = (Set(model.appNetworks.map(\.id) + [Network.bitcoin.id]), model.vault.hiddenAssets)
+        let (shown, hidden) = (Set(model.networks.map(\.id)), model.vault.hiddenAssets)
         let test = Set(Network.test.map(\.id))
         assets = (portfolio?.assets ?? []).filter { !hidden.contains($0.id) && shown.contains($0.chainId) }
-        listed = assets.filter { $0.isListed && !test.contains($0.chainId) && (!$0.isEmpty || $0.address == nil && [Network.base.id, Network.bitcoin.id].contains($0.chainId)) }
+        listed = assets.filter { $0.isListed && !test.contains($0.chainId) && (!$0.isEmpty || $0.address == nil && $0.chainId == Network.base.id) }
         tests = assets.filter { $0.isListed && test.contains($0.chainId) }
         unlisted = assets.filter { !$0.isListed && !$0.isEmpty }
         let holdings = Holding.combine(listed)

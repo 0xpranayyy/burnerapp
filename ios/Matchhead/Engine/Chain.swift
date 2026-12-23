@@ -4,8 +4,6 @@ import Foundation
 enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
     case ethereum = 1, base = 8453, optimism = 10, arbitrum = 42161
     case polygon = 137, bnb = 56, avalanche = 43114, gnosis = 100, unichain = 130, linea = 59144
-    /// Not a real chain ID, because Bitcoin hasn't got one. Only Bitcoin wallets use it.
-    case bitcoin = 0
     case sepolia = 11155111, baseSepolia = 84532, hoodi = 560048
 
     static let main: [Network] = [
@@ -28,7 +26,6 @@ enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
         case .gnosis: "Gnosis"
         case .unichain: "Unichain"
         case .linea: "Linea"
-        case .bitcoin: "Bitcoin"
         case .sepolia: "Sepolia"
         case .baseSepolia: "Base Sepolia"
         case .hoodi: "Hoodi"
@@ -42,7 +39,6 @@ enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
         case .bnb: "BNB"
         case .avalanche: "AVAX"
         case .gnosis: "xDAI"
-        case .bitcoin: "BTC"
         case .ethereum, .base, .optimism, .arbitrum, .unichain, .linea, .sepolia, .baseSepolia, .hoodi: "ETH"
         }
     }
@@ -62,7 +58,6 @@ enum Network: Int, CaseIterable, Codable, Identifiable, Sendable {
         case .gnosis: "https://gnosisscan.io"
         case .unichain: "https://uniscan.xyz"
         case .linea: "https://lineascan.build"
-        case .bitcoin: "https://mempool.space"
         case .sepolia: "https://sepolia.etherscan.io"
         case .baseSepolia: "https://sepolia.basescan.org"
         case .hoodi: "https://hoodi.etherscan.io"
@@ -131,15 +126,13 @@ struct ChainEntry: Codable, Identifiable, Equatable, Hashable, Sendable {
     let fee: String?
     let isSpam: Bool
     let url: URL?
-    /// Bitcoin only: seen, but not in a block yet.
-    var isPending: Bool?
 
     var date: Date { Date(timeIntervalSince1970: time) }
 
     var title: String {
         switch kind {
-        case .sent: isPending == true ? "Sending" : "Sent"
-        case .received: isPending == true ? "Arriving" : "Received"
+        case .sent: "Sent"
+        case .received: "Received"
         case .swapped: "Swapped"
         case .minted: "Minted"
         case .approved: "Changed an allowance"

@@ -20,7 +20,7 @@ enum ScreenshotTour {
         var vault = Vault()
         vault.hasOnboarded = environment["TOUR_ONBOARDING"] == nil
         if !address.isEmpty {
-            let card = address.hasPrefix("bc1") ? Wallet(address: address, keyNumber: 8, publicKey: "", name: "Satchel", theme: "bitcoin") : Wallet(address: address, keyNumber: 8, publicKey: "", name: "Juniper", theme: "jade")
+            let card = Wallet(address: address, keyNumber: 8, publicKey: "", name: "Juniper", theme: "jade")
             vault.wallet = card
             vault.wallets = [card]
             // Real public addresses, so every figure is a live one.

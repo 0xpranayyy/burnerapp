@@ -78,11 +78,8 @@ final class AppModel {
 
     /// The wallet on screen: a card, or an address being followed.
     var wallet: Wallet? { vault.wallet }
-    /// The wallet on screen, if there's a card that can approve things for it. Bitcoin Burners can't yet, so nothing
-    /// meant for an Ethereum wallet ever reaches one.
-    var card: Wallet? { wallet.flatMap { $0.isWatched || $0.isBitcoin ? nil : $0 } }
-    /// The wallet on screen, if there's a card to tap. Enough to check it or change its PIN.
-    var tappable: Wallet? { wallet.flatMap { $0.isWatched ? nil : $0 } }
+    /// The wallet on screen, if there's a card that can sign for it.
+    var card: Wallet? { wallet.flatMap { $0.isWatched ? nil : $0 } }
     var settings: Settings { vault.settings }
     /// The colour of the card in your hand.
     var palette: Palette { .of(wallet) }
@@ -90,10 +87,7 @@ final class AppModel {
     /// Every wallet can have a garden of its own.
     func theme(for wallet: Wallet?) -> Theme { .named(wallet.flatMap { vault.themes[$0.key] } ?? vault.settings.theme) }
 
-    /// What the wallet on screen can hold money on.
-    var networks: [Network] { wallet?.isBitcoin == true ? [.bitcoin] : appNetworks }
-    /// What apps can use.
-    var appNetworks: [Network] { Network.main + (settings.showsTestnets ? Network.test : []) }
+    var networks: [Network] { Network.main + (settings.showsTestnets ? Network.test : []) }
 
     init(engine: SignerEngine, reader: CardReader, store: VaultStore) {
         self.engine = engine
@@ -206,8 +200,6 @@ final class AppModel {
 
     private func use(_ wallet: Wallet) {
         update { vault in
-            // The same card, saved under its other address before Bitcoin Burners were supported.
-            vault.wallets.removeAll { !wallet.publicKey.isEmpty && $0.publicKey == wallet.publicKey && $0.key != wallet.key }
             if let index = vault.wallets.firstIndex(where: { $0.key == wallet.key }) {
                 vault.wallets[index] = wallet // its name may have changed, or it was only being followed until now
             } else {
@@ -276,7 +268,7 @@ final class AppModel {
     }
 
     func changePIN(from current: String, to next: String) async throws {
-        guard let wallet = tappable else { throw SignerError(.wrongCard) }
+        guard let wallet = card else { throw SignerError(.wrongCard) }
         let engine = engine
         do {
             let (old, new) = try await Task.detached { (try PIN.digest(current), try PIN.digest(next)) }.value
@@ -291,7 +283,7 @@ final class AppModel {
     }
 
     func checkCard() async throws -> CardHealth {
-        guard let wallet = tappable else { throw SignerError(.wrongCard) }
+        guard let wallet = card else { throw SignerError(.wrongCard) }
         let engine = engine
         do {
             let health = try await reader.withCard(
@@ -366,9 +358,6 @@ final class AppModel {
             sheet = .send(SendDraft(to: recipient))
             return
         }
-        if Links.bitcoin(in: text) != nil {
-            return notice = Notice("That's a Bitcoin address", "Matchhead can't send bitcoin yet. You can follow this address from your wallet list.")
-        }
         await working { try await self.present(RequestInbox.open(text, using: self.engine)) }
     }
 
@@ -432,8 +421,6 @@ final class AppModel {
     private func needsCard(_ next: String) -> Notice {
         wallet == nil
             ? Notice("Connect your Burner first", next)
-            : tappable != nil
-            ? Notice("This is a Bitcoin wallet", "Switch to an Ethereum one first. \(next)")
             : Notice("You're only following this wallet", "Switch to one of your cards first. \(next)")
     }
 
@@ -653,12 +640,6 @@ enum Links {
         guard let parts = URLComponents(string: text), parts.scheme?.lowercased() == "matchhead", parts.host == "wc",
               let uri = parts.queryItems?.first(where: { $0.name == "uri" })?.value, uri.lowercased().hasPrefix("wc:") else { return nil }
         return uri
-    }
-
-    /// A Bitcoin address or payment code. The signer checks it properly; this only tells it from everything else.
-    static func bitcoin(in text: String) -> String? {
-        let address = text.lowercased().hasPrefix("bitcoin:") ? String(text.dropFirst(8).prefix { $0 != "?" }) : text
-        return address.wholeMatch(of: #/(?i)bc1[a-z0-9]{8,87}/#) == nil ? nil : address
     }
 
     /// An address, a payment code (`ethereum:0x…`) or a name like `vitalik.eth`.

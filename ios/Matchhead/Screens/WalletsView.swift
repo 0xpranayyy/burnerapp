@@ -139,7 +139,7 @@ struct WatchView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Metrics.block) {
-                    Text("See what any Ethereum or Bitcoin wallet holds and does. You won't be able to send from it.").prose().foregroundStyle(.quiet)
+                    Text("See what any wallet holds and does. You won't be able to send from it.").prose().foregroundStyle(.quiet)
                     box {
                         TextField("Address or name.eth", text: $entry, prompt: Text("Address or name.eth").foregroundStyle(.quiet), axis: .vertical)
                             .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.asciiCapable).lineLimit(1...3)
@@ -147,7 +147,7 @@ struct WatchView: View {
                         if isLooking { ProgressView() } else if entry.isEmpty {
                             PasteButton(payloadType: String.self) { texts in
                                 guard let text = texts.first else { return }
-                                Task { @MainActor in let text = text.trimmingCharacters(in: .whitespacesAndNewlines); entry = Links.recipient(in: text) ?? Links.bitcoin(in: text) ?? text }
+                                Task { @MainActor in entry = Links.recipient(in: text.trimmingCharacters(in: .whitespacesAndNewlines)) ?? text }
                             }
                             .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(model.theme.lift)
                         }
@@ -193,13 +193,13 @@ struct WatchView: View {
     private func look() async {
         (found, notice) = (nil, nil)
         let text = entry.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard Links.recipient(in: text) != nil || Links.bitcoin(in: text) != nil else { return }
+        guard Links.recipient(in: text) != nil else { return }
         isLooking = true
         defer { isLooking = false }
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
         do {
-            let result = try await model.engine.follow(text)
+            let result = try await model.engine.resolve(text)
             if !Task.isCancelled { found = result }
         } catch {
             if !Task.isCancelled { notice = (error as? SignerError)?.notice }

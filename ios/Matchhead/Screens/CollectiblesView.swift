@@ -38,8 +38,6 @@ struct CollectiblesView: View {
                 if model.wallet == nil {
                     EmptyPage(art: .card(.white), title: "No card yet", detail: "Connect your Burner to see its collectibles.",
                               action: ("Connect Burner", { Task { await model.connect() } }))
-                } else if model.wallet?.isBitcoin == true {
-                    EmptyPage(art: .transfer, title: "Not for Bitcoin", detail: "Matchhead doesn't show Ordinals. Switch to an Ethereum wallet to see its collectibles.")
                 } else if model.holdings.collectibles == nil, model.holdings.missingCollectibles.isEmpty {
                     ProgressView("Looking for collectibles").font(.allo(.body)).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if items.isEmpty, search.isEmpty {
