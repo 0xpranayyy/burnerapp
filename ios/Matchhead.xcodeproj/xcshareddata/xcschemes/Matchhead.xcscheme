@@ -6,7 +6,7 @@
     </BuildActionEntries>
   </BuildAction>
   <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
-    <Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="48F715146638BDB52D2852AF" BuildableName="MatchheadTests.xctest" BlueprintName="MatchheadTests" ReferencedContainer="container:Matchhead.xcodeproj"/></TestableReference></Testables>
+    <Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="48F715146638BDB52D2852AF" BuildableName="MatchheadTests.xctest" BlueprintName="MatchheadTests" ReferencedContainer="container:Matchhead.xcodeproj"/></TestableReference><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="B50000000000000000000008" BuildableName="MatchheadUITests.xctest" BlueprintName="MatchheadUITests" ReferencedContainer="container:Matchhead.xcodeproj"/></TestableReference></Testables>
   </TestAction>
   <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="YES">
     <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="FCB94B14624BCDF327D65D19" BuildableName="Matchhead.app" BlueprintName="Matchhead" ReferencedContainer="container:Matchhead.xcodeproj"/></BuildableProductRunnable>

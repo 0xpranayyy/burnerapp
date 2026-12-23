@@ -7,6 +7,10 @@ final class Swipe {
     /// In pages from the first. Missing until the pager has been laid out.
     var place: Double?
     var isMoving = false
+    /// A finger started this, rather than a wallet being chosen from a list. Only then does stopping choose one.
+    @ObservationIgnored var isByHand = false
+    @ObservationIgnored var isTouching = false
+    @ObservationIgnored var settling: Task<Void, Never>?
 }
 
 /// The top of the Wallet screen: every wallet's picture and balance side by side, one to a page.
@@ -23,8 +27,6 @@ struct WalletPager: View {
         _shown = State(initialValue: current)
     }
 
-    private var position: Int { wallets.firstIndex { $0.key == shown } ?? wallets.firstIndex { $0.key == current } ?? 0 }
-
     var body: some View {
         ScrollView(.horizontal) {
             // A few wallets are all laid out from the start, so even the first swipe has nothing to wait for.
@@ -38,20 +40,51 @@ struct WalletPager: View {
         .scrollIndicators(.hidden)
         .scrollDisabled(wallets.count < 2)
         .scrollClipDisabled()
-        .onScrollGeometryChange(for: Double.self, of: Self.place) { _, place in swipe.place = place }
-        .onScrollPhaseChange { _, phase in
+        .onScrollGeometryChange(for: Double.self, of: Self.place) { _, place in
+            swipe.place = place
+            settleSoon(on: place)
+        }
+        .onScrollPhaseChange { _, phase, context in
             swipe.isMoving = phase != .idle
-            guard phase == .idle, shown != current, let wallet = wallets.first(where: { $0.key == shown }) else { return }
-            model.select(wallet)
+            swipe.isTouching = phase == .tracking || phase == .interacting
+            if phase == .interacting { swipe.isByHand = true }
+            if phase == .idle { settle(on: Self.place(context.geometry)) }
         }
         // Chosen somewhere else, such as the list of wallets.
         .onChange(of: current) { _, current in
+            swipe.isByHand = false
             if shown != current { withAnimation(.spring(duration: 0.45, bounce: 0.12)) { shown = current } }
         }
         .onDisappear { swipe.isMoving = false }
         .overlay(alignment: .bottom) { Fade(swipe: swipe) }
-        .overlay(alignment: .bottomLeading) { if wallets.count > 1 { dots } }
+        .overlay(alignment: .bottomLeading) { if wallets.count > 1 { Dots(count: wallets.count, current: index(of: current), swipe: swipe, choose: { model.select(wallets[$0]) }) } }
         .sensoryFeedback(.impact(flexibility: .soft), trigger: shown)
+    }
+
+    private func index(of key: String) -> Int { wallets.firstIndex { $0.key == key } ?? 0 }
+
+    /// Shows the wallet a swipe stopped on. It goes by where the pages really are, not by what `scrollPosition`
+    /// last reported, which can still be the wallet before when the page has already stopped.
+    private func settle(on place: Double) {
+        guard swipe.isByHand, !swipe.isTouching else { return }
+        let index = Int(place.rounded())
+        guard wallets.indices.contains(index) else { return }
+        swipe.isByHand = false
+        swipe.isMoving = false
+        swipe.settling?.cancel()
+        let wallet = wallets[index]
+        if shown != wallet.key { shown = wallet.key }
+        if model.wallet?.key != wallet.key { model.select(wallet) }
+    }
+
+    /// In case the end of a swipe is never announced: resting on a whole page for a moment counts too.
+    private func settleSoon(on place: Double) {
+        swipe.settling?.cancel()
+        guard swipe.isByHand, place == place.rounded() else { return }
+        swipe.settling = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled { settle(on: place) }
+        }
     }
 
     nonisolated private static func place(_ scroll: ScrollGeometry) -> Double {
@@ -66,10 +99,19 @@ struct WalletPager: View {
                 .accessibilityHidden(wallet.key != current)
         }
     }
+}
 
-    private var dots: some View {
+/// Which wallet you're on. The long dot moves over as soon as a swipe is past halfway.
+private struct Dots: View {
+    let count: Int
+    let current: Int
+    let swipe: Swipe
+    let choose: (Int) -> Void
+
+    var body: some View {
+        let position = swipe.isMoving ? Int((swipe.place ?? Double(current)).rounded()) : current
         HStack(spacing: 7) {
-            ForEach(Array(wallets.enumerated()), id: \.element.key) { index, _ in
+            ForEach(0..<count, id: \.self) { index in
                 Capsule().fill(.white.opacity(index == position ? 1 : 0.4)).frame(width: index == position ? 20 : 7, height: 7)
             }
         }
@@ -78,10 +120,10 @@ struct WalletPager: View {
         .padding(.bottom, 12)
         .accessibilityElement()
         .accessibilityLabel("Wallet")
-        .accessibilityValue("\(position + 1) of \(wallets.count)")
+        .accessibilityValue("\(current + 1) of \(count)")
         .accessibilityAdjustableAction { direction in
-            let next = position + (direction == .increment ? 1 : -1)
-            if wallets.indices.contains(next) { model.select(wallets[next]) }
+            let next = current + (direction == .increment ? 1 : -1)
+            if (0..<count).contains(next) { choose(next) }
         }
     }
 }

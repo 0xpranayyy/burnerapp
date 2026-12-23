@@ -1,7 +1,8 @@
 # Three workflows. `testflight` runs on every push to the branches it lists; the others start by hand.
 # Put [skip ci] in a commit message to push without a build.
 #   ios-test    builds the app, runs its tests in the Simulator and takes pictures of its screens. Needs no Apple account.
-#   testflight  runs the tests, then signs a release build and uploads it to App Store Connect.
+#               Also swipes between wallets with a finger, using live balances.
+#   testflight  runs the unit tests, then signs a release build and uploads it to App Store Connect.
 #   status      asks Apple how recent builds are doing. Changes nothing.
 # No secrets belong in this file. `testflight` needs, in Codemagic:
 #   - an App Store Connect API key saved as the integration "hoyakerii-asc"
@@ -122,6 +123,7 @@ workflows:
           DEVICE=$(xcrun simctl list devices available | grep -Eo 'iPhone [^(]*\([0-9A-F-]{36}\)' | grep -Eo '[0-9A-F-]{36}' | tail -1)
           xcodebuild test -project ios/Matchhead.xcodeproj -scheme Matchhead \
             -destination "platform=iOS Simulator,id=$DEVICE" \
+            -skip-testing:MatchheadUITests \
             -resultBundlePath test.xcresult CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log
       - name: Register the app ID with NFC tag reading
         script: |
