@@ -12,4 +12,5 @@ A few things to keep:
 - Changes to signing must follow the [safety rules](docs/how-it-works.md#safety-rules).
 - Text in the app is short and plain, and never claims more than the app knows.
 - Animations respect Reduce Motion, and everything works with VoiceOver and larger text.
+- Code you send in is shared under the [MIT licence](LICENSE). The name, logo and art are [reserved](BRAND.md).
 - Never commit keys. Never test with a card you can't afford to lose.

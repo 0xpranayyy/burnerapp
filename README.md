@@ -63,8 +63,10 @@ Bug reports and pull requests help too. Start with [CONTRIBUTING.md](CONTRIBUTIN
 
 - [Allo](https://github.com/joshpuckett/allo) by Josh Puckett, under the [SIL Open Font License](ios/Matchhead/Resources/Allo-OFL.txt)
 - [libBurner](https://docs.burner.pro) and libHaLo by Arx, and [viem](https://viem.sh), all MIT
-- [Reown Swift](https://github.com/reown-com/reown-swift), for WalletConnect, under its own licence
+- [Reown Swift](https://github.com/reown-com/reown-swift), for WalletConnect, under the [WalletConnect Community License](signer/licences/reown.txt). Portions © 2025 Reown, Inc. All Rights Reserved
 
 ## Licence
 
-[MIT](LICENSE). The Allo font keeps its own licence, linked above. The Burner card photos in `docs/img` belong to Arx Research and aren't covered by it. "Burner" belongs to its owners.
+The code is [MIT](LICENSE). **The Matchhead name, logo and artwork are not**: all rights reserved, see [BRAND.md](BRAND.md).
+
+Everything the app includes keeps its own licence, listed in the app under **Settings → Licences**. The Allo font keeps its own licence, linked above. The Burner card photos in `docs/img` belong to Arx Research and aren't covered by it. "Burner" belongs to its owners.

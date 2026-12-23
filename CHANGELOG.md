@@ -2,6 +2,7 @@
 
 ## 1.0, not released yet
 
+- Settings lists the licence of everything the app is built with.
 - Swiping between cards follows your finger, with every card's theme and last balance ready before you get there.
 - Safer: a site can only ask the wallet you connected it to, and a page you've put away can't open anything.
 - Safer: warnings for an address made to look like someone you know, and for an unusually high network fee.

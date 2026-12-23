@@ -9,6 +9,12 @@ struct SignerEngineTests {
     let engine: SignerEngine
     let card: SimulatedCard
 
+    @Test func everyLicenceIsIncluded() {
+        #expect(Licence.all.contains { $0.name == "Reown Swift" && $0.text.contains("Portions © 2025 Reown, Inc. All Rights Reserved") })
+        #expect(Licence.all.contains { $0.name == "@arx-research/libburner" })
+        #expect(Licence.all.allSatisfy { !$0.text.isEmpty })
+    }
+
     init() throws {
         engine = try SignerEngine()
         card = try SimulatedCard()

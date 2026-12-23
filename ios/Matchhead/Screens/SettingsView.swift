@@ -160,9 +160,10 @@ struct SettingsView: View {
             if let url = URL(string: "https://os.burner.pro") {
                 Link(destination: url) { Label("Rename or back up in BurnerOS", systemImage: "arrow.up.right") }
             }
+            NavigationLink { LicencesView() } label: { Label("Licences", systemImage: "doc.text") }
             LabeledContent("Version") { Text("\(info("CFBundleShortVersionString")) (\(info("CFBundleVersion")))").foregroundStyle(.quiet) }
         } header: { header("About") } footer: {
-            Text("Balances come straight from each network. Prices are from DefiLlama, and activity and collectibles from Blockscout. They can see your address when we ask, like any wallet.\n\nMatchhead isn't made by Burner.")
+            Text("Balances come straight from each network. Prices are from DefiLlama, and activity and collectibles from Blockscout. They can see your address when we ask, like any wallet.\n\nMatchhead isn't made by Burner. Its name, logo and art are © 2026 0xpranayyy.")
                 .font(.allo(.footnote)).foregroundStyle(.quiet)
         }
     }
