@@ -1,43 +1,52 @@
 import XCTest
 
 /// Swipes with a finger, because choosing a wallet in code skips the part that can go wrong.
+@MainActor
 final class SwipeTests: XCTestCase {
-    @MainActor
+    private let app = XCUIApplication()
+    /// What the pager saw, written by ScreenshotTour.
+    private let trace = NSTemporaryDirectory() + "swipes.txt"
+
     func testSwipingSwitchesTheWalletAndLoadsItsBalance() {
         continueAfterFailure = false
-        let trace = NSTemporaryDirectory() + "swipes.txt"
         try? FileManager.default.removeItem(atPath: trace)
-        addTeardownBlock { print("SWIPE TRACE\n" + ((try? String(contentsOfFile: trace, encoding: .utf8)) ?? "nothing written\n") + "SWIPE TRACE END") }
-        let app = XCUIApplication()
         // Real public addresses. See ScreenshotTour.
         app.launchEnvironment = ["TOUR_ADDRESS": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "TOUR_WALLETS": "1", "TOUR_TRACE": trace]
         app.launch()
 
-        // Only the wallet that's really chosen can be found: the others are hidden from accessibility.
-        func wallet(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch }
-        XCTAssertTrue(wallet("Juniper").waitForExistence(timeout: 30))
+        XCTAssertTrue(wallet("Juniper").waitForExistence(timeout: 60), notes)
+        // A drag while a slow machine is still starting the app can arrive as a tap.
+        XCTAssertTrue(balance.waitForExistence(timeout: 90), "The first balance never loaded\n\(notes)")
         XCTAssertFalse(wallet("Sorrel").exists)
 
-        drag(app, from: 0.85, to: 0.15)
-        let hasSwitched = wallet("Sorrel").waitForExistence(timeout: 10)
-        XCTAssertTrue(hasSwitched, "The swipe didn't switch the wallet")
+        swipe(to: "Sorrel", from: 0.85, to: 0.15)
         XCTAssertFalse(wallet("Juniper").exists)
-        let balance = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Balance $")).firstMatch
-        XCTAssertTrue(balance.waitForExistence(timeout: 45), "The new wallet's balance never loaded")
-
-        drag(app, from: 0.85, to: 0.15)
-        XCTAssertTrue(wallet("0x3C44").waitForExistence(timeout: 10))
-
-        drag(app, from: 0.15, to: 0.85)
-        XCTAssertTrue(wallet("Sorrel").waitForExistence(timeout: 10), "Swiping back didn't switch the wallet")
-        drag(app, from: 0.15, to: 0.85)
-        XCTAssertTrue(wallet("Juniper").waitForExistence(timeout: 10))
+        XCTAssertTrue(balance.waitForExistence(timeout: 90), "The new wallet's balance never loaded\n\(notes)")
+        swipe(to: "0x3C44", from: 0.85, to: 0.15)
+        swipe(to: "Sorrel", from: 0.15, to: 0.85)
+        swipe(to: "Juniper", from: 0.15, to: 0.85)
+        print(notes)
     }
 
-    /// Across the picture at the top.
-    @MainActor
-    private func drag(_ app: XCUIApplication, from: Double, to: Double) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.25)), end = app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.25))
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+    private var notes: String { "SWIPE TRACE\n\((try? String(contentsOfFile: trace, encoding: .utf8)) ?? "nothing written\n")SWIPE TRACE END" }
+    private var balance: XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Balance $")).firstMatch }
+
+    /// Only the wallet that's really chosen can be found: the others are hidden from accessibility.
+    private func wallet(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch }
+
+    /// How many times the pages have moved at all.
+    private var moves: Int { notes.components(separatedBy: " place ").count }
+
+    /// Drags across the picture at the top. Tries again only if the pages never moved, which is the test machine's doing.
+    /// If they moved and the wallet didn't follow, that's the bug this is here to catch.
+    private func swipe(to name: String, from: Double, to: Double) {
+        for _ in 1...4 {
+            let before = moves
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.25)), end = app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.25))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: 700, thenHoldForDuration: 0.05)
+            if wallet(name).waitForExistence(timeout: 15) { return }
+            if moves != before { return XCTFail("The pages moved, but the wallet didn't switch to \(name)\n\(notes)") }
+        }
+        XCTFail("No drag ever moved the pages\n\(notes)")
     }
 }
