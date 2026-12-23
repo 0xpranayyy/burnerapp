@@ -289,6 +289,31 @@ test('one unreachable network never hides the others', async () => {
   assert.deepEqual(value.assets.map((a) => [a.symbol, a.amount]), [['ETH', '1'], ['USDC', '7']]);
 });
 
+test('never passes off a partial balance as the whole one', async () => {
+  const ask = async (broken) => {
+    let tries = 0;
+    const b = boot((r) => {
+      if (r.url.includes(broken)) { tries += 1; return { status: 503, body: 'busy' }; }
+      if (r.url.includes('tokens.uniswap')) return { body: { tokens: [] } };
+      if (r.url.includes('llama.fi')) return { body: { coins: { 'coingecko:ethereum': { price: 3000, confidence: 0.99 } } } };
+      const { method, params, id } = JSON.parse(r.body ?? '{}');
+      if (method === 'eth_getBalance') return { body: { jsonrpc: '2.0', id, result: '0xde0b6b3a7640000' } };
+      if (broken === 'multicall') return { body: { jsonrpc: '2.0', id, error: { code: -32005, message: 'rate limited' } } };
+      const calls = decodeFunctionData({ abi: multicall3Abi, data: params[0].data }).args[0];
+      const result = encodeFunctionResult({ abi: multicall3Abi, functionName: 'aggregate3', result: calls.map(() => ({ success: false, returnData: '0x' })) });
+      return { body: { jsonrpc: '2.0', id, result } };
+    });
+    return { ...(await b.call('portfolio', { address: ME, chains: [8453] })).value, tries };
+  };
+  const whole = await ask('nothing');
+  assert.deepEqual([whole.isPartial, whole.failed, whole.assets.length], [false, [], 1]);
+  const unpriced = await ask('/prices/');
+  assert.deepEqual([unpriced.isPartial, unpriced.assets[0].value, unpriced.tries], [true, null, 2]);
+  assert.equal((await ask('tokens.uniswap')).isPartial, true);
+  // Balances that never arrived count as "didn't answer", not as nothing held.
+  assert.deepEqual((await ask('multicall')).failed, [8453]);
+});
+
 test('one malformed junk token never spoils the rest', async () => {
   const junk = (address_hash, name, symbol, icon_url) => ({ token: { address_hash, name, symbol, icon_url, decimals: '18', reputation: 'ok' } });
   const items = [

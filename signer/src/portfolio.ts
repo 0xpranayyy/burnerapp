@@ -32,10 +32,10 @@ const clean = (s: unknown, max: number) => cut(visibleText(String(s ?? '')).trim
 /** Contracts that stand for a network's own coin. Counting them would show the same money twice. */
 const COIN_ALIASES = new Set(['0x0000000000000000000000000000000000001010', '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee']);
 
-let list: Promise<Map<number, Known[]>> | null = null;
+let list: Promise<Map<number, Known[]> | null> | null = null;
 
-/** Uniswap's maintained token list. If it can't be reached we still know the main tokens. */
-function tokenList(): Promise<Map<number, Known[]>> {
+/** Uniswap's maintained token list, or null if it can't be reached. We still know the main tokens then. */
+function tokenList(): Promise<Map<number, Known[]> | null> {
   return (list ??= getJSON('https://tokens.uniswap.org', undefined, 6).then((data) => {
     const chains = new Map<number, Known[]>();
     for (const t of data.tokens ?? []) {
@@ -50,7 +50,7 @@ function tokenList(): Promise<Map<number, Known[]>> {
     return chains;
   }).catch(() => {
     list = null; // try again next time
-    return new Map();
+    return null;
   }));
 }
 
@@ -65,7 +65,7 @@ async function candidates(n: Network, owner: Address, added: Address[]): Promise
     canIndex(n) ? indexer(n, `/addresses/${owner}/tokens?type=ERC-20`, 5).catch(() => null) : null,
     Promise.all(added.map((a) => describe(n, a).catch(() => null))),
   ]);
-  for (const t of listed.get(n.id) ?? []) {
+  for (const t of listed?.get(n.id) ?? []) {
     const verified = findToken(BigInt(n.id), t.address);
     tokens.set(t.address, verified ? { ...t, ...verified } : t);
   }
@@ -100,17 +100,21 @@ export async function describe(n: Network, address: Address): Promise<Known> {
 const priceKey = (n: Network, address: Address | null) =>
   n.prices === null ? null : address === null ? n.coin.price : `${n.prices}:${address}`;
 
-async function pricesFor(keys: string[]): Promise<{ now: Record<string, any>; day: Record<string, number> }> {
+async function pricesFor(keys: string[]): Promise<{ now: Record<string, any>; day: Record<string, number>; isComplete: boolean }> {
   const now: Record<string, any> = {};
   const day: Record<string, number> = {};
+  let isComplete = true;
   const unique = [...new Set(keys)];
   const chunks: string[][] = [];
   for (let i = 0; i < unique.length; i += 60) chunks.push(unique.slice(i, i + 60));
   await Promise.all(chunks.flatMap((chunk) => [
-    getJSON(`https://coins.llama.fi/prices/current/${chunk.join(',')}`, undefined, 8).then((r) => Object.assign(now, r.coins)).catch(() => {}),
+    // Without these the total is wrong, so they get a second go.
+    getJSON(`https://coins.llama.fi/prices/current/${chunk.join(',')}`, undefined, 8)
+      .catch(() => getJSON(`https://coins.llama.fi/prices/current/${chunk.join(',')}`, undefined, 8))
+      .then((r) => Object.assign(now, r.coins)).catch(() => { isComplete = false; }),
     getJSON(`https://coins.llama.fi/percentage/${chunk.join(',')}?period=1d`, undefined, 8).then((r) => Object.assign(day, r.coins)).catch(() => {}),
   ]));
-  return { now, day };
+  return { now, day, isComplete };
 }
 
 export async function portfolio(args: { address: string; chains: number[]; added?: { chainId: number; address: string }[] }) {
@@ -129,6 +133,9 @@ export async function portfolio(args: { address: string; chains: number[]; added
           allowFailure: true, batchSize: 16_384,
         }),
       ]);
+      // A token that can't answer holds nothing. A request that never arrived says nothing about any of them.
+      const lost = balances.find((b) => b.status === 'failure' && (b.error as any)?.functionName === 'aggregate3');
+      if (lost) throw lost.error;
       const pinned = new Set(added);
       return [
         { n, token: { address: null, symbol: n.coin.symbol, name: n.coin.name, decimals: n.coin.decimals, icon: null, isListed: true }, balance: native },
@@ -142,7 +149,7 @@ export async function portfolio(args: { address: string; chains: number[]; added
   }))).flat();
 
   const keys = held.filter((h) => h.token.isListed).map((h) => priceKey(h.n, h.token.address)).filter((k) => k !== null);
-  const { now, day } = keys.length ? await pricesFor(keys) : { now: {}, day: {} };
+  const [{ now, day, isComplete }, listed] = await Promise.all([pricesFor(keys), tokenList()]);
   const assets: Asset[] = held.map(({ n, token, balance }) => {
     const key = token.isListed ? priceKey(n, token.address) : null;
     const quote = key ? now[key] : undefined;
@@ -156,7 +163,8 @@ export async function portfolio(args: { address: string; chains: number[]; added
     };
   });
   assets.sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.symbol.localeCompare(b.symbol));
-  return { assets, failed };
+  // Partial means some tokens or prices are missing, so the total may be too low.
+  return { assets, failed, isPartial: !isComplete || listed === null };
 }
 
 /** Price history for one asset, oldest first. */

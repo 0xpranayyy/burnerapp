@@ -79,8 +79,8 @@ struct Asset: Codable, Identifiable, Equatable, Hashable, Sendable {
     /// Exact, in the smallest unit.
     let raw: String
     let amount: String
-    let price: Double?
-    let value: Double?
+    var price: Double?
+    var value: Double?
     let change: Double?
     let icon: URL?
     let isListed: Bool
@@ -93,6 +93,25 @@ struct Portfolio: Codable, Equatable, Sendable {
     var assets: [Asset]
     /// Networks that couldn't be reached.
     var failed: [Int]
+    /// Some tokens or prices didn't load, so the total may be too low.
+    var isPartial: Bool?
+
+    /// Fills whatever didn't load with what we last knew, rather than letting money seem to vanish.
+    func filled(from old: Portfolio?) -> Portfolio {
+        var new = self
+        let known = Dictionary((old?.assets ?? []).map { ($0.id, $0) }) { first, _ in first }
+        if isPartial == true {
+            for index in new.assets.indices where new.assets[index].price == nil {
+                guard let price = known[new.assets[index].id]?.price, let amount = Double(new.assets[index].amount) else { continue }
+                new.assets[index].price = price
+                new.assets[index].value = price * amount
+            }
+        }
+        let loaded = Set(assets.map(\.id))
+        new.assets += (old?.assets ?? []).filter { !loaded.contains($0.id) && (failed.contains($0.chainId) || isPartial == true) }
+        new.assets.sort { ($0.value ?? -1) > ($1.value ?? -1) }
+        return new
+    }
 }
 
 struct TokenInfo: Decodable, Sendable {

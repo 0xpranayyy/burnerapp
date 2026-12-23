@@ -178,6 +178,21 @@ struct WalletTests {
         #expect(engine.keccak(Data()).hex == "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
     }
 
+    @Test func moneyNeverSeemsToVanish() {
+        func asset(_ id: String, _ chainId: Int, _ price: Double?) -> Asset {
+            Asset(id: id, chainId: chainId, address: nil, symbol: id, name: id, decimals: 18, raw: "2", amount: "2",
+                  price: price, value: price.map { $0 * 2 }, change: nil, icon: nil, isListed: true)
+        }
+        let old = Portfolio(assets: [asset("a", 1, 10), asset("b", 1, 5), asset("c", 8453, 1)], failed: [])
+        let partial = Portfolio(assets: [asset("a", 1, nil)], failed: [], isPartial: true).filled(from: old)
+        #expect(partial.assets.map(\.id) == ["a", "b", "c"])
+        #expect(partial.assets.compactMap(\.value).reduce(0, +) == 32)
+        let oneDown = Portfolio(assets: [asset("a", 1, nil)], failed: [8453], isPartial: false).filled(from: old)
+        #expect(oneDown.assets.map(\.id) == ["c", "a"])
+        // A complete answer is believed, even when it's less than before.
+        #expect(Portfolio(assets: [asset("a", 1, 10)], failed: [], isPartial: false).filled(from: old).assets.map(\.id) == ["a"])
+    }
+
     @Test func tellsAddressesNamesAndCodesApart() {
         let address = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
         #expect(Links.recipient(in: address) == address)

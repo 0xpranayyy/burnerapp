@@ -47,14 +47,14 @@ final class Holdings {
                 fresh = try await engine.portfolio(address, chains: networks, added: added)
             }
             guard started == generation else { return }
-            // Keep the last known balances for a network that didn't answer, rather than showing zero.
-            let kept = portfolio?.assets.filter { fresh.failed.contains($0.chainId) } ?? []
-            fresh.assets = (fresh.assets + kept).sorted { ($0.value ?? -1) > ($1.value ?? -1) }
+            fresh = fresh.filled(from: portfolio)
             if fresh.failed.count == networks.count { throw SignerError(.network) }
             (portfolio, updated, problem) = (fresh, .now, nil)
             if !fresh.failed.isEmpty {
                 let names = fresh.failed.map(Network.name).formatted(.list(type: .and))
                 problem = Notice("\(names) didn't answer", "Those balances may be out of date. Pull down to try again.")
+            } else if fresh.isPartial == true {
+                problem = Notice("Some prices or tokens didn't load", "Your total may be too low. Your money is safe, and we'll keep trying.")
             }
         } catch {
             guard started == generation else { return }
