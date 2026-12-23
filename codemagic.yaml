@@ -23,11 +23,22 @@ workflows:
         script: |
           set -o pipefail
           xcodebuild -version
-          DEVICE=$(xcrun simctl list devices available | grep -Eo 'iPhone [^(]*\([0-9A-F-]{36}\)' | grep -Eo '[0-9A-F-]{36}' | tail -1)
+          # Always the same iPhone, then the last one listed, which may be a wide one with its tab bar at the side.
+          PHONES=$(xcrun simctl list devices available | grep -Eo 'iPhone [^(]*\([0-9A-F-]{36}\)')
+          WIDE=$(echo "$PHONES" | grep -Eo '[0-9A-F-]{36}' | tail -1)
+          DEVICE=$(echo "$PHONES" | grep -E 'iPhone 17 Pro \(|iPhone 17 \(' | grep -Eo '[0-9A-F-]{36}' | tail -1 || true)
+          DEVICE=${DEVICE:-$WIDE}
+          echo "$PHONES"; echo "testing on $DEVICE, then $WIDE"
           xcodebuild test -project ios/Matchhead.xcodeproj -scheme Matchhead \
             -destination "platform=iOS Simulator,id=$DEVICE" \
             -resultBundlePath test.xcresult -derivedDataPath build/dd \
             WALLETCONNECT_PROJECT_ID="$WALLETCONNECT_PROJECT_ID" BLOCKSCOUT_API_KEY="$BLOCKSCOUT_API_KEY" | tee xcodebuild.log || FAILED=1
+          if [ -z "${FAILED:-}" ] && [ "$WIDE" != "$DEVICE" ]; then
+            xcodebuild test-without-building -project ios/Matchhead.xcodeproj -scheme Matchhead \
+              -destination "platform=iOS Simulator,id=$WIDE" -only-testing:MatchheadUITests \
+              -resultBundlePath wide.xcresult -derivedDataPath build/dd | tee -a xcodebuild.log || FAILED=1
+            mkdir -p shots/wide && xcrun xcresulttool export attachments --path wide.xcresult --output-path shots/wide || true
+          fi
           # What the app saw while it was being swiped.
           cat "$(xcrun simctl get_app_container "$DEVICE" com.0xpranayyy.matchhead data)/Documents/timing.txt" || true
           if [ -n "${FAILED:-}" ]; then

@@ -20,6 +20,8 @@ struct WalletPager: View {
     let swipe: Swipe
     @Environment(AppModel.self) private var model
     @State private var shown: String?
+    /// Room taken at the sides, such as by the tab bar on a wide iPhone.
+    @State private var sides = Sides()
 
     init(wallets: [Wallet], current: String, isVisible: Bool, swipe: Swipe) {
         (self.wallets, self.current, self.isVisible, self.swipe) = (wallets, current, isVisible, swipe)
@@ -39,6 +41,10 @@ struct WalletPager: View {
         .scrollIndicators(.hidden)
         .scrollDisabled(wallets.count < 2)
         .scrollClipDisabled()
+        // A page is as wide as the screen, even behind a tab bar at the side. Narrower ones never line up with a whole
+        // page, and then the wallet doesn't switch.
+        .ignoresSafeArea(.container, edges: .horizontal)
+        .onGeometryChange(for: Sides.self, of: Self.sides) { sides = $0 }
         // Everything goes by where the pages are. The scroll view's own word on when a swipe starts and ends didn't
         // arrive reliably, and then the colours changed but the wallet didn't.
         .onScrollGeometryChange(for: Double.self, of: Self.place, action: { _, place in moved(to: place) })
@@ -99,6 +105,10 @@ struct WalletPager: View {
         #endif
     }
 
+    nonisolated private static func sides(_ proxy: GeometryProxy) -> Sides {
+        Sides(leading: proxy.safeAreaInsets.leading, trailing: proxy.safeAreaInsets.trailing)
+    }
+
     nonisolated private static func place(_ scroll: ScrollGeometry) -> Double {
         // Hundredths are as fine as a colour change can show.
         (scroll.contentOffset.x / max(scroll.containerSize.width, 1) * 100).rounded() / 100
@@ -106,11 +116,16 @@ struct WalletPager: View {
 
     private var pages: some View {
         ForEach(wallets, id: \.key) { wallet in
-            WalletPage(wallet: wallet, isCurrent: wallet.key == current, isVisible: isVisible, hasDots: wallets.count > 1, swipe: swipe)
+            WalletPage(wallet: wallet, isCurrent: wallet.key == current, isVisible: isVisible, hasDots: wallets.count > 1, sides: sides, swipe: swipe)
                 .containerRelativeFrame(.horizontal)
                 .accessibilityHidden(wallet.key != current)
         }
     }
+}
+
+struct Sides: Equatable, Sendable {
+    var leading: CGFloat = 0
+    var trailing: CGFloat = 0
 }
 
 /// Which wallet you're on. The long dot moves over as soon as a swipe is past halfway.
@@ -145,6 +160,7 @@ private struct WalletPage: View {
     let isCurrent: Bool
     let isVisible: Bool
     let hasDots: Bool
+    let sides: Sides
     let swipe: Swipe
     @Environment(AppModel.self) private var model
     @ScaledMetric(relativeTo: .largeTitle) private var balanceSize = 58.0
@@ -157,7 +173,7 @@ private struct WalletPage: View {
         Garden(theme: theme, isAwake: isCurrent && isVisible, swipe: swipe)
             .aspectRatio(ThemeScene.hero, contentMode: .fit)
             .stretchesWhenPulled()
-            .overlay(alignment: .bottomLeading) { summary }
+            .overlay(alignment: .bottomLeading) { summary.padding(.leading, sides.leading).padding(.trailing, sides.trailing) }
             .environment(\.theme, theme)
     }
 

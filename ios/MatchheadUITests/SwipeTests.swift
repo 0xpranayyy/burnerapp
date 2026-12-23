@@ -19,12 +19,15 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(balance.waitForExistence(timeout: 90), "The first balance never loaded\n\(notes)")
         XCTAssertFalse(wallet("Sorrel").exists)
 
-        swipe(to: "Sorrel", from: 0.85, to: 0.15)
+        swipe(to: "Sorrel", from: 0.7, to: 0.1)
         XCTAssertFalse(wallet("Juniper").exists)
         XCTAssertTrue(balance.waitForExistence(timeout: 90), "The new wallet's balance never loaded\n\(notes)")
-        swipe(to: "0x3C44", from: 0.85, to: 0.15)
-        swipe(to: "Sorrel", from: 0.15, to: 0.85)
-        swipe(to: "Juniper", from: 0.15, to: 0.85)
+        swipe(to: "0x3C44", from: 0.7, to: 0.1)
+        swipe(to: "Sorrel", from: 0.1, to: 0.7)
+        swipe(to: "Juniper", from: 0.1, to: 0.7)
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.lifetime = .keepAlways
+        add(picture)
         print(notes)
     }
 
@@ -38,7 +41,7 @@ final class SwipeTests: XCTestCase {
     /// How many times the pages have moved at all.
     private var moves: Int { notes.components(separatedBy: " place ").count }
 
-    /// Drags across the picture at the top. Tries again only if the pages never moved, which is the test machine's doing.
+    /// Drags across the picture at the top, clear of the tab bar a wide iPhone has on its right. Tries again only if the pages never moved, which is the test machine's doing.
     /// If they moved and the wallet didn't follow, that's the bug this is here to catch.
     private func swipe(to name: String, from: Double, to: Double) {
         for _ in 1...4 {
