@@ -273,8 +273,13 @@ final class SignerEngine: @unchecked Sendable {
         }
         let fetch: @convention(block) (Int, String) -> Void = { [unowned self] id, json in
             Task { [weak self] in
-                let reply = try? await Self.fetch(json)
-                self?.queue.async { [weak self] in
+                var reply: (status: Int, body: String)?
+                do { reply = try await Self.fetch(json) } catch {
+                    #if DEBUG && targetEnvironment(simulator)
+                    await ScreenshotTour.trace("no answer, \((error as NSError).domain) \((error as NSError).code): \(json.prefix(70))")
+                    #endif
+                }
+                self?.queue.async { [weak self, reply] in
                     self?.signer?.invokeMethod("fetchDone", withArguments: [id, reply?.status ?? 0, reply?.body as Any? ?? NSNull()])
                 }
             }

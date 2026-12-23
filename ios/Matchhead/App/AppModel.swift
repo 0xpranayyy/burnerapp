@@ -71,6 +71,8 @@ final class AppModel {
     @ObservationIgnored private var version = 0
     /// A save that's about to happen, for changes that needn't hold up the screen.
     @ObservationIgnored private var saving: Task<Void, Never>?
+    @ObservationIgnored private var retrying: Task<Void, Never>?
+    @ObservationIgnored private var retries = 0
     /// App requests that arrived while another was on screen.
     private var waiting: [AppRequest] = []
 
@@ -216,6 +218,8 @@ final class AppModel {
         update(soon: true) { $0.wallet = wallet }
         guard !isSame else { return }
         notice = nil
+        retrying?.cancel()
+        retries = 0
         restore()
         browser.walletChanged()
         Task {
@@ -300,9 +304,22 @@ final class AppModel {
         async let balances: Void = holdings.refresh(wallet.address, networks: networks.map(\.id), added: vault.addedTokens)
         async let outcomes: Void = checkPending()
         _ = await (balances, outcomes)
+        keepTrying(for: wallet)
         guard self.wallet?.address == wallet.address, let portfolio = holdings.portfolio, let date = holdings.updated,
               date != vault.snapshots[wallet.key]?.date else { return }
         update(soon: true) { $0.snapshots[wallet.key] = Snapshot(portfolio: portfolio, date: date) }
+    }
+
+    /// If the balances didn't load, asks again now and then for a couple of minutes, so you don't have to.
+    private func keepTrying(for wallet: Wallet) {
+        retrying?.cancel()
+        guard holdings.problem != nil else { return retries = 0 }
+        guard retries < 8, self.wallet?.key == wallet.key else { return }
+        retries += 1
+        retrying = Task {
+            try? await Task.sleep(for: .seconds(15))
+            if !Task.isCancelled, self.wallet?.key == wallet.key, holdings.problem != nil { await refresh() }
+        }
     }
 
     func refreshIfStale() async {

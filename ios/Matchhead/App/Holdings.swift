@@ -40,6 +40,12 @@ final class Holdings {
         let started = generation
         do {
             var fresh = try await engine.portfolio(address, chains: networks, added: added)
+            // Nothing answering is usually a connection that's waking up or changing over, so it's worth another go before saying so.
+            for wait in [1, 3] where fresh.failed.count == networks.count && started == generation {
+                try? await Task.sleep(for: .seconds(wait))
+                guard started == generation else { return }
+                fresh = try await engine.portfolio(address, chains: networks, added: added)
+            }
             guard started == generation else { return }
             // Keep the last known balances for a network that didn't answer, rather than showing zero.
             let kept = portfolio?.assets.filter { fresh.failed.contains($0.chainId) } ?? []

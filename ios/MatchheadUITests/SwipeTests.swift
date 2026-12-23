@@ -7,6 +7,7 @@ final class SwipeTests: XCTestCase {
         continueAfterFailure = false
         let trace = NSTemporaryDirectory() + "swipes.txt"
         try? FileManager.default.removeItem(atPath: trace)
+        addTeardownBlock { print("SWIPE TRACE\n" + ((try? String(contentsOfFile: trace, encoding: .utf8)) ?? "nothing written\n") + "SWIPE TRACE END") }
         let app = XCUIApplication()
         // Real public addresses. See ScreenshotTour.
         app.launchEnvironment = ["TOUR_ADDRESS": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "TOUR_WALLETS": "1", "TOUR_TRACE": trace]
@@ -19,13 +20,6 @@ final class SwipeTests: XCTestCase {
 
         drag(app, from: 0.85, to: 0.15)
         let hasSwitched = wallet("Sorrel").waitForExistence(timeout: 10)
-        if !hasSwitched {
-            let picture = XCTAttachment(screenshot: app.screenshot())
-            picture.lifetime = .keepAlways
-            add(picture)
-            print("SWIPE TRACE\n" + ((try? String(contentsOfFile: trace, encoding: .utf8)) ?? "nothing written") + "SWIPE TRACE END")
-            print("AFTER SWIPE", app.buttons.allElementsBoundByIndex.map(\.label))
-        }
         XCTAssertTrue(hasSwitched, "The swipe didn't switch the wallet")
         XCTAssertFalse(wallet("Juniper").exists)
         let balance = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Balance $")).firstMatch

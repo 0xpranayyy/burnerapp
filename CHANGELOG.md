@@ -2,6 +2,8 @@
 
 ## 1.0, not released yet
 
+- Fixed: swiping to another card changed the colours but not always the wallet. Now it switches and loads its balance.
+- If balances don't load, Matchhead tries again by itself.
 - Settings lists the licence of everything the app is built with.
 - Swiping between cards follows your finger, with every card's theme and last balance ready before you get there.
 - Safer: a site can only ask the wallet you connected it to, and a page you've put away can't open anything.
