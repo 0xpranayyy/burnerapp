@@ -43,7 +43,7 @@ final class SwipeTests: XCTestCase {
         for _ in 1...4 {
             let before = moves
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.25)), end = app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.25))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: 700, thenHoldForDuration: 0.05)
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(700), thenHoldForDuration: 0.05)
             if wallet(name).waitForExistence(timeout: 15) { return }
             if moves != before { return XCTFail("The pages moved, but the wallet didn't switch to \(name)\n\(notes)") }
         }
