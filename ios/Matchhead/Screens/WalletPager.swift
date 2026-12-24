@@ -293,7 +293,13 @@ struct Backdrop: View {
         let place = swipe.place ?? Double(wallets.firstIndex { $0.key == model.wallet?.key } ?? 0)
         let first = Int(max(0, place)), step = max(0, place) - Double(first)
         let color = color(of: wallets, first, step)
-        if isFade { PageFade(color: color) } else { color }
+        if isFade {
+            #if DEBUG && targetEnvironment(simulator)
+            if !ScreenshotTour.hidesFade { PageFade(color: color) }
+            #else
+            PageFade(color: color)
+            #endif
+        } else { color }
     }
 
     private func color(of wallets: [Wallet], _ first: Int, _ step: Double) -> Color {
