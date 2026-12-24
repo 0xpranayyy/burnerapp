@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy, Matchhead</title>
 <meta name="description" content="What Matchhead keeps on your iPhone, and what other services see.">
-<link rel="icon" href="favicon.png">
-<link rel="preload" href="allo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0e11" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="/allo.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face { font-family: Allo; src: url(allo.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 @property --wash { syntax: "<color>"; inherits: true; initial-value: #ffd9e4; }
 @property --card { syntax: "<color>"; inherits: true; initial-value: #a9cb00; }
@@ -169,25 +171,74 @@ footer a:not(.fine a, .button) { display: flex; align-items: center; min-height:
 @keyframes tap-small { 0%, 22% { transform: rotate(-10deg); } 42%, 62% { transform: translate(72px, -238px) rotate(3deg); } 86%, 100% { transform: rotate(-10deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rise { opacity: 1; transform: none; } .tapper { transform: rotate(-10deg); } }
 
-.paper { max-width: 700px; padding-block: 56px 96px; } .paper h1 { font-size: clamp(40px, 7vw, 60px); } .paper h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; }
-.paper p, .paper li { margin-top: 10px; } .paper ul { padding-left: 1.2em; } .paper a { color: var(--tint); font-weight: 600; }
-.paper table { width: 100%; border-collapse: collapse; margin-top: 14px; } .paper td, .paper th { text-align: left; vertical-align: top; padding: 13px 16px 13px 0; border-bottom: 1px solid var(--line); font-size: 16px; } .paper th { font-weight: 640; }
+/* the front page's first screen */
+.hero { border: 0; background: none; overflow: visible; padding-top: 8px; }
+.hero > .wrap:first-child { grid-template-columns: 1.02fr 1fr; gap: 48px; }
+.scene { border-radius: 44px; overflow: clip; background: radial-gradient(60% 50% at 62% 34%, rgb(255 255 255 / .55), transparent), linear-gradient(color-mix(in srgb, var(--card) 26%, #fff), color-mix(in srgb, var(--card) 62%, #fff)); }
+.scene .phone { left: 62%; } .tapper { left: 62%; }
+.pill { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 12px; font-weight: 560; color: var(--soft); transition: color .2s; } .pill:hover { color: var(--text); } .pill i { width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 20%, transparent); }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 40px; border-block: 1px solid var(--line); } .facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 28px 24px 26px; border-left: 1px solid var(--line); } .facts > div:first-child { border-left: 0; padding-left: 0; } .facts dt { margin-top: 4px; color: var(--soft); } .facts dd { font-size: 44px; font-weight: 620; line-height: 1.05; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+
+/* it looks out for you */
+.bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px; }
+.tile { --text: #17151a; --soft: rgb(23 21 26 / .76); position: relative; grid-column: span 5; height: 500px; border-radius: 40px; overflow: clip; color: var(--text); isolation: isolate; } .tile:first-child, .tile:last-child { grid-column: span 7; }
+.tile .tale { position: relative; z-index: 1; padding: 40px; } .tile h3 { font-size: 26px; line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; } .tile p { margin-top: 10px; max-width: 23em; }
+.tile .phone { top: 196px; transition: transform .8s var(--out); } .tile:hover .phone { transform: translateY(-10px); }
+.tile.blue { --text: #fff; --soft: rgb(255 255 255 / .84); background: linear-gradient(#3f86cf, #1d467f); } .tile.blue .tale { width: 52%; padding-right: 0; } .tile.blue .phone { left: auto; right: 48px; margin: 0; top: 56px; }
+.tile.rose { background: #ffd0de; } .tile.lime { background: #dcee9b; } .tile.sand { background: #ffe3b8; }
+.twins { position: absolute; left: 40px; right: 40px; bottom: 40px; display: grid; gap: 12px; } .twins > div { padding: 18px 20px; border-radius: 20px; background: #fff; } .twins b { display: block; font-weight: 620; } .twins code { display: block; margin-top: 4px; font: 500 16px/1.55 Allo, sans-serif; font-variant-numeric: tabular-nums; word-spacing: .2em; color: var(--soft); } .twins i { font-style: normal; font-weight: 640; color: var(--text); } .twins .bad { background: #b3261e; color: #fff; --soft: rgb(255 255 255 / .84); --text: #fff; } .twins u { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* check it yourself */
+.trust { display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px 72px; margin-top: 40px; padding-top: 48px; border-top: 1px solid var(--line); } .trust h3 { font-size: 26px; letter-spacing: -.025em; line-height: 1.15; } .trust p { margin-top: 10px; max-width: 27em; }
+nav.links { display: block; margin: 0; } nav.links a { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 76px; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--text); font-weight: 600; font-size: 18px; } nav.links a:first-child { padding-top: 0; } nav.links small { grid-row: 2; font-size: 16px; font-weight: 460; color: var(--soft); } nav.links .icon { grid-row: 1 / 3; grid-column: 2; transition: transform .4s var(--out); } nav.links a:hover .icon { transform: translateX(6px); }
+.nets tbody tr:hover { background: color-mix(in srgb, var(--text) 4%, transparent); box-shadow: -20px 0 0 color-mix(in srgb, var(--text) 4%, transparent), 20px 0 0 color-mix(in srgb, var(--text) 4%, transparent); }
+
+/* written pages */
+.paper { display: grid; grid-template-columns: 220px minmax(0, 720px); gap: 0 72px; padding-block: 72px 120px; } .paper > * { grid-column: 2; } .paper h1 { font-size: clamp(40px, 6vw, 60px); } .paper h2 { font-size: 26px; letter-spacing: -.02em; margin: 56px 0 8px; scroll-margin-top: 96px; }
+.paper .toc { grid-column: 1; grid-row: 1 / 60; position: sticky; top: 104px; align-self: start; display: flex; flex-direction: column; margin: 0; } .paper .toc a { min-height: 40px; padding: 0; } .paper .toc a:hover { color: var(--text); }
+.paper p, .paper li { margin-top: 10px; } .paper ul { list-style: disc; padding-left: 1.2em; } .paper li { color: var(--soft); } .paper li b { color: var(--text); font-weight: 600; } .paper p a, .paper li a { color: var(--tint); font-weight: 600; }
+.paper table { width: 100%; border-collapse: collapse; margin-top: 14px; } .paper td, .paper th { text-align: left; vertical-align: top; padding: 14px 20px 14px 0; border-bottom: 1px solid var(--line); } .paper th { font-weight: 620; } .paper td + td { color: var(--soft); }
+.note { margin-top: 28px; padding: 20px 24px; border-radius: 20px; background: var(--panel); } .note p { margin: 0; color: var(--text); }
+footer.foot { --text: #17151a; --line: rgb(23 21 26 / .11); border-top: 1px solid var(--line); } .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; padding-block: 28px; color: var(--soft); } .foot a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 24px; } .foot a:hover { color: var(--text); }
+.lost { min-height: 70vh; display: grid; place-content: center; justify-items: center; text-align: center; gap: 16px; padding-block: 72px; } .lost img { width: 260px; height: auto; } .lost .button { margin-top: 12px; }
+
+@media (max-width: 1100px) { .tile .phone { width: 264px; margin-left: -132px; } .tile.blue .phone { right: 32px; } .scene .phone, .tapper { left: 64%; } }
+@media (max-width: 860px) {
+  .hero > .wrap:first-child { grid-template-columns: 1fr; gap: 32px; } .pitch { padding-top: 28px; } .scene { border-radius: 32px; margin: 0 -8px; } .scene .phone, .tapper { left: 50%; }
+  .facts { grid-template-columns: 1fr 1fr; margin-top: 28px; } .facts > div, .facts > div:first-child { padding: 20px 12px 18px 16px; } .facts > div:nth-child(odd) { border-left: 0; padding-left: 0; } .facts > div:nth-child(n+3) { border-top: 1px solid var(--line); } .facts dd { font-size: 36px; }
+  .bento { grid-template-columns: 1fr; gap: 12px; margin: 0 -8px; } .tile, .tile:first-child, .tile:last-child { grid-column: auto; height: auto; min-height: 500px; border-radius: 32px; } .tile .tale, .tile.blue .tale { width: auto; padding: 32px 28px 0; } .tile.blue { min-height: 580px; } .tile .phone, .tile.blue .phone { left: 50%; right: auto; margin-left: -132px; top: 212px; } .tile.blue .phone { top: 252px; }
+  .tile.sand { min-height: 0; } .twins { position: static; padding: 28px 20px 20px; }
+  .trust { grid-template-columns: 1fr; margin-top: 24px; padding-top: 36px; } .paper { display: block; padding-block: 40px 72px; } .paper .toc { display: none; }
+  .paper td, .paper th { padding-right: 12px; }
+}
+@media (max-width: 1100px) { nav.links, .paper .toc { position: static; visibility: visible; opacity: 1; transform: none; background: none; box-shadow: none; padding: 0; } nav.links a { min-height: 76px; } }
+.hero > .wrap + .wrap { display: block; }
+@media (min-width: 861px) { .twins > div { padding: 22px 26px; } .twins b { font-size: 18px; } .twins code { font-size: clamp(16px, 1.55vw, 21px); line-height: 1.5; } .tile.sand .tale p { max-width: 28em; } .tile.blue .tale { width: 48%; } .name { margin-top: 176px; } }
+@media (max-width: 860px) { .scene .phone { width: 264px; margin-left: -92px; border-radius: 47px; } .scene .screen { border-radius: 37px; } .tapper { margin-left: -166px; } .tile.blue { min-height: 690px; } .tile.blue .phone { top: 236px; } }
+.twins code { font-size: 16px; } @media (min-width: 1200px) { .twins code { font-size: 18px; word-spacing: .12em; } }
+.paper td:first-child { min-width: 7.5em; } .paper .toc a { min-height: 0; padding: 9px 0; line-height: 1.35; }
+footer.foot { background: none; --soft: color-mix(in srgb, var(--text) 66%, transparent); color: var(--text); } body:has(.foot) { display: flex; flex-direction: column; min-height: 100vh; } body:has(.foot) main { flex: 1; }
+@media (min-width: 861px) and (max-width: 1100px) { .scene .phone { width: 280px; margin-left: -124px; border-radius: 50px; } .scene .screen { border-radius: 40px; } .tapper { margin-left: -226px; } }
+@media (max-width: 360px) { header .wrap { gap: 12px; } header .button.small { padding: 0 14px; } .mark { gap: 8px; font-size: 17px; } }
+@media (prefers-color-scheme: dark) { footer.foot { --text: #f6f4f7; --line: rgb(246 244 247 / .11); } }
+@media (max-width: 360px) { .sheet { padding-inline: 12px; } .nets th, .nets td { padding-right: 5px; font-size: 14px; } .nets tbody th { font-size: 14px; } .nets i { margin-right: 6px; } .buttons { gap: 8px; } }
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="mark" href="./"><img src="mark.webp" width="32" height="32" alt="">Matchhead</a></div></header>
+<header><div class="wrap"><a class="mark" href="/"><img src="/mark.webp" width="32" height="32" alt="">Matchhead</a><div class="buttons" style="margin-left:auto"><a class="button small plain" href="/">Back to the site</a></div></div></header>
 <main class="wrap paper">
+<nav class="toc" aria-label="On this page"><a href="#what-stays-on-your-iphone">What stays on your iPhone</a><a href="#what-other-services-see">What other services see</a><a href="#blockchains-are-public">Blockchains are public</a><a href="#what-the-app-asks-to-use">What the app asks to use</a><a href="#deleting-your-data">Deleting your data</a><a href="#questions">Questions</a></nav>
 <h1>Privacy</h1>
 <p class="soft">Last changed 22 December 2026</p>
 <p>Matchhead has no accounts, no ads and no analytics of its own. The person who makes it doesn't run a server that receives your data. To show your wallet, the app has to ask other services, and this page says which.</p>
-<h2>What stays on your iPhone</h2>
+<h2 id="what-stays-on-your-iphone">What stays on your iPhone</h2>
 <ul>
 <li>Your card's public address, wallet names, contacts, settings and the app's own activity list, in a protected file that's left out of backups.</li>
 <li>If you set a Matchhead passcode, a scrambled form of it. Face ID is handled by iOS, and the app never sees your face.</li>
 <li>Cookies and data from sites you open in the browser.</li>
 </ul>
 <p>Your card's PIN is used for one tap and isn't stored. Your private key never leaves the card.</p>
-<h2>What other services see</h2>
+<h2 id="what-other-services-see">What other services see</h2>
 <p>Each one also sees your internet address, as any website does.</p>
 <table>
 <tr><th>Service</th><th>What it gets</th></tr>
@@ -201,17 +252,18 @@ footer a:not(.fine a, .button) { display: flex; align-items: center; min-height:
 <tr><td>Sites and apps you connect</td><td>Your address, once you allow it, and what you sign for them</td></tr>
 </table>
 <p>These services have privacy policies of their own.</p>
-<h2>Blockchains are public</h2>
+<h2 id="blockchains-are-public">Blockchains are public</h2>
 <p>Transactions you send can be seen by anyone, and nobody can delete them.</p>
-<h2>What the app asks to use</h2>
+<h2 id="what-the-app-asks-to-use">What the app asks to use</h2>
 <ul>
 <li><b>NFC</b> to talk to your card.</li><li><b>Camera</b> to scan codes. Pictures aren't kept.</li><li><b>Face ID</b> to lock the app, if you turn that on.</li>
 <li><b>Notifications</b> to say how a transaction ended. They're made on your phone.</li><li><b>Local network</b> only if you open a link to a server on it.</li>
 </ul>
-<h2>Deleting your data</h2>
+<h2 id="deleting-your-data">Deleting your data</h2>
 <p>Delete the app to remove what it keeps on your iPhone. If you test through TestFlight, Apple shares crash reports and any feedback you send with the developer.</p>
-<h2>Questions</h2>
+<h2 id="questions">Questions</h2>
 <p><a href="https://github.com/0xpranayyy/burnerapp/issues/new/choose">Ask on GitHub</a>. Issues are public, so leave out your address and anything private. Never share your PIN.</p>
 </main>
+<footer class="foot"><div class="wrap"><nav aria-label="Pages" style="position:static;visibility:visible;opacity:1;transform:none;box-shadow:none;background:none;padding:0;display:flex;flex-direction:row;flex-wrap:wrap;margin:0"><a href="/security.html">Security</a><a href="/privacy.html">Privacy</a><a href="https://github.com/0xpranayyy/burnerapp">Source code</a></nav><span style="align-self:center">Not made by Burner or Arx</span></div></footer>
 </body>
 </html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Security, Matchhead</title>
+<meta name="description" content="The safety rules Matchhead follows, and what they can't protect you from.">
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0e11" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="/allo.woff2" as="font" type="font/woff2" crossorigin>
+<style>{{style}}</style>
+</head>
+<body>
+<header><div class="wrap"><a class="mark" href="/"><img src="/mark.webp" width="32" height="32" alt="">Matchhead</a><div class="buttons" style="margin-left:auto"><a class="button small plain" href="/">Back to the site</a></div></div></header>
+<main class="wrap paper">
+<nav class="toc" aria-label="On this page"><a href="#who-holds-what">Who holds what</a><a href="#what-you-see-is-what-gets-signed">What you see is what gets signed</a><a href="#your-pin">Your PIN</a><a href="#websites-and-apps">Websites and apps</a><a href="#what-it-can-t-protect-you-from">What it can't protect you from</a><a href="#what-hasn-t-been-tested">What hasn't been tested</a><a href="#report-a-problem">Report a problem</a></nav>
+<h1>Security</h1>
+<p class="soft">Last changed 24 December 2026</p>
+<div class="note"><p>Matchhead is early software and hasn't had an independent audit. Use a card that holds little.</p></div>
+<h2 id="who-holds-what">Who holds what</h2>
+<table>
+<tr><th>Where</th><th>What's there</th></tr>
+<tr><td>Your Burner</td><td>Your private key, which never leaves it, and the check on your PIN</td></tr>
+<tr><td>Your iPhone</td><td>Your public address, contacts, settings and activity. Your PIN passes through for one tap and isn't stored</td></tr>
+<tr><td>Our servers</td><td>Nothing. There are none that receive your data</td></tr>
+</table>
+<h2 id="what-you-see-is-what-gets-signed">What you see is what gets signed</h2>
+<ul>
+<li>The same code explains a request and prepares it for signing. Anything that would be shown but not signed is refused.</li>
+<li>The card is only asked to sign the exact request you reviewed, and the signature is checked before it's used.</li>
+<li>Token names come from a list matched by network and address, not from the request's own claims.</li>
+<li>Unlimited spending, unusually high fees and anything the app can't explain get a warning, and the most serious need an extra yes.</li>
+</ul>
+<h2 id="your-pin">Your PIN</h2>
+<ul>
+<li>It's never stored and never sent over the internet.</li>
+<li>Before using it, the app checks that you tapped the right card and that the card isn't locked.</li>
+<li>A wrong PIN is never tried again by itself. The app stops early if the card has recorded ten wrong ones, because twenty in a row lock it for good.</li>
+</ul>
+<h2 id="websites-and-apps">Websites and apps</h2>
+<ul>
+<li>A site sees your address only after you allow it, and only the page on screen can ask for anything.</li>
+<li>Every signature goes through the same review, PIN and tap.</li>
+<li>Sites that WalletConnect has flagged as scams can't be approved. A lookalike web address gets a warning.</li>
+</ul>
+<h2 id="what-it-can-t-protect-you-from">What it can't protect you from</h2>
+<ul>
+<li><b>A payment you approve.</b> Nobody can undo it, so read the address each time.</li>
+<li><b>A lost card with no backup.</b> Set up a backup in BurnerOS before you need one.</li>
+<li><b>New scams.</b> A site nobody has reported yet won't be flagged.</li>
+<li><b>Someone with your card and its PIN.</b> The app's own lock hides your screen, but it doesn't guard the card.</li>
+</ul>
+<h2 id="what-hasn-t-been-tested">What hasn't been tested</h2>
+<p>Changing a card's PIN has been tested with a simulated card, not yet with a real one. The full list is in <a href="{{repo}}/blob/HEAD/docs/how-it-works.md#limits">how it works</a>.</p>
+<h2 id="report-a-problem">Report a problem</h2>
+<p>Please don't describe a security problem in a public issue. The <a href="{{repo}}/blob/HEAD/SECURITY.md">security policy</a> says how to report one. Never send anyone your PIN, your card's backup or a private key. No one working on Matchhead will ask for them.</p>
+</main>
+<footer class="foot"><div class="wrap"><nav aria-label="Pages" style="position:static;visibility:visible;opacity:1;transform:none;box-shadow:none;background:none;padding:0;display:flex;flex-direction:row;flex-wrap:wrap;margin:0"><a href="/security.html">Security</a><a href="/privacy.html">Privacy</a><a href="{{repo}}">Source code</a></nav><span style="align-self:center">Not made by Burner or Arx</span></div></footer>
+</body>
+</html>

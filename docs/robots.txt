@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://matchhead.vercel.app/sitemap.xml

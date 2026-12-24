@@ -17,6 +17,7 @@
 <link rel="canonical" href="https://matchhead.vercel.app/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"Matchhead","operatingSystem":"iOS 26","applicationCategory":"FinanceApplication","description":"An iPhone wallet for Burner hardware cards.","url":"https://matchhead.vercel.app/","image":"https://matchhead.vercel.app/share.png","isAccessibleForFree":true}</script>
 <style>{{style}}</style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -38,6 +39,7 @@
 <main id="top">
   <div class="hero"><div class="wrap">
     <div class="pitch">
+      <a class="pill" href="#questions"><i></i>In testing now, for iOS 26</a>
       <h1>The iPhone app for your Burner card.</h1>
       <p class="lead">See your money, send it and use crypto apps. When something needs your approval, enter your PIN and tap your card.</p>
       <div class="buttons"><a class="button" href="#try">Try a tap</a><a class="button plain" href="https://www.burner.pro/ethereum">Get a Burner</a></div>
@@ -48,7 +50,8 @@
       <div class="pulse"><i></i><i></i><i></i></div>
       <div class="tapper"><div class="solid"><img class="face" data-face src="img/card-acid.webp" alt=""></div></div>
     </div>
-  </div></div>
+  </div>
+  <div class="wrap"><dl class="facts"><div><dt>Networks</dt><dd>10</dd></div><div><dt>Private keys on your phone</dt><dd>0</dd></div><div><dt>Matchhead's own fees</dt><dd>$0</dd></div><div><dt>App code you can read</dt><dd>100%</dd></div></dl></div></div>
 
   <section id="card"><div class="wrap">
     <div class="head rise"><h2>The simplest hardware wallet.</h2><p class="lead">A Burner is a card with a secure chip inside. There's nothing to charge, nothing to plug in and nothing to install on it.</p></div>
@@ -82,7 +85,17 @@
     <div class="head rise"><h2>A whole wallet behind it.</h2></div>
     <div class="tabs" role="tablist" aria-label="What's in the app" id="tabs"><i class="thumb" aria-hidden="true"></i><button role="tab" id="tab-home-blossom" aria-controls="panel-home-blossom" aria-selected="true" data-shot="home-blossom">Balance</button><button role="tab" id="tab-amount" aria-controls="panel-amount" aria-selected="false" data-shot="amount">Send</button><button role="tab" id="tab-wallets" aria-controls="panel-wallets" aria-selected="false" data-shot="wallets">Cards</button><button role="tab" id="tab-explore" aria-controls="panel-explore" aria-selected="false" data-shot="explore">Apps</button><button role="tab" id="tab-deck" aria-controls="panel-deck" aria-selected="false" data-shot="deck">Pages</button><button role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false" data-shot="activity">Activity</button></div>
     <div class="room day tour" id="tour"><div class="tale"><div class="words" role="tabpanel" id="panel-home-blossom" aria-labelledby="tab-home-blossom"><h3>Everything you hold, in one number.</h3><p>Your balance, today's change and every token, on all ten networks at once.</p><ul><li>The same token on several networks is one line you can open</li><li>Tokens under $1 are tucked away</li><li>Hide your balances when you're not alone</li></ul></div><div class="words" role="tabpanel" id="panel-amount" aria-labelledby="tab-amount" hidden><h3>Pay a person, not a string of letters.</h3><p>Choose who first, then how much.</p><ul><li>Send to an address, an ENS name or a saved contact</li><li>Type in dollars or in tokens</li><li>See the most it can cost before you approve</li></ul></div><div class="words" role="tabpanel" id="panel-wallets" aria-labelledby="tab-wallets" hidden><h3>Every Burner in one place.</h3><p>Add a card with a tap, and swipe to switch between them.</p><ul><li>Each card has its own name and theme</li><li>The app checks that you tapped the right card</li><li>Follow any address, even without its card</li></ul></div><div class="words" role="tabpanel" id="panel-explore" aria-labelledby="tab-explore" hidden><h3>Use crypto apps without leaving.</h3><p>Uniswap, Aave, ENS and more open right inside Matchhead.</p><ul><li>A site sees your address only if you allow it</li><li>Look-alike web addresses get a warning</li><li>WalletConnect works with apps on your other screens</li></ul></div><div class="words" role="tabpanel" id="panel-deck" aria-labelledby="tab-deck" hidden><h3>Open pages, like cards on a table.</h3><p>Swipe up from the address bar and your pages lift into a deck.</p><ul><li>Swipe sideways to switch</li><li>Flick a page up to close it</li><li>Start a new page from the same place</li></ul></div><div class="words" role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" hidden><h3>Know what happened, and when.</h3><p>Received, sent, swapped and approved, grouped by day.</p><ul><li>Anything still on its way stays at the top</li><li>Filter by what you're looking for</li><li>Likely spam is kept out of the way</li></ul></div></div><div class="stage"><div class="phone"><div class="screen" id="tourscreen"></div></div></div></div>
-    <p class="also">Also inside: collectibles, contacts, changing your card's PIN, notifications, and a lock with Face ID or a passcode.</p>
+  </div></section>
+
+  <section id="care"><div class="wrap">
+    <div class="head rise"><h2>It looks out for you.</h2><p class="lead">Most mistakes with crypto happen in a hurry. Matchhead slows down the moments that matter.</p></div>
+    <div class="bento">
+      <article class="tile blue rise"><div class="tale"><h3>Try it before it's real</h3><p>When an app asks for something, Matchhead runs it on the network without sending it, then shows what should leave and what should arrive.</p></div><div class="phone"><div class="screen"><img src="img/preview.webp" loading="lazy" alt="A request from app.uniswap.org: 0.001 ETH leaves and 0.001 WETH arrives"></div></div></article>
+      <article class="tile rose rise" style="--n:1"><div class="tale"><h3>Locked when you're not looking</h3><p>Open it with Face ID or a passcode of its own.</p></div><div class="phone"><div class="screen"><img src="img/locked.webp" loading="lazy" alt="Matchhead asking for its passcode"></div></div></article>
+      <article class="tile lime rise"><div class="tale"><h3>Your collectibles, sorted</h3><p>Grouped by collection, with likely spam kept out of the way.</p></div><div class="phone"><div class="screen"><img src="img/collectibles.webp" loading="lazy" alt="A grid of collectibles in Matchhead"></div></div></article>
+      <article class="tile sand rise" style="--n:1"><div class="tale"><h3>Lookalike addresses get caught</h3><p>Scammers copy the start and end of an address you know. Matchhead compares all of it, and warns you when the middle is different.</p></div>
+        <div class="twins" role="img" aria-label="Two addresses that start and end the same but differ in the middle. The second one is flagged."><div><b>Alice</b><code><i>0x7099</i> 7970 C518 12dc 3A01 0C7d 01b5 0e0d 17dc <i>79C8</i></code></div><div class="bad"><b>This isn't Alice</b><code><i>0x7099</i> <u>4b1E 90aF 7C22 d5E8 61b0 F3a9 2D47 8c0B</u> <i>79C8</i></code></div></div></article>
+    </div>
   </div></section>
 
   <section id="themes"><div class="wrap">
@@ -102,7 +115,8 @@
       <div class="rise" style="--n:1"><h3>Known scams are blocked</h3><p>If a site has been reported for stealing from wallets, you can't approve it.</p></div>
       <div class="rise" style="--n:2"><h3>A wrong PIN is never retried</h3><p>The card is checked before your PIN is sent, and only you can try again.</p></div>
     </div>
-    <p class="also">Matchhead is early, and nobody has audited it. Start with a card that holds little. <a href="{{repo}}/blob/HEAD/docs/how-it-works.md">Read how it works</a></p>
+    <div class="trust rise"><div><h3>Don't take our word for it</h3><p>Matchhead is early, and nobody independent has audited it yet. Start with a card that holds little, and check anything you like.</p></div>
+      <nav class="links" aria-label="Safety and privacy"><a href="security.html"><span>Security</span><small>The rules it follows, and what they can't do</small>{{go}}</a><a href="privacy.html"><span>Privacy</span><small>What stays on your phone, and who sees the rest</small>{{go}}</a><a href="{{repo}}"><span>Source code</span><small>The app, the signer and this website</small>{{go}}</a></nav></div>
   </div></section>
 
   <section id="networks"><div class="wrap">
@@ -134,9 +148,9 @@
   <div class="motto"><p>A native iPhone wallet for Burner cards.</p><span class="soft" id="mood" aria-live="polite">It's dark in here. Strike the match.</span><div class="buttons"><a class="button small" href="{{repo}}">Get the code</a><a class="button small plain" href="https://www.burner.pro/ethereum">Get a Burner</a></div></div>
   <div><h3>Matchhead</h3><a href="#card">The card</a><a href="#try">Try it</a><a href="#app">The app</a><a href="#themes">Themes</a><a href="#networks">Networks</a></div>
   <div><h3>Build</h3><a href="{{repo}}">GitHub</a><a href="{{repo}}/blob/HEAD/docs/how-it-works.md">How it works</a><a href="https://www.burner.pro">Burner</a><a href="https://docs.burner.pro">Burner docs</a></div>
-  <div><h3>Help</h3><a href="{{repo}}/issues/new/choose">Report a problem</a><a href="{{repo}}/issues/new/choose">Share an idea</a><a href="privacy.html">Privacy</a><a href="https://buymeacoffee.com/iampranay">Buy me a coffee</a></div>
+  <div><h3>Help</h3><a href="{{repo}}/issues/new/choose">Report a problem</a><a href="{{repo}}/issues/new/choose">Share an idea</a><a href="security.html">Security</a><a href="privacy.html">Privacy</a><a href="https://buymeacoffee.com/iampranay">Buy me a coffee</a></div>
   <div class="name" aria-hidden="true">Matchh<span>ea</span>d</div>
-  <p class="fine">Not made by Burner or Arx. Burner card images belong to Arx Research. The app's screens are real, and show a well-known public wallet. <a href="{{repo}}/blob/HEAD/LICENSE" style="display:inline;padding:0;text-decoration:underline">Code MIT licensed</a>. <a href="{{repo}}/blob/HEAD/BRAND.md" style="display:inline;padding:0;text-decoration:underline">Name, logo and art © 2026 0xpranayyy</a>, all rights reserved. Portions © 2025 Reown, Inc. All Rights Reserved. Set in <a href="https://github.com/joshpuckett/allo" style="display:inline;padding:0;text-decoration:underline">Allo</a>.</p>
+  <p class="fine">Not made by Burner or Arx. Burner card images belong to Arx Research. The app's screens are real, and show a well-known public wallet that has nothing to do with Matchhead. <a href="{{repo}}/blob/HEAD/LICENSE" style="display:inline;padding:0;text-decoration:underline">Code MIT licensed</a>. <a href="{{repo}}/blob/HEAD/BRAND.md" style="display:inline;padding:0;text-decoration:underline">Name, logo and art © 2026 0xpranayyy</a>, all rights reserved. Portions © 2025 Reown, Inc. All Rights Reserved. Set in <a href="https://github.com/joshpuckett/allo" style="display:inline;padding:0;text-decoration:underline">Allo</a>.</p>
 </div></footer>
 <script type="module">
 const themes = {{themes}};
