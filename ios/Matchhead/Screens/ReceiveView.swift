@@ -17,6 +17,8 @@ struct ReceiveView: View {
         .presentationDetents([.large])
     }
 
+    private var networks: [Network] { model.networks.filter { !$0.isTest } }
+
     private func content(_ wallet: Wallet) -> some View {
         VStack(spacing: Metrics.section) {
             VStack(spacing: Metrics.block) {
@@ -32,10 +34,14 @@ struct ReceiveView: View {
             .padding(Metrics.section)
             .background(.white, in: .rect(cornerRadius: Metrics.heroRadius))
             .shadow(color: Color.black.opacity(0.2), radius: 30, y: 14)
-            Text("Works on \(model.networks.filter { !$0.isTest }.map(\.name).formatted(.list(type: .and))). Anything sent on another network could be lost.")
-                .prose(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.white)
+            VStack(spacing: 6) {
+                Text("One address, \(networks.count) networks").font(.allo(.body, .semibold))
+                Text(networks.map(\.name).formatted(.list(type: .and))).prose(.subheadline).opacity(0.85)
+                Label("Anything sent on another network could be lost.", systemImage: "exclamationmark.triangle.fill")
+                    .font(.allo(.footnote, .medium)).padding(.top, 4)
+            }
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.white)
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
                     CopyButton(title: "Copy", value: wallet.address).buttonStyle(PrimaryButtonStyle(palette: model.theme.button))

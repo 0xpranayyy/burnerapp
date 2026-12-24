@@ -87,6 +87,29 @@ extension View {
     /// Puts the theme's page colour behind a plain screen.
     func onPage() -> some View { scrollContentBackground(.hidden).background(.page, ignoresSafeAreaEdges: .all) }
 
+    /// For the pages behind the tab bar. Their title shares a line with the buttons, and what scrolls under the bar
+    /// fades into the page, so its labels never sit on top of other words.
+    func onTab() -> some View {
+        onPage().toolbarTitleDisplayMode(.inlineLarge).fadesUnderTabBar { Rectangle().fill(.page) }
+    }
+
+    func fadesUnderTabBar(@ViewBuilder into page: () -> some View) -> some View {
+        overlay {
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                page()
+                    .mask {
+                        LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.9), location: 0.5), .init(color: .black, location: 1)],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
+                    .frame(height: 116)
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+
     /// The box behind a row in a grouped list.
     func onPanel() -> some View { listRowBackground(Rectangle().fill(.panel)) }
 }

@@ -3,7 +3,6 @@ import UIKit
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var isConfirmingForget = false
     @State private var lockProblem: String?
     @State private var isRefused = false
     @Environment(\.openURL) private var openURL
@@ -25,17 +24,8 @@ struct SettingsView: View {
             }
             .toggleStyle(SwitchToggleStyle(tint: model.theme.top)) // the knob is white, so the track can't be pale
             .font(.allo(.body))
-            .onPage()
+            .onTab()
             .navigationTitle("Settings")
-            .confirmationDialog(model.wallet?.isWatched == true ? "Stop following this wallet?" : "Forget this card?", isPresented: $isConfirmingForget, titleVisibility: .visible) {
-                Button(model.wallet?.isWatched == true ? "Stop following" : "Forget card", role: .destructive) {
-                    if let wallet = model.wallet { Task { await model.forget(wallet) } }
-                }
-            } message: {
-                Text(model.wallet?.isWatched == true
-                    ? "You can follow it again any time."
-                    : "This doesn't change anything on the card, and your money stays where it is. Connected apps are disconnected.")
-            }
         }
     }
 
@@ -60,7 +50,6 @@ struct SettingsView: View {
                     LabeledContent { Text("\(model.vault.wallets.count)").foregroundStyle(.quiet) } label: { Label("All wallets", systemImage: "rectangle.stack") }
                 }
                 .foregroundStyle(Color.primary)
-                Button(wallet.isWatched ? "Stop following" : "Forget this card") { isConfirmingForget = true }.foregroundStyle(Color.loss)
             } else {
                 Button("Connect Burner") { Task { await model.connect() } }.disabled(model.isBusy)
             }
@@ -182,6 +171,8 @@ struct CardHealthView: View {
     @State private var health: CardHealth?
     @State private var notice: Notice?
     @State private var isChecking = false
+    @State private var isLeaving = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
@@ -197,6 +188,8 @@ struct CardHealthView: View {
                 FactTable([
                     ("Address", .address(wallet.address)),
                 ] + (wallet.isWatched ? [] : [("Key slot", .text("\(wallet.keyNumber)")), ("Card design", .text(wallet.theme.capitalized))]))
+                Button(wallet.isWatched ? "Stop following" : "Forget this card") { isLeaving = true }
+                    .buttonStyle(QuietButtonStyle()).foregroundStyle(Color.loss)
             }
             .padding(.horizontal, Metrics.page)
             .padding(.bottom, Metrics.section)
@@ -205,6 +198,16 @@ struct CardHealthView: View {
         .navigationTitle(wallet.isWatched ? "Following" : "Your card")
         .navigationBarTitleDisplayMode(.inline)
         .animation(.spring(duration: 0.4, bounce: 0.15), value: health)
+        .confirmationDialog(wallet.isWatched ? "Stop following this wallet?" : "Forget this card?", isPresented: $isLeaving, titleVisibility: .visible) {
+            Button(wallet.isWatched ? "Stop following" : "Forget card", role: .destructive) {
+                dismiss()
+                Task { await model.forget(wallet) }
+            }
+        } message: {
+            Text(wallet.isWatched
+                ? "You can follow it again any time."
+                : "This doesn't change anything on the card, and your money stays where it is. Connected apps are disconnected.")
+        }
     }
 
     @ViewBuilder private var check: some View {

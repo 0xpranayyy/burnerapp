@@ -33,8 +33,20 @@ private struct ReviewStep: View {
     let palette: Palette
     let close: () -> Void
     @State private var isShowingDetails = false
+    @Environment(AppModel.self) private var model
 
     private var review: Review { approval.review }
+
+    /// In dollars, when we know the price.
+    private func dollars(_ amount: String, token: String? = nil) -> String? {
+        guard let chainId = review.chain.flatMap({ Int($0.id) }) else { return nil }
+        return model.holdings.portfolio?.worth(amount, token: token, chainId: chainId).map(Figures.money)
+    }
+
+    private var worth: String? {
+        guard review.kind == .transfer, review.amounts.count == 1, let amount = review.amounts.first, !amount.unlimited else { return nil }
+        return dollars(amount.text, token: amount.token)
+    }
 
     var body: some View {
         // What it does, what's wrong with it, the facts, then smaller notes.
@@ -42,6 +54,7 @@ private struct ReviewStep: View {
             VStack(alignment: .leading, spacing: Metrics.pair) {
                 Text(claim).font(.allo(.subheadline, .medium))
                 Text(review.title.keepingLastWordsTogether).heading(.alloHero)
+                if let worth { Text("About \(worth)").font(.allo(.title3, .medium)).monospacedDigit().opacity(0.85) }
             }
             if let notice = approval.notice { Callout(notice) }
             if let trust { Callout(trust) }
@@ -111,7 +124,7 @@ private struct ReviewStep: View {
         if review.kind == .unknown, let contract = review.contract { rows.append(("Contract", .address(contract))) }
         if let signer = approval.signer { rows.append(("From", .text(signer.displayName))) }
         if let chain = review.chain { rows.append(("Network", .text(chain.name ?? chain.label))) }
-        if let fee = review.fee { rows.append(("Network fee, at most", .text("\(Figures.amount(fee.text)) \(fee.symbol)"))) }
+        if let fee = review.fee { rows.append(("Network fee, at most", .text("\(Figures.amount(fee.text)) \(fee.symbol)\(dollars(fee.text).map { " (\($0))" } ?? "")"))) }
         if let date = review.expiryDate, date.timeIntervalSinceNow > ExpiryBar.window {
             rows.append(("Expires", .text(date.formatted(date: .abbreviated, time: .shortened))))
         }

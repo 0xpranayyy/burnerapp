@@ -96,6 +96,14 @@ struct Portfolio: Codable, Equatable, Sendable {
     /// Some tokens or prices didn't load, so the total may be too low.
     var isPartial: Bool?
 
+    /// What an amount is worth in dollars. Only for tokens on our list, because anyone can name one USDC.
+    func worth(_ amount: String, token: String?, chainId: Int) -> Double? {
+        guard let exact = Double(amount.replacingOccurrences(of: ",", with: "")) else { return nil }
+        let address = token.flatMap { $0 == "0x" + String(repeating: "0", count: 40) ? nil : $0.lowercased() }
+        let asset = assets.first { $0.chainId == chainId && $0.address?.lowercased() == address && ($0.isListed || address == nil) }
+        return asset?.price.map { $0 * exact }
+    }
+
     /// Fills whatever didn't load with what we last knew, rather than letting money seem to vanish.
     func filled(from old: Portfolio?) -> Portfolio {
         var new = self

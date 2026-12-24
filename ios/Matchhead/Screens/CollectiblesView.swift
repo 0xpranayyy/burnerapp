@@ -44,7 +44,7 @@ struct CollectiblesView: View {
                     EmptyPage(art: .transfer, title: showsHidden ? "Nothing hidden" : "No collectibles yet", detail: missing ?? "NFTs you receive will show up here.")
                 } else { grid }
             }
-            .onPage()
+            .onTab()
             .navigationTitle(showsHidden ? "Hidden" : "Collectibles")
             .searchable(text: $search, prompt: "Search collectibles")
             .toolbar {

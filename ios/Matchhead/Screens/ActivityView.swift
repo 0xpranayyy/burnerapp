@@ -70,7 +70,7 @@ struct ActivityView: View {
                     EmptyPage(art: .message, title: showsHidden ? "Nothing hidden" : "Nothing yet", detail: missing ?? "What you send, receive and approve will show up here.")
                 } else { list }
             }
-            .onPage()
+            .onTab()
             .navigationTitle(showsHidden ? "Hidden" : "Activity")
             .toolbar {
                 if showsHidden || (model.holdings.history ?? []).contains(where: \.isSpam) {

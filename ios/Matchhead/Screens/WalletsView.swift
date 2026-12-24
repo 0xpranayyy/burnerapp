@@ -84,7 +84,7 @@ struct WalletsView: View {
             .foregroundStyle(Color.primary)
             .padding(14)
             .frame(maxWidth: .infinity)
-            .aspectRatio(1.36, contentMode: .fit)
+            .aspectRatio(WalletTile.shape, contentMode: .fit)
             .overlay {
                 RoundedRectangle(cornerRadius: Metrics.panelRadius)
                     .stroke(Color(uiColor: .tertiaryLabel), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 6]))
@@ -97,6 +97,7 @@ struct WalletsView: View {
 
 /// A wallet as a small painted card.
 struct WalletTile: View {
+    static let shape: CGFloat = 1.1
     let wallet: Wallet
     @Environment(AppModel.self) private var model
 
@@ -116,7 +117,7 @@ struct WalletTile: View {
                 .foregroundStyle(.white)
                 .padding(14)
             }
-            .aspectRatio(1.1, contentMode: .fit)
+            .aspectRatio(Self.shape, contentMode: .fit)
             .clipShape(.rect(cornerRadius: Metrics.panelRadius))
             // On a page of the same colour, the edge still shows.
             .overlay { RoundedRectangle(cornerRadius: Metrics.panelRadius).strokeBorder(.white.opacity(0.16)) }

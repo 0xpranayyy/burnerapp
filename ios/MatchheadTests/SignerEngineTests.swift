@@ -173,6 +173,18 @@ struct WalletTests {
         #expect(try await engine.health(wallet, over: card) == CardHealth(failures: 0, problem: nil))
     }
 
+    @Test func onlyListedTokensHaveAWorth() {
+        func asset(_ symbol: String, _ address: String?, isListed: Bool) -> Asset {
+            Asset(id: symbol + (address ?? ""), chainId: 1, address: address, symbol: symbol, name: symbol, decimals: 18, raw: "1", amount: "1",
+                  price: 2, value: 2, change: nil, icon: nil, isListed: isListed)
+        }
+        let all = Portfolio(assets: [asset("USDC", "0xBad", isListed: false), asset("ETH", nil, isListed: true), asset("USDC", "0xAbc", isListed: true)], failed: [])
+        #expect(all.worth("1,000.5", token: "0x0000000000000000000000000000000000000000", chainId: 1) == 2001)
+        #expect(all.worth("3", token: "0xaBC", chainId: 1) == 6)
+        #expect(all.worth("3", token: "0xbad", chainId: 1) == nil)
+        #expect(all.worth("3", token: nil, chainId: 8453) == nil)
+    }
+
     @Test func walletConnectReportsNothing() {
         WalletConnectReports.stop()
         #expect(UserDefaults.standard.object(forKey: "com.walletconnect.sdk.telemetryEnabled") as? Bool == false)

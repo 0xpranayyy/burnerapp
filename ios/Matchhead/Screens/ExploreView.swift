@@ -52,7 +52,7 @@ private struct ExploreStart: View {
                 .padding(.bottom, Metrics.section)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onPage()
+            .onTab()
             .navigationTitle("Explore")
             .toolbar { Button("Scan or paste", systemImage: "qrcode.viewfinder") { model.sheet = .scanner } }
         }
@@ -152,16 +152,19 @@ private struct ExploreStart: View {
     private func card(_ place: Place) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Image(systemName: place.symbol)
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(Color.ink)
+                .frame(width: 44, height: 44)
+                .background(place.palette.top, in: .rect(cornerRadius: 13))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .accessibilityHidden(true)
             Text(place.name).font(.allo(.title3, .bold)).tracking(-0.3)
-            Text(place.detail).font(.allo(.footnote, .medium)).opacity(0.8).lineLimit(1).minimumScaleFactor(0.8)
+            Text(place.detail).font(.allo(.footnote, .medium)).foregroundStyle(.quiet).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .foregroundStyle(Color.ink)
+        .foregroundStyle(.white)
         .padding(Metrics.block)
-        .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
-        .background(place.palette.top, in: .rect(cornerRadius: Metrics.panelRadius))
+        .frame(maxWidth: .infinity, minHeight: 136, alignment: .leading)
+        .background(.panel, in: .rect(cornerRadius: Metrics.panelRadius))
         .contentShape(.rect(cornerRadius: Metrics.panelRadius))
         .accessibilityElement(children: .combine)
     }
@@ -184,13 +187,13 @@ struct Place: Identifiable {
 
     static let all = [
         Place(name: "Uniswap", host: "app.uniswap.org", detail: "Swap tokens", symbol: "arrow.left.arrow.right", palette: .cherry),
-        Place(name: "CoW Swap", host: "swap.cow.fi", detail: "Swap, shielded from bots", symbol: "shield.lefthalf.filled", palette: .sapphire),
+        Place(name: "CoW Swap", host: "swap.cow.fi", detail: "Swap, shielded from bots", symbol: "shield.lefthalf.filled", palette: .mandarin),
         Place(name: "Aave", host: "app.aave.com", detail: "Lend and borrow", symbol: "percent", palette: .galaxy),
         Place(name: "Lido", host: "stake.lido.fi", detail: "Stake ETH", symbol: "drop.fill", palette: .sapphire),
-        Place(name: "OpenSea", host: "opensea.io", detail: "Browse collectibles", symbol: "sailboat.fill", palette: .jade),
-        Place(name: "ENS", host: "app.ens.domains", detail: "Get a name", symbol: "at", palette: .acid),
-        Place(name: "Across", host: "app.across.to", detail: "Move between networks", symbol: "point.topleft.down.to.point.bottomright.curvepath", palette: .jade),
-        Place(name: "Revoke", host: "revoke.cash", detail: "Take back permissions", symbol: "lock.rotation", palette: .mandarin),
+        Place(name: "OpenSea", host: "opensea.io", detail: "Browse collectibles", symbol: "sailboat.fill", palette: .acid),
+        Place(name: "ENS", host: "app.ens.domains", detail: "Get a name", symbol: "at", palette: .jade),
+        Place(name: "Across", host: "app.across.to", detail: "Move between networks", symbol: "point.topleft.down.to.point.bottomright.curvepath", palette: .mandarin),
+        Place(name: "Revoke", host: "revoke.cash", detail: "Take back permissions", symbol: "lock.rotation", palette: .cherry),
     ]
 }
 

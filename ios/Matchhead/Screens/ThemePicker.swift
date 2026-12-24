@@ -15,7 +15,7 @@ struct ThemePicker: View {
                     LazyHStack(spacing: 14) {
                         ForEach(Theme.all) { theme in
                             preview(theme)
-                                .containerRelativeFrame(.horizontal) { width, _ in width * 0.74 }
+                                .containerRelativeFrame(.horizontal) { width, _ in width * 0.88 }
                                 .scrollTransition { content, phase in
                                     content.scaleEffect(phase.isIdentity ? 1 : 0.9).opacity(phase.isIdentity ? 1 : 0.7)
                                 }
@@ -26,7 +26,7 @@ struct ThemePicker: View {
                 .scrollTargetBehavior(.viewAligned)
                 .scrollPosition(id: $shown, anchor: .center)
                 .scrollIndicators(.hidden)
-                .safeAreaPadding(.horizontal, 50)
+                .safeAreaPadding(.horizontal, 40)
                 .sensoryFeedback(.selection, trigger: shown)
 
                 HStack(spacing: 7) {

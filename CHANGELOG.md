@@ -2,6 +2,9 @@
 
 ## 1.0, not released yet
 
+- Requests show what an amount and its network fee are worth in dollars.
+- Cleaner pages: words fade out under the tab bar, titles sit higher, and Explore, Receive, Themes and Wallets are tidier.
+- "Forget this card" is on the card's own page now.
 - No card yet? Onboarding lets you look around first, by following any wallet.
 - Activity says a payment was sent, and on which network, once it has arrived.
 - More private: the WalletConnect library no longer reports each start to its maker.
