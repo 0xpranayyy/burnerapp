@@ -294,11 +294,7 @@ struct Backdrop: View {
         let first = Int(max(0, place)), step = max(0, place) - Double(first)
         let color = color(of: wallets, first, step)
         if isFade {
-            #if DEBUG && targetEnvironment(simulator)
-            if !ScreenshotTour.hidesFade { PageFade(color: color) }
-            #else
             PageFade(color: color)
-            #endif
         } else { color }
     }
 

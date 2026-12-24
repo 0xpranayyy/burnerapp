@@ -97,7 +97,7 @@ extension View {
     func onPanel() -> some View { listRowBackground(Rectangle().fill(.panel)) }
 }
 
-/// The foot of a page, fading into its own colour. A plain gradient: a mask here made changing wallets stutter.
+/// The foot of a page, fading into its own colour. A plain gradient, because it's redrawn on every frame of a swipe.
 struct PageFade: View {
     /// The theme's page colour, unless it's changing under your finger.
     var color: Color?

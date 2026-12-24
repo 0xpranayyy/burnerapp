@@ -88,12 +88,6 @@ workflows:
           snap wallets 20 $A TOUR_SHEET=wallets
           snap several 18 $A TOUR_WALLETS=1
           snap switched 32 $A TOUR_WALLETS=1 TOUR_SHEET=switch
-          # The machine's speed varies, so only runs side by side can be compared.
-          for N in 1 2 3; do
-            snap switched 26 $A TOUR_WALLETS=1 TOUR_SHEET=switch
-            snap switched-plain 26 $A TOUR_WALLETS=1 TOUR_SHEET=switch TOUR_NO_FADE=1
-          done
-          rm shots/switched-plain.jpg
           snap explore 12 $A TOUR_TAB=explore
           snap browser 30 $A TOUR_TAB=explore TOUR_PAGE=app.uniswap.org
           snap deck 50 $A TOUR_TAB=explore TOUR_PAGE=revoke.cash,app.uniswap.org,app.aave.com

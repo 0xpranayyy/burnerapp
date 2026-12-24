@@ -10,9 +10,6 @@ enum ScreenshotTour {
 
     static var place: HomeView.Place? { environment["TOUR_TAB"].flatMap(HomeView.Place.init) }
 
-    /// Leaves out the fade under the tab bar, to measure what it costs.
-    static let hidesFade = environment["TOUR_NO_FADE"] != nil
-
     /// Opens onboarding at "connect", "lock" or "alerts".
     static var step: String? { environment["TOUR_STEP"] }
 
@@ -115,7 +112,7 @@ enum ScreenshotTour {
                 model.select(wallet)
                 try? await Task.sleep(for: .seconds(1.5))
             }
-            note("switching wallets\(hidesFade ? " without the fade" : ""): \(watch.stop())")
+            note("switching wallets: \(watch.stop())")
         case "send": model.sheet = .send(SendDraft(to: "vitalik.eth"))
         case "review", "sent":
             guard let wallet = model.wallet, let asset = model.holdings.portfolio?.assets.first(where: { $0.address == nil && !$0.isEmpty }) else { return }
