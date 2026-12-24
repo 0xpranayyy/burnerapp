@@ -284,18 +284,22 @@ private struct Garden: View {
 /// The page's colour, blending from one wallet's to the next as you swipe.
 struct Backdrop: View {
     let swipe: Swipe
+    /// Only the fade under the tab bar, in the same colour.
+    var isFade = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let wallets = model.vault.wallets
         let place = swipe.place ?? Double(wallets.firstIndex { $0.key == model.wallet?.key } ?? 0)
         let first = Int(max(0, place)), step = max(0, place) - Double(first)
-        if wallets.indices.contains(first) {
-            let (from, to) = (model.theme(for: wallets[first]).page, model.theme(for: wallets[min(first + 1, wallets.count - 1)]).page)
-            step == 0 ? from : from.mix(with: to, by: step, in: .device)
-        } else {
-            model.theme.page
-        }
+        let color = color(of: wallets, first, step)
+        if isFade { PageFade(color: color) } else { color }
+    }
+
+    private func color(of wallets: [Wallet], _ first: Int, _ step: Double) -> Color {
+        guard wallets.indices.contains(first) else { return model.theme.page }
+        let from = model.theme(for: wallets[first]).page
+        return step == 0 ? from : from.mix(with: model.theme(for: wallets[min(first + 1, wallets.count - 1)]).page, by: step, in: .device)
     }
 }
 

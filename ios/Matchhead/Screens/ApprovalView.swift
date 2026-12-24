@@ -124,7 +124,7 @@ private struct ReviewStep: View {
         if review.kind == .unknown, let contract = review.contract { rows.append(("Contract", .address(contract))) }
         if let signer = approval.signer { rows.append(("From", .text(signer.displayName))) }
         if let chain = review.chain { rows.append(("Network", .text(chain.name ?? chain.label))) }
-        if let fee = review.fee { rows.append(("Network fee, at most", .text("\(Figures.amount(fee.text)) \(fee.symbol)\(dollars(fee.text).map { " (\($0))" } ?? "")"))) }
+        if let fee = review.fee { rows.append(("Max network fee", .text("\(Figures.amount(fee.text)) \(fee.symbol)\(dollars(fee.text).map { " (\($0))" } ?? "")"))) }
         if let date = review.expiryDate, date.timeIntervalSinceNow > ExpiryBar.window {
             rows.append(("Expires", .text(date.formatted(date: .abbreviated, time: .shortened))))
         }

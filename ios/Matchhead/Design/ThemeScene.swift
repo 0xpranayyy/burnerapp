@@ -90,28 +90,32 @@ extension View {
     /// For the pages behind the tab bar. Their title shares a line with the buttons, and what scrolls under the bar
     /// fades into the page, so its labels never sit on top of other words.
     func onTab() -> some View {
-        onPage().toolbarTitleDisplayMode(.inlineLarge).fadesUnderTabBar { Rectangle().fill(.page) }
-    }
-
-    func fadesUnderTabBar(@ViewBuilder into page: () -> some View) -> some View {
-        overlay {
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                page()
-                    .mask {
-                        LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.9), location: 0.5), .init(color: .black, location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
-                    }
-                    .frame(height: 116)
-            }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
+        onPage().toolbarTitleDisplayMode(.inlineLarge).overlay { PageFade() }
     }
 
     /// The box behind a row in a grouped list.
     func onPanel() -> some View { listRowBackground(Rectangle().fill(.panel)) }
+}
+
+/// The foot of a page, fading into its own colour. A plain gradient: a mask here made changing wallets stutter.
+struct PageFade: View {
+    /// The theme's page colour, unless it's changing under your finger.
+    var color: Color?
+    @Environment(\.theme) private var theme
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let color = color ?? theme?.page ?? .black
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            LinearGradient(stops: [.init(color: color.opacity(0), location: 0), .init(color: color.opacity(0.9), location: 0.5), .init(color: color, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: model.browser.isMinimized ? 172 : 116) // a page that's been put away sits on top of the bar
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }
 
 // MARK: The picture

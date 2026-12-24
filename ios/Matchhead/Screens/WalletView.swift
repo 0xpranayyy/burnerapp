@@ -23,7 +23,7 @@ struct WalletView: View {
             }
             .ignoresSafeArea(edges: .top)
             .background { Backdrop(swipe: swipe).ignoresSafeArea() }
-            .fadesUnderTabBar { Backdrop(swipe: swipe) }
+            .overlay { Backdrop(swipe: swipe, isFade: true) }
             .refreshable { await model.refresh() }
             .onScrollGeometryChange(for: Bool.self, of: Self.isOnScene) { _, isOn in isOnScene = isOn }
             .toolbar {
