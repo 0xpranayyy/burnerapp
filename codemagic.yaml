@@ -77,7 +77,7 @@ workflows:
           for T in meadow koi grove foxglove tulip moonflower wisteria; do snap wallet-$T 13 $A TOUR_THEME=$T; done
           snap collectibles 32 $A TOUR_TAB=collectibles
           snap activity 18 $A TOUR_TAB=activity
-          snap settings 12 $A TOUR_TAB=settings
+          snap settings 24 $A TOUR_TAB=settings
           snap receive 20 $A TOUR_SHEET=receive TOUR_THEME=koi
           snap themes 20 $A TOUR_SHEET=themes TOUR_THEME=tulip
           snap send 22 $A TOUR_SHEET=send
