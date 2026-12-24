@@ -13,7 +13,7 @@ workflows:
   ios-test:
     name: Build and test
     instance_type: mac_mini_m2
-    max_build_duration: 40
+    max_build_duration: 60
     environment:
       groups:
         - appstore_credentials
@@ -64,6 +64,7 @@ workflows:
             xcrun simctl io "$DEVICE" screenshot --type=jpeg "shots/$name.jpg"
           }
           A=TOUR_ADDRESS=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
+          snap sent 22 $A TOUR_SHEET=sent
           snap onboarding 14 TOUR_ADDRESS= TOUR_ONBOARDING=1
           snap onboarding-connect 10 TOUR_ADDRESS= TOUR_ONBOARDING=1 TOUR_STEP=connect
           snap onboarding-look 14 TOUR_ADDRESS= TOUR_ONBOARDING=1 TOUR_STEP=connect TOUR_SHEET=watch
@@ -82,7 +83,6 @@ workflows:
           snap send 22 $A TOUR_SHEET=send
           snap amount 24 $A TOUR_SHEET=amount
           snap review 22 $A TOUR_SHEET=review
-          snap sent 22 $A TOUR_SHEET=sent
           snap preview 30 $A TOUR_SHEET=preview
           snap change-pin 14 $A TOUR_SHEET=pin
           snap wallets 20 $A TOUR_SHEET=wallets
