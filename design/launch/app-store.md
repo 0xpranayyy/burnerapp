@@ -115,10 +115,9 @@ Video of a real card, from connecting to a confirmed payment: [link to video]
 We can send a test card on request: [contact email]
 
 TRY IT WITHOUT A CARD
-1. Open the app and tap Skip, then Connect later. Skip the lock and notification steps.
-2. On the Wallet tab, tap Follow a wallet without its card.
-3. Enter vitalik.eth, a well-known public address, and follow it.
-4. Balances, activity, collectibles, themes, settings and the browser now work. Sending and signing need a card.
+1. Open the app, tap Skip, then "No card? Look around first".
+2. Tap "Try vitalik.eth", a well-known public address, then Follow.
+3. Balances, activity, collectibles, themes, settings and the browser now work. Sending and signing need a card.
 
 PERMISSIONS
 NFC: talks to the card (ISO 7816, applications 481199130E9F01 and A0000009490148614C6F). Camera: scans payment and WalletConnect codes. Face ID: locks the app. Notifications: says how a transaction ended, made on the device. Local network: only if someone opens a link to a server on it.

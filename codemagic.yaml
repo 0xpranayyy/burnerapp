@@ -65,6 +65,8 @@ workflows:
           }
           A=TOUR_ADDRESS=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
           snap onboarding 14 TOUR_ADDRESS= TOUR_ONBOARDING=1
+          snap onboarding-connect 10 TOUR_ADDRESS= TOUR_ONBOARDING=1 TOUR_STEP=connect
+          snap onboarding-look 14 TOUR_ADDRESS= TOUR_ONBOARDING=1 TOUR_STEP=connect TOUR_SHEET=watch
           snap onboarding-lock 10 TOUR_ADDRESS= TOUR_ONBOARDING=1 TOUR_STEP=lock
           snap onboarding-alerts 10 TOUR_ADDRESS= TOUR_ONBOARDING=1 TOUR_STEP=alerts
           snap locked 10 $A TOUR_LOCK=1

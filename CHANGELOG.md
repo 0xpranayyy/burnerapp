@@ -2,6 +2,7 @@
 
 ## 1.0, not released yet
 
+- No card yet? Onboarding lets you look around first, by following any wallet.
 - Activity says a payment was sent, and on which network, once it has arrived.
 - More private: the WalletConnect library no longer reports each start to its maker.
 - Fixed: if prices or part of a balance didn't load, the total could look too low without saying so.

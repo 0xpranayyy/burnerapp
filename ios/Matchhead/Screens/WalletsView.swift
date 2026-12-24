@@ -125,9 +125,13 @@ struct WalletTile: View {
 }
 
 /// Follows an address without having its card.
+///
+/// Onboarding shows it too, as the way in for someone without a card.
 struct WatchView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// Decided once, so nothing changes under your thumb as the sheet leaves.
+    @State private var isFirstLook: Bool?
     @State private var entry = ""
     @State private var name = ""
     @State private var found: Resolved?
@@ -139,7 +143,7 @@ struct WatchView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Metrics.block) {
-                    Text("See what any wallet holds and does. You won't be able to send from it.").prose().foregroundStyle(.quiet)
+                    Text(looksFirst ? "Follow any wallet to see how Matchhead works. You'll need a Burner to send or sign, and you can add one whenever you like." : "See what any wallet holds and does. You won't be able to send from it.").prose().foregroundStyle(.quiet)
                     box {
                         TextField("Address or name.eth", text: $entry, prompt: Text("Address or name.eth").foregroundStyle(.quiet), axis: .vertical)
                             .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.asciiCapable).lineLimit(1...3)
@@ -152,6 +156,10 @@ struct WatchView: View {
                             .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(model.theme.lift)
                         }
                     }
+                    if looksFirst, entry.isEmpty {
+                        Button { (entry, isTyping) = (Self.example, false) } label: { Label("Try \(Self.example), a public wallet", systemImage: "eye") }
+                            .buttonStyle(QuietButtonStyle())
+                    }
                     if let notice { Callout(notice) }
                     if let found {
                         AddressText(address: found.address).padding(.horizontal, 4)
@@ -162,24 +170,38 @@ struct WatchView: View {
                 .animation(.spring(duration: 0.4, bounce: 0.15), value: found)
             }
             .onPage()
-            .navigationTitle("Follow a wallet")
+            .navigationTitle(looksFirst ? "Look around" : "Follow a wallet")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back", systemImage: "chevron.left") { model.sheet = .wallets } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back", systemImage: "chevron.left") { model.sheet = looksFirst ? nil : .wallets } } }
             .safeAreaBar(edge: .bottom) {
-                Button("Follow") {
-                    guard let found else { return }
-                    let typed = name.trimmingCharacters(in: .whitespaces)
-                    model.watch(found.address, name: typed.isEmpty ? found.name : typed)
-                    Haptics.shared.press()
-                    dismiss()
+                VStack(spacing: 8) {
+                    Button("Follow") {
+                        guard let found else { return }
+                        let typed = name.trimmingCharacters(in: .whitespaces)
+                        model.watch(found.address, name: typed.isEmpty ? found.name : typed)
+                        leave()
+                    }
+                    .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
+                    .disabled(found == nil)
+                    if looksFirst { Button("Go in without one") { leave() }.buttonStyle(QuietButtonStyle()) }
                 }
-                .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
-                .disabled(found == nil)
                 .padding(.horizontal, Metrics.page).padding(.vertical, 8)
             }
         }
-        .onAppear { isTyping = true }
+        .onAppear {
+            if isFirstLook == nil { isFirstLook = !model.vault.hasOnboarded }
+            isTyping = !looksFirst
+        }
         .task(id: entry) { await look() }
+    }
+
+    private static let example = "vitalik.eth"
+    private var looksFirst: Bool { isFirstLook ?? !model.vault.hasOnboarded }
+
+    private func leave() {
+        Haptics.shared.press()
+        if looksFirst { model.finishOnboarding() }
+        dismiss()
     }
 
     private func box(@ViewBuilder _ content: () -> some View) -> some View {

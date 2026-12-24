@@ -52,7 +52,7 @@ struct OnboardingView: View {
             // Someone who connected a card but never pressed Start picks up where they were.
             if model.wallet != nil { (step, isLit) = (.connect, true) }
             #if DEBUG && targetEnvironment(simulator)
-            if let named = ScreenshotTour.step { (step, isLit) = (named == "lock" ? .lock : .alerts, true) }
+            if let named = ScreenshotTour.step { (step, isLit) = (named == "lock" ? .lock : named == "connect" ? .connect : .alerts, true) }
             #endif
         }
     }
@@ -177,7 +177,7 @@ struct OnboardingView: View {
                 .buttonStyle(PrimaryButtonStyle(palette: palette))
                 .disabled(model.isBusy || isStriking || isAsking)
             Button { skip() } label: {
-                Text(step == .connect ? "Connect later" : step == .lock || step == .alerts ? "Not now" : "Skip").contentTransition(.numericText())
+                Text(step == .connect ? "No card? Look around first" : step == .lock || step == .alerts ? "Not now" : "Skip").contentTransition(.numericText())
             }
             .buttonStyle(QuietButtonStyle())
             .opacity(isSettled ? 0 : 1)
@@ -214,7 +214,9 @@ struct OnboardingView: View {
     private func skip() {
         switch step {
         case .strike, .read: go(to: .connect)
-        case .connect: go(to: .lock)
+        case .connect:
+            model.notice = nil
+            model.sheet = .watch
         case .lock: go(to: .alerts)
         case .alerts: model.finishOnboarding()
         }

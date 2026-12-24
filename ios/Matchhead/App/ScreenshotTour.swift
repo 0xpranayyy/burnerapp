@@ -10,7 +10,7 @@ enum ScreenshotTour {
 
     static var place: HomeView.Place? { environment["TOUR_TAB"].flatMap(HomeView.Place.init) }
 
-    /// Opens onboarding at "lock" or "alerts".
+    /// Opens onboarding at "connect", "lock" or "alerts".
     static var step: String? { environment["TOUR_STEP"] }
 
     nonisolated static var store: VaultStore? {
@@ -88,6 +88,7 @@ enum ScreenshotTour {
             }
         }
         guard let sheet = environment["TOUR_SHEET"] else { return }
+        if sheet == "watch" { return model.sheet = .watch } // there's no wallet yet to wait for
         while model.holdings.portfolio == nil, model.holdings.problem == nil { try? await Task.sleep(for: .milliseconds(200)) }
         switch sheet {
         case "receive": model.sheet = .receive
