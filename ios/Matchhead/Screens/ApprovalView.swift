@@ -390,6 +390,7 @@ private struct PINStep: View {
 private struct DoneStep: View {
     let approval: ApprovalModel
     let close: () -> Void
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         ZStack {
@@ -398,7 +399,8 @@ private struct DoneStep: View {
             VStack(spacing: Metrics.pair) {
                 BurnerCardArt(color: Color(hex: 0xFFD85C)).frame(maxHeight: 340).frame(maxHeight: .infinity)
                 Text(headline).heading(.alloHero).contentTransition(.numericText())
-                Text(message).prose().contentTransition(.numericText()).multilineTextAlignment(.center).padding(.bottom, Metrics.section)
+                Text(message).prose().contentTransition(.numericText()).multilineTextAlignment(.center).padding(.bottom, Metrics.block)
+                if isTransaction { receipt.padding(.bottom, Metrics.block) }
                 if case .failed(let notice) = approval.delivery {
                     Callout(Notice("Not sent yet", notice.detail)).padding(.bottom, Metrics.block)
                     Button("Send again") { Task { await approval.deliver() } }
@@ -419,13 +421,33 @@ private struct DoneStep: View {
         .animation(.spring(duration: 0.4, bounce: 0.2), value: approval.delivery)
     }
 
+    /// What moved, who has it, and how far along it is.
+    private var receipt: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if isPayment, let amount = approval.review.amounts.first, let to = approval.request.recipient ?? approval.review.counterparty?.address {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text("\(Figures.amount(amount.text)) \(amount.symbol ?? "")").font(.allo(.title3, .bold)).monospacedDigit()
+                    Spacer(minLength: 0)
+                    Text("to \(model.name(for: to) ?? to.shortAddress)").font(.allo(.callout, .medium))
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Journey(delivery: approval.delivery, network: approval.review.chain?.label)
+        }
+        .padding(Metrics.block)
+        .background(.white.opacity(0.14), in: .rect(cornerRadius: Metrics.panelRadius))
+    }
+
+    /// Something you sent yourself, rather than something an app asked for.
+    private var isPayment: Bool { approval.request.app == nil && approval.review.kind == .transfer && approval.review.amounts.count == 1 }
+
     private var doneButton: some View { Button("Done", action: close) }
 
     private var isTransaction: Bool { approval.result?.isTransaction == true }
 
     private var headline: String {
         switch approval.delivery {
-        case .confirmed: "Done"
+        case .confirmed: isPayment ? "Sent" : "Done"
         case .reverted: "It didn't go through"
         case .sent where isTransaction: "On its way"
         case .sending where isTransaction: "Sending"
@@ -451,6 +473,50 @@ private struct DoneStep: View {
         case .sent, .confirmed, .reverted: "\(approval.request.origin) has your signature and accepted it."
         case .failed: "Your signature is good. You can also send it later from Activity."
         }
+    }
+}
+
+/// Approved, sent, confirmed: the three things that happen to a transaction, filling in as they do.
+private struct Journey: View {
+    let delivery: ApprovalModel.Delivery
+    let network: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isPulsing = false
+
+    private var reached: Int {
+        switch delivery {
+        case .notNeeded, .sending, .failed: 1
+        case .sent: 2
+        case .confirmed, .reverted: 3
+        }
+    }
+    private var isMoving: Bool { [.notNeeded, .sending, .sent].contains(delivery) }
+    private var labels: [String] { ["Approved", delivery == .sending ? "Sending" : "Sent", delivery == .reverted ? "Turned down" : "Confirmed"] }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<3, id: \.self) { step in
+                VStack(alignment: .leading, spacing: 6) {
+                    Capsule().fill(.white.opacity(0.22))
+                        .overlay {
+                            GeometryReader { proxy in
+                                Capsule().fill(step == 2 && delivery == .reverted ? Color.loss : .white)
+                                    .frame(width: step < reached ? proxy.size.width : 0)
+                            }
+                        }
+                        .overlay { if isMoving, step == reached { Capsule().fill(.white).opacity(isPulsing ? 0.45 : 0) } }
+                        .frame(height: 5)
+                    Text(labels[step]).font(.allo(.caption, .semibold)).opacity(step < reached ? 1 : 0.7).lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+        }
+        .animation(.spring(duration: 0.6, bounce: 0.1), value: delivery)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { isPulsing = true }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(labels[reached - 1])\(network.map { " on \($0)" } ?? "")")
     }
 }
 

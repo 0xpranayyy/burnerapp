@@ -26,6 +26,8 @@ struct Activity: Codable, Identifiable, Equatable, Hashable, Sendable {
     /// Set when Burner's relay sends USDC for us: who it goes to.
     var relayTo: String?
     var isPractice: Bool?
+    /// Who you sent to from the Send screen. Never filled in from an app or from history, where scammers plant lookalikes.
+    var sentTo: String?
 
     var isTransaction: Bool { chainId != nil }
     /// "Send 5 USDC" while it's on its way, "Sent 5 USDC" once it has arrived.
@@ -188,5 +190,14 @@ final class VaultStore: @unchecked Sendable {
         var target = url
         try target.setResourceValues(values)
         written = version
+    }
+}
+
+extension Vault {
+    /// The last few addresses you sent to and haven't named. Only payments that arrived count.
+    func recents(limit: Int = 3) -> [String] {
+        var seen = Set((contacts.map(\.address) + wallets.map(\.address)).map { $0.lowercased() })
+        let sent = activity.filter { $0.outcome == .success }.sorted { $0.date > $1.date }.compactMap(\.sentTo)
+        return Array(sent.filter { seen.insert($0.lowercased()).inserted }.prefix(limit))
     }
 }

@@ -65,7 +65,7 @@ struct ActivityView: View {
                     EmptyPage(art: .card(.white), title: "No card yet", detail: "Connect your Burner to see what it's been up to.",
                               action: ("Connect Burner", { Task { await model.connect() } }))
                 } else if items.isEmpty, model.holdings.history == nil, model.holdings.historyProblem == nil {
-                    ProgressView("Loading activity").font(.allo(.body)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    LoadingRows(label: "Loading activity")
                 } else if items.isEmpty {
                     EmptyPage(art: .message, title: showsHidden ? "Nothing hidden" : "Nothing yet", detail: missing ?? "What you send, receive and approve will show up here.")
                 } else { list }

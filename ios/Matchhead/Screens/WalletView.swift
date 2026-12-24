@@ -182,7 +182,7 @@ struct WalletView: View {
                     Button {
                         withAnimation(.spring(duration: 0.35, bounce: 0.12)) { opened.formSymmetricDifference([holding.id]) }
                     } label: { HoldingRow(holding: holding, isOpen: isOpen, isHidden: model.settings.hidesBalance, isLast: isLast && !isOpen) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(RowStyle())
                         .accessibilityValue(isOpen ? "Open" : "Closed")
                         .accessibilityHint("Shows it on each network")
                     if isOpen { rows(holding.assets, isLast: isLast).padding(.leading, 20).transition(.opacity.combined(with: .move(edge: .top))) }
@@ -197,7 +197,7 @@ struct WalletView: View {
         LazyVStack(spacing: 0) {
             ForEach(assets) { asset in
                 NavigationLink(value: asset) { AssetRow(asset: asset, isHidden: model.settings.hidesBalance, isLast: isLast && asset.id == assets.last?.id) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowStyle())
                     .contextMenu {
                         if !asset.isEmpty, model.card != nil { Button("Send", systemImage: "arrow.up") { model.sheet = .send(SendDraft(asset: asset)) } }
                         if asset.address != nil { Button("Hide", systemImage: "eye.slash") { model.hide(asset) } }

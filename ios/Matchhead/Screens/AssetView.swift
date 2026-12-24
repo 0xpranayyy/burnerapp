@@ -23,13 +23,13 @@ struct AssetView: View {
             VStack(alignment: .leading, spacing: Metrics.section) {
                 header
                 if asset.price != nil { priceChart }
-                VStack(spacing: 12) {
+                HStack(spacing: 12) {
+                    Button { model.sheet = .receive } label: { Label("Receive", systemImage: "arrow.down") }.buttonStyle(QuietButtonStyle())
                     if model.card != nil {
                         Button { model.sheet = .send(SendDraft(asset: current)) } label: { Label("Send", systemImage: "arrow.up") }
                             .buttonStyle(PrimaryButtonStyle(palette: model.theme.button))
                             .disabled(current.isEmpty)
                     }
-                    Button("Receive") { model.sheet = .receive }.buttonStyle(QuietButtonStyle())
                 }
                 facts
             }
@@ -83,7 +83,8 @@ struct AssetView: View {
                 if let points, points.count > 1 { plot(points) } else if points != nil {
                     Text("No price history for this one.").prose(.subheadline).foregroundStyle(.quiet).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Wave().stroke(model.theme.tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).opacity(0.5)
+                        .breathing().accessibilityLabel("Loading the price")
                 }
             }
             .frame(height: 190)
@@ -151,6 +152,18 @@ struct AssetView: View {
             if let address = asset.address, let url = Network(rawValue: asset.chainId)?.explorer(address: address) {
                 Link(destination: url) { Label("View on explorer", systemImage: "arrow.up.right") }
                     .font(.allo(.body, .semibold)).frame(minHeight: 44)
+            }
+        }
+    }
+}
+
+/// Stands in for a price line until the real one arrives. Too even to be mistaken for one.
+private struct Wave: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            for x in stride(from: rect.minX, through: rect.maxX, by: 4) {
+                let point = CGPoint(x: x, y: rect.midY + sin((x - rect.minX) / rect.width * 4 * .pi) * rect.height * 0.12)
+                if x == rect.minX { path.move(to: point) } else { path.addLine(to: point) }
             }
         }
     }

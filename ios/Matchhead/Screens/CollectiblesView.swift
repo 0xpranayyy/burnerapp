@@ -39,7 +39,7 @@ struct CollectiblesView: View {
                     EmptyPage(art: .card(.white), title: "No card yet", detail: "Connect your Burner to see its collectibles.",
                               action: ("Connect Burner", { Task { await model.connect() } }))
                 } else if model.holdings.collectibles == nil, model.holdings.missingCollectibles.isEmpty {
-                    ProgressView("Looking for collectibles").font(.allo(.body)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    loading
                 } else if items.isEmpty, search.isEmpty {
                     EmptyPage(art: .transfer, title: showsHidden ? "Nothing hidden" : "No collectibles yet", detail: missing ?? "NFTs you receive will show up here.")
                 } else { grid }
@@ -59,6 +59,19 @@ struct CollectiblesView: View {
             }
         }
         .task(id: model.wallet?.address) { if model.holdings.collectibles == nil { await load() } }
+    }
+
+    private var loading: some View {
+        LazyVGrid(columns: columns, spacing: Metrics.block) {
+            ForEach(0..<6, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: Metrics.panelRadius).fill(.panel).aspectRatio(0.84, contentMode: .fit)
+            }
+        }
+        .breathing()
+        .padding(Metrics.page)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Looking for collectibles")
     }
 
     private var grid: some View {

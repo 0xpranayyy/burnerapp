@@ -117,13 +117,14 @@ enum ScreenshotTour {
             }
             note("switching wallets\(hidesFade ? " without the fade" : ""): \(watch.stop())")
         case "send": model.sheet = .send(SendDraft(to: "vitalik.eth"))
-        case "review":
+        case "review", "sent":
             guard let wallet = model.wallet, let asset = model.holdings.portfolio?.assets.first(where: { $0.address == nil && !$0.isEmpty }) else { return }
             do {
                 let made = try await model.engine.prepareSend(
                     from: wallet.address, to: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", asset: asset, amount: "0.001", max: false
                 )
                 try await model.review(made, outcome: .broadcast(chainId: asset.chainId), recipient: nil)
+                if sheet == "sent" { model.approval?.showArrival() }
             } catch { model.notice = (error as? SignerError)?.notice }
         default: break
         }

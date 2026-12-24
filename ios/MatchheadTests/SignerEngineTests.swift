@@ -173,6 +173,19 @@ struct WalletTests {
         #expect(try await engine.health(wallet, over: card) == CardHealth(failures: 0, problem: nil))
     }
 
+    @Test func recentsAreUnnamedAddressesYouPaid() {
+        func paid(_ to: String?, _ outcome: Activity.Outcome, _ age: Double) -> Activity {
+            var item = Activity(id: UUID(), date: Date(timeIntervalSince1970: 1000 - age), kind: .transfer, title: "Send", origin: "", address: "0xme",
+                                digest: "", signature: "", json: "", delivered: true, returnURL: nil)
+            (item.sentTo, item.outcome) = (to, outcome)
+            return item
+        }
+        var vault = Vault()
+        vault.contacts = [Contact(name: "Alice", address: "0xAA")]
+        vault.activity = [paid("0xC1", .success, 3), paid("0xc1", .success, 1), paid("0xaa", .success, 0), paid("0xD2", .reverted, 0), paid(nil, .success, 0), paid("0xE3", .success, 2)]
+        #expect(vault.recents() == ["0xc1", "0xE3"])
+    }
+
     @Test func onlyListedTokensHaveAWorth() {
         func asset(_ symbol: String, _ address: String?, isListed: Bool) -> Asset {
             Asset(id: symbol + (address ?? ""), chainId: 1, address: address, symbol: symbol, name: symbol, decimals: 18, raw: "1", amount: "1",

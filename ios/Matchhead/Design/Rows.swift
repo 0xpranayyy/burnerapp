@@ -202,6 +202,51 @@ struct SymbolIcon: View {
     }
 }
 
+/// The shape of a list while it loads.
+struct LoadingRows: View {
+    let label: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<7, id: \.self) { index in
+                ListRow(title: "Loading", subtitle: "Reading the network", value: "+0.000", detail: "00:00", isLast: index == 6) { Circle().fill(.quaternary) }
+            }
+        }
+        .redacted(reason: .placeholder)
+        .breathing()
+        .padding(.horizontal, Metrics.page)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Lights up a row while a finger is on it.
+struct RowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(Color.white.opacity(configuration.isPressed ? 0.1 : 0), in: .rect(cornerRadius: 16))
+            .animation(.easeOut(duration: configuration.isPressed ? 0.05 : 0.3), value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /// Fades slowly in and out while something loads.
+    func breathing() -> some View { modifier(Breathing()) }
+}
+
+private struct Breathing: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isDim = false
+
+    func body(content: Content) -> some View {
+        content.opacity(isDim ? 0.45 : 1).onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { isDim = true }
+        }
+    }
+}
+
 /// A nothing-here-yet page. Says what will appear, and what to do about it.
 struct EmptyPage: View {
     let art: Artwork.Scene

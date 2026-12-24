@@ -29,6 +29,7 @@ struct SendView: View {
 
     private var asset: Asset? { assets.first { $0.id == assetID } ?? draft.asset ?? assets.first }
     private var isBaseUSDC: Bool { asset?.address?.lowercased() == "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" && asset?.chainId == Network.base.id }
+    private var recents: [Contact] { model.vault.recents().map { Contact(name: $0.shortAddress, address: $0) } }
     private var others: [Wallet] { model.vault.wallets.filter { $0.key != model.wallet?.key } }
 
     var body: some View {
@@ -89,6 +90,7 @@ struct SendView: View {
                 if entry.isEmpty {
                     if !others.isEmpty { people("Your wallets", others.map { Contact(name: $0.displayName, address: $0.address) }, symbol: "creditcard.fill") }
                     if !model.vault.contacts.isEmpty { people("Contacts", model.vault.contacts, symbol: "person.fill") }
+                    if !recents.isEmpty { people("Sent to before", recents, symbol: "clock.arrow.circlepath", isNamed: false) }
                 }
             }
             .padding(.horizontal, Metrics.page)
@@ -106,22 +108,24 @@ struct SendView: View {
         }
     }
 
-    private func people(_ title: String, _ list: [Contact], symbol: String) -> some View {
+    private func people(_ title: String, _ list: [Contact], symbol: String, isNamed: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionTitle(title: title)
             ForEach(list) { person in
                 Button {
                     entry = person.address
+                    // An address without a name is shown in full first, to be checked.
+                    guard isNamed else { return isTyping = false }
                     // Someone you've named needs no second look, so go straight on.
                     recipient = Resolved(address: person.address, name: nil)
                     Haptics.shared.tick()
                     go(.howMuch)
                 } label: {
-                    ListRow(title: person.name, subtitle: person.address.shortAddress, isLast: person == list.last) {
+                    ListRow(title: person.name, subtitle: isNamed ? person.address.shortAddress : "Tap to check the full address", isLast: person == list.last) {
                         SymbolIcon(symbol: symbol, tint: model.theme.tint)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowStyle())
             }
         }
     }

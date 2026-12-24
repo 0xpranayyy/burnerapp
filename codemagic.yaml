@@ -82,6 +82,7 @@ workflows:
           snap send 22 $A TOUR_SHEET=send
           snap amount 24 $A TOUR_SHEET=amount
           snap review 22 $A TOUR_SHEET=review
+          snap sent 22 $A TOUR_SHEET=sent
           snap preview 30 $A TOUR_SHEET=preview
           snap change-pin 14 $A TOUR_SHEET=pin
           snap wallets 20 $A TOUR_SHEET=wallets

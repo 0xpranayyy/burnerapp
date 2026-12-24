@@ -135,6 +135,7 @@ final class ApprovalModel: Identifiable {
             item.chainId = Network.base.id
             item.relayTo = to
         }
+        if request.app == nil, review.kind == .transfer, item.isTransaction { item.sentTo = request.recipient ?? review.counterparty?.address }
         // Keep it before sending it, so a dropped connection never loses a signature.
         app.record(item)
         result = item
@@ -184,6 +185,17 @@ final class ApprovalModel: Identifiable {
             throw SignerError(.network, "\(asker.name) didn't get our answer.")
         }
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    /// Shows the last screen with a payment that arrived, for a picture. Nothing is signed or sent.
+    func showArrival() {
+        (delivery, step) = (.confirmed, .done)
+        var item = Activity(id: UUID(), date: .now, kind: review.kind, title: review.title, origin: "", address: wallet?.address ?? "",
+                            digest: review.digest, signature: "", json: request.json, delivered: true, returnURL: nil)
+        item.chainId = review.chain.flatMap { Int($0.id) }
+        result = item
+    }
+    #endif
 
     private func fail(_ error: Error) {
         let failure = error as? SignerError ?? SignerError(.unexpected, error.localizedDescription)

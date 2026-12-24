@@ -2,6 +2,9 @@
 
 ## 1.0, not released yet
 
+- A payment ends with a receipt that follows it: approved, sent, confirmed.
+- Send remembers the last addresses you sent to, and asks you to check them in full.
+- Loading pages show the shape of what's coming instead of a spinner.
 - Requests show what an amount and its network fee are worth in dollars.
 - Cleaner pages: words fade out under the tab bar, titles sit higher, and Explore, Receive, Themes and Wallets are tidier.
 - "Forget this card" is on the card's own page now.
